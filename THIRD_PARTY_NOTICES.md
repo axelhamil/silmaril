@@ -1,0 +1,32 @@
+# Third-party notices
+
+Silmaril is under the [MIT License](LICENSE). It builds on the work below. Rust crates keep their own licences, listed in `Cargo.lock` with their source.
+
+Silmaril is not affiliated with, endorsed by, or supported by NVIDIA Corporation or Advanced Micro Devices, Inc. DLSS is a trademark of NVIDIA Corporation, FidelityFX a trademark of AMD, both named only to say what the software is compatible with. This repository and its releases contain no NVIDIA software, weights or headers.
+
+## Code
+
+| Work | Where | Licence |
+| --- | --- | --- |
+| [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), Copyright (c) 2026 maan: the Vulkan implementation of the network | `crates/neural/vendor/opendlss-nr`, vendored | MIT, `LICENSE` and `NOTICE` in the folder |
+| [volk](https://github.com/zeux/volk), Copyright (c) 2018-2026 Arseny Kapoulkine: Vulkan loader | `crates/neural/vendor/volk`, vendored | MIT, `LICENSE.md` in the folder |
+| [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), Copyright 2015-2026 The Khronos Group Inc. | `crates/neural/vendor/vulkan-headers`, vendored | Apache-2.0 or MIT, `LICENSE.md` in the folder |
+| [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR), Copyright (c) 2021 Advanced Micro Devices, Inc.: EASU and RCAS | `crates/render/src/shaders`, ported to WGSL | MIT, text below |
+
+### FidelityFX Super Resolution 1
+
+Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Font
+
+[Ysabeau Office](https://github.com/CatharsisFonts/Ysabeau), Copyright 2023 The Ysabeau Project Authors, in the control panel: SIL Open Font License 1.1, `OFL.txt` next to the font in `crates/silmaril/assets/fonts`.
+
+## Images
+
+The before and after pictures in `assets/` are frames of [Tears of Steel](https://mango.blender.org), (CC) Blender Foundation, mango.blender.org, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes made: frames cropped and placed side by side, the right half processed by the DLSS 5 network.

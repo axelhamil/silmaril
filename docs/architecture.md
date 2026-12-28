@@ -1,0 +1,42 @@
+# Architecture
+
+One Cargo workspace, 5 crates. The public API of each crate, in its `lib.rs`, is the contract between them.
+
+| Crate | Role | Knows about |
+| --- | --- | --- |
+| `silmaril` | the program: command line, control panel, presets, the overlay loop | all the others |
+| `silmaril-platform` | finding a window, capturing it, showing an overlay that lets input through; one implementation per system | `wgpu` |
+| `silmaril-render` | the GPU and the image pipeline, in WGSL | `silmaril-neural`, `silmaril-settings` |
+| `silmaril-neural` | the DLSS 5 network, and reading it out of the user's file | `silmaril-settings`, vendored C++ |
+| `silmaril-settings` | every setting, its default and its range | nothing |
+
+## The path of a frame
+
+1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
+2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. The network and FSR both want the real pixels of the video, not those the browser enlarged.
+3. **Denoise**, optional.
+4. **Neural pass**, optional: the network runs at the source size times `neural.work-scale`, and its result is blended by `neural.intensity` and `neural.keep-colors`.
+5. **Edge smoothing and debanding**, optional.
+6. **Upscale** to the overlay with EASU, the upscaler of FSR 1, or bilinear.
+7. **Present**, in a single draw: letterbox, RCAS sharpening, colours, grain, comparison and statistics.
+
+A pass whose setting is neutral is not recorded at all.
+
+## The neural engine
+
+`crates/neural/vendor/opendlss-nr` is the C++ of [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), under MIT. It adopts the Vulkan device that wgpu renders with, so the picture goes through shared buffers and never back to the CPU. It exists on Linux only: elsewhere the crate compiles, and says that the pass is unavailable.
+
+- The device is created with the extensions and features of the engine, all or nothing. If the GPU lacks one, an ordinary device is opened and the rest of the pipeline runs without the network.
+- Loading a network takes seconds. It never happens inside a frame.
+- The DLL is parsed as data by `silmaril_neural::model::import`, which writes the networks in the data folder of the user. Nothing loads or runs it.
+
+## Capture and overlay on Linux
+
+The overlay is a Wayland layer above the window. Two facts measured on Hyprland 0.57.2 shape the design:
+
+- A window hidden under a fully opaque overlay goes on playing at full rate, and its capture does not contain the overlay.
+- The compositor copies the window at every refresh, changed or not. Showing a new picture triggers one more capture of the same frame, so identical frames are dropped on the GPU before they reach the pipeline.
+
+## Capture and overlay on macOS
+
+ScreenCaptureKit gives the frames of one window, shared with Metal without a copy. The overlay is a transparent window that ignores the mouse and follows the target. It hides when another application covers the target. None of this has been run on a real Mac yet.

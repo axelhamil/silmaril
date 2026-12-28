@@ -1,0 +1,115 @@
+# Utiliser Silmaril
+
+[English](usage.md)
+
+## Commandes
+
+<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `silmaril` | ouvre le panneau de contrôle |
+| `silmaril start [--window <texte>]` | améliore une fenêtre, jusqu'à `stop` ou jusqu'à sa fermeture |
+| `silmaril stop` | arrête la surcouche |
+| `silmaril toggle [--window <texte>]` | arrête la surcouche, ou la démarre si aucune ne tourne |
+| `silmaril compare` | montre l'original à côté du résultat, ou cesse de le montrer |
+| `silmaril set <réglage> <valeur>` | change un réglage, maintenant et pour la prochaine fois |
+| `silmaril preset <nom>` | applique un préréglage |
+| `silmaril windows` | liste les fenêtres possibles, `*` marque celle qui a le focus |
+| `silmaril model import <dll>`, `silmaril model status` | importe [le modèle DLSS 5](model.fr.md), ou dit ce qui est importé |
+| `silmaril doctor` | dit ce qui marche sur cette machine et ce qui manque |
+
+`<texte>` est une partie du titre ou du nom de l'application. Sans lui, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
+
+Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. Quand la fenêtre n'est pas devant, la surcouche est transparente.
+
+### Raccourcis sous Hyprland
+
+Dans `hyprland.lua` :
+
+```lua
+hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
+```
+
+Avec l'ancien `hyprland.conf` :
+
+```ini
+bind = SUPER, F10, exec, silmaril toggle
+bind = SUPER, F11, exec, silmaril compare
+```
+
+## Réglages
+
+Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche.
+
+### Vidéo
+
+| Réglage | Valeurs | Défaut | Ce qu'il fait |
+| --- | --- | --- | --- |
+| `enabled` | `on`, `off` | `on` | `off` montre la capture telle quelle |
+| `source-height` | `none`, 144 à 4320 | 1080 | Hauteur à laquelle l'image est d'abord ramenée : mettez la vraie hauteur de la vidéo. `none` garde la capture telle quelle |
+| `upscaler` | `fsr`, `bilinear` | `fsr` | `bilinear` sert à comparer |
+| `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
+
+### Neuronal
+
+Ils demandent [le modèle](model.fr.md).
+
+| Réglage | Valeurs | Défaut | Ce qu'il fait |
+| --- | --- | --- | --- |
+| `neural.enabled` | `on`, `off` | `on` | Lance le réseau |
+| `neural.network` | `small`, `full` | `small` | `full` a un effet plus marqué et prend environ 1,7 fois plus de temps |
+| `neural.intensity` | 0 à 1 | 0.7 | Mélange vers l'image du réseau |
+| `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
+| `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
+| `neural.work-scale` | 0.25 à 1 | 1 | Taille à laquelle le réseau travaille, par rapport à la source. Plus bas, plus rapide |
+| `neural.local-tone` | -1 à 1 | 1 | Conditionnement du réseau : lumière |
+| `neural.local-structure` | -1 à 1 | 1 | Conditionnement du réseau : détail |
+| `neural.skin-structure` | -1 à 1 | -1 | Conditionnement du réseau : détail de la peau |
+
+### Détail
+
+De 0 à 1. À 0, la passe ne tourne pas.
+
+| Réglage | Défaut | Ce qu'il fait |
+| --- | --- | --- |
+| `detail.sharpness` | 0.6 | Accentue la netteté de l'image finale (RCAS) |
+| `detail.denoise` | 0 | Retire le bruit de compression avant le réseau |
+| `detail.edge-smoothing` | 0 | Adoucit l'escalier sur les bords |
+| `detail.deband` | 0 | Cache les bandes des dégradés |
+| `detail.grain` | 0 | Ajoute du grain de film |
+
+### Couleur
+
+De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (contraste), `color.saturation` (saturation), `color.vibrance` (vibrance, couleurs ternes seulement), `color.warmth` (chaleur) et `color.shadows` (éclaircit les ombres ou les bouche).
+
+### Vue
+
+| Réglage | Valeurs | Défaut | Ce qu'il fait |
+| --- | --- | --- | --- |
+| `compare.enabled` | `on`, `off` | `off` | L'original à gauche, le résultat à droite |
+| `compare.position` | 0 à 1 | 0.5 | Position de la séparation |
+| `show-stats` | `on`, `off` | `off` | Images par seconde et temps GPU dans un coin |
+
+## Préréglages
+
+| Préréglage | Pour |
+| --- | --- |
+| Natural | les valeurs par défaut |
+| Sharp | plus de détail et un peu plus de contraste |
+| Cinema | le réseau complet, retenu, avec du grain, moins de bandes et une image plus chaude |
+| Performance | le réseau à la moitié de la taille |
+| Old video | les sources de faible qualité : bruit, bords et bandes nettoyés d'abord |
+
+Ils gardent la hauteur de votre vidéo et votre limite d'images. Enregistrez les vôtres sous n'importe quel autre nom.
+
+## Fichiers
+
+| | Linux | macOS |
+| --- | --- | --- |
+| Réglages et préréglages | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
+| Réseaux importés | `~/.local/share/silmaril/models/` | même dossier, `models/` |
+| Journal de la surcouche | `~/.local/state/silmaril/overlay.log` | même dossier, `overlay.log` |
+
+Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés. Un réglage absent du fichier prend sa valeur par défaut.

@@ -1,0 +1,179 @@
+<p align="center">
+  <img src="packaging/silmaril.svg" alt="Silmaril: a cut jewel in white and pale blue on a midnight blue rounded square" width="96">
+</p>
+
+<h1 align="center">Silmaril</h1>
+
+<p align="center">A free, open source app that sharpens and upscales, live, the video playing in any window, with FSR 1 and, if you have the model, DLSS 5.</p>
+
+<p align="center"><a href="README.fr.md">Français</a></p>
+
+<p align="center">
+  <a href="https://github.com/axelhamil/silmaril/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/axelhamil/silmaril/ci.yml?branch=develop&style=flat-square&label=ci"></a>
+  <img alt="Linux and macOS" src="https://img.shields.io/badge/Linux%20%7C%20macOS-1D2740?style=flat-square">
+  <img alt="Vulkan and Metal" src="https://img.shields.io/badge/Vulkan%20%7C%20Metal-1D2740?style=flat-square">
+  <a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-4A6FC4?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <img src="assets/before-after-face.webp" alt="The same close-up twice: the original on the left, after the DLSS 5 network on the right, with more skin texture and contrast and cooler lips" width="100%">
+</p>
+
+<p align="center"><sub>Left: original. Right: the DLSS 5 network alone, small, at full intensity; no upscale, no sharpening, and its own colours. By default Silmaril is gentler and keeps the colours of the source. <i>Tears of Steel</i>, (CC) Blender Foundation, <a href="https://mango.blender.org">mango.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, cropped.</sub></p>
+
+> [!WARNING]
+> **Work in progress.** There is no release yet: for now, Silmaril is built from source. Options and commands may still change.
+
+## What it does
+
+- **Any window.** YouTube or Twitch in your browser, a video player: Silmaril captures the window and shows the result right above it.
+- **Out of the way.** The overlay lets clicks and keys through: you keep using the window below.
+- **FSR 1 and sharpening**, on any Vulkan GPU and on macOS. No model needed.
+- **DLSS 5**, optional, on an NVIDIA RTX 40 or newer under Linux, with [a model you supply](#the-dlss-5-model).
+- **Clean up and colours.** Compression noise, jagged edges, banding, grain, contrast, warmth, and a split view to compare with the original.
+
+It is made for video, not for games.
+
+## Install
+
+No release exists yet. With Rust 1.95 or newer, a C++ compiler and the [system packages](docs/development.md#build), one command builds and installs it on Linux and macOS:
+
+```sh
+cargo install --locked --git https://github.com/axelhamil/silmaril --branch develop silmaril
+```
+
+With Nix, from the same sources:
+
+```sh
+nix profile install github:axelhamil/silmaril/develop
+```
+
+<details>
+<summary>What the first release will add (does not work yet)</summary>
+
+| System | Command |
+| --- | --- |
+| Linux x86_64 and macOS | `curl -fsSL https://raw.githubusercontent.com/axelhamil/silmaril/main/install.sh \| sh` |
+| Arch Linux | `silmaril-bin` on the AUR |
+| Homebrew | a formula, in `Formula/` |
+
+</details>
+
+## Quick start
+
+<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
+
+Play a video, then name its window: part of its title or of the application name is enough.
+
+```sh
+silmaril doctor                    # what works on this machine
+silmaril start --window youtube    # runs until stop, or until the window closes
+silmaril set source-height 1080    # the quality picked in the player
+silmaril compare                   # original on the left, result on the right
+silmaril stop
+```
+
+`silmaril` alone opens the control panel, which does the same with sliders.
+
+On Hyprland, key bindings act on the focused window. In `hyprland.lua`:
+
+```lua
+hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
+```
+
+With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
+
+## Settings
+
+| Group | What you set |
+| --- | --- |
+| **Video** | the real height of the video (1080 by default), FSR or bilinear, a frame limit |
+| **Neural** | on or off, small or full network, intensity, passes, working size, tone, structure, skin, how much colour to keep |
+| **Detail** | sharpness, noise, jagged edges, banding, grain |
+| **Colour** | brightness, contrast, saturation, vibrance, warmth, shadows |
+| **View** | compare with the original, show the frame rate and GPU time |
+
+5 presets are ready: Natural, Sharp, Cinema, Performance and Old video. Save your own next to them. The [usage guide](docs/usage.md#settings) lists every setting with its range.
+
+> [!TIP]
+> Set the height to the quality you picked in the player. A 1080p video shown full screen in 4K was already enlarged by the browser: Silmaril brings it back to 1080p first, then does the upscale itself.
+
+## The DLSS 5 model
+
+The network keeps the size of the picture: it reworks light and detail, and FSR does the upscale. It was trained for games, so on video it can alter faces and colours; the intensity and the colour preservation are there to hold it back.
+
+You need your own copy of `nvngx_dlssnr.dll`, build 310.9.16, and the right to use it:
+
+```sh
+silmaril model import path/to/nvngx_dlssnr.dll
+```
+
+The file is only read, never executed. **Silmaril ships no NVIDIA file.** It is an unofficial project, not affiliated with or endorsed by NVIDIA. More in [the model guide](docs/model.md).
+
+## Performance
+
+GPU time of the network alone, 1 pass, median, on an RTX 5070 Ti:
+
+| Network | 1280x720 | 1920x800 | 2560x1440 | 3840x2160 |
+| --- | --- | --- | --- | --- |
+| Small (default) | 2.2 ms | 3.6 ms | 6.9 ms | 15.8 ms |
+| Full | 3.9 ms | 6.0 ms | 12.0 ms | 26.7 ms |
+
+A frame lasts 16.7 ms at 60 fps. The size that counts is that of the video, not of the screen. Capture, upscale and display come on top.
+
+<!-- pending: end-to-end figures, from the linux and render reports -->
+
+## Compatibility
+
+| | FSR 1, sharpening, colours | DLSS 5 |
+| --- | --- | --- |
+| Linux, Hyprland | yes, developed on 0.57.2 | NVIDIA RTX 40 or newer; tried on an RTX 5070 Ti only |
+| Linux, other Wayland compositors | untested | untested |
+| macOS | builds in CI, not tried on a real Mac yet | no |
+| Windows | no | no |
+
+## How it works
+
+```mermaid
+flowchart LR
+  window["Video window"] -->|capture| source["Back to the real<br>size of the video"]
+  source --> neural["DLSS 5<br>(optional)"]
+  neural --> fsr["FSR 1<br>upscale"]
+  fsr --> finish["Sharpening<br>and colours"]
+  finish --> overlay["Overlay above<br>the window"]
+```
+
+Nothing leaves your computer. The [architecture](docs/architecture.md) page has the details.
+
+## Limits
+
+- DRM-protected video (Netflix and the like) may be captured black: Silmaril does not work around it.
+- It cannot bring back what compression removed. The network invents plausible detail, which is not the same.
+- The whole window is processed, text and buttons included: it looks best in full screen.
+
+Something does not work? See [troubleshooting](docs/troubleshooting.md), or [open an issue](https://github.com/axelhamil/silmaril/issues).
+
+## Development
+
+```sh
+cargo build
+cargo test --workspace
+cargo clippy --workspace --all-targets
+```
+
+Start with the [development guide](docs/development.md); [docs/README.md](docs/README.md) lists every page. Issues and pull requests are welcome in English or French: read [CONTRIBUTING.md](CONTRIBUTING.md) first, and report a vulnerability through [SECURITY.md](SECURITY.md).
+
+## Credits
+
+- [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) by maan, the open implementation of the network, under MIT.
+- [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD, under MIT.
+- [Tears of Steel](https://mango.blender.org) by the Blender Foundation, under CC BY 3.0, for the pictures.
+
+The full list is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## License
+
+[MIT](LICENSE). DLSS is a trademark of NVIDIA Corporation.
+
+<sub>Why the name: the Silmarils are the 3 jewels in which Fëanor locked the light of the Two Trees. This one tries to give some light back to your videos. Its siblings are [Fëanor](https://github.com/axelhamil/feanor) and [Lambë](https://github.com/axelhamil/lambe).</sub>

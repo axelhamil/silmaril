@@ -1,0 +1,115 @@
+# Using Silmaril
+
+[Français](usage.fr.md)
+
+## Commands
+
+<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
+
+| Command | What it does |
+| --- | --- |
+| `silmaril` | opens the control panel |
+| `silmaril start [--window <text>]` | enhances a window, until `stop` or until it closes |
+| `silmaril stop` | stops the overlay |
+| `silmaril toggle [--window <text>]` | stops the overlay, or starts it when none runs |
+| `silmaril compare` | shows the original next to the result, or stops showing it |
+| `silmaril set <setting> <value>` | changes a setting, now and for the next time |
+| `silmaril preset <name>` | applies a preset |
+| `silmaril windows` | lists the windows that can be enhanced, `*` marks the focused one |
+| `silmaril model import <dll>`, `silmaril model status` | imports [the DLSS 5 model](model.md), or says what is imported |
+| `silmaril doctor` | says what works on this machine and what is missing |
+
+`<text>` is part of the title or of the application name. Without it, the focused window is taken: from a terminal, that is the terminal, so name the window there and keep the short form for key bindings.
+
+There is one overlay at a time: starting again replaces it. While the window is not in front, the overlay is transparent.
+
+### Key bindings on Hyprland
+
+In `hyprland.lua`:
+
+```lua
+hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
+```
+
+With the older `hyprland.conf`:
+
+```ini
+bind = SUPER, F10, exec, silmaril toggle
+bind = SUPER, F11, exec, silmaril compare
+```
+
+## Settings
+
+Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value.
+
+### Video
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
+| `source-height` | `none`, 144 to 4320 | 1080 | Height the picture is brought down to first: set the real height of the video. `none` keeps the capture as it is |
+| `upscaler` | `fsr`, `bilinear` | `fsr` | `bilinear` is there to compare |
+| `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
+
+### Neural
+
+These need [the model](model.md).
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `neural.enabled` | `on`, `off` | `on` | Runs the network |
+| `neural.network` | `small`, `full` | `small` | `full` has a stronger effect and takes about 1.7 times as long |
+| `neural.intensity` | 0 to 1 | 0.7 | Blend towards the picture of the network |
+| `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
+| `neural.passes` | 1 to 4 | 1 | Runs the network again on its own result; each pass costs as much as the first |
+| `neural.work-scale` | 0.25 to 1 | 1 | Size the network works at, relative to the source. Lower is faster |
+| `neural.local-tone` | -1 to 1 | 1 | Conditioning of the network: light |
+| `neural.local-structure` | -1 to 1 | 1 | Conditioning of the network: detail |
+| `neural.skin-structure` | -1 to 1 | -1 | Conditioning of the network: detail on skin |
+
+### Detail
+
+From 0 to 1. At 0, the pass does not run.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `detail.sharpness` | 0.6 | Sharpens the final picture (RCAS) |
+| `detail.denoise` | 0 | Removes compression noise before the network |
+| `detail.edge-smoothing` | 0 | Softens the staircase on edges |
+| `detail.deband` | 0 | Hides the bands in flat gradients |
+| `detail.grain` | 0 | Adds film grain |
+
+### Colour
+
+From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturation`, `color.vibrance` (dull colours only), `color.warmth` and `color.shadows` (lifts or crushes them).
+
+### View
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `compare.enabled` | `on`, `off` | `off` | Original on the left, result on the right |
+| `compare.position` | 0 to 1 | 0.5 | Where the split is |
+| `show-stats` | `on`, `off` | `off` | Frame rate and GPU time in a corner |
+
+## Presets
+
+| Preset | For |
+| --- | --- |
+| Natural | the defaults |
+| Sharp | more detail and a little more contrast |
+| Cinema | the full network, held back, with grain, less banding and a warmer picture |
+| Performance | the network at half size |
+| Old video | low quality sources: noise, edges and banding cleaned first |
+
+They keep your video height and your frame limit. Save your own under any other name.
+
+## Files
+
+| | Linux | macOS |
+| --- | --- | --- |
+| Settings and presets | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
+| Imported networks | `~/.local/share/silmaril/models/` | same folder, `models/` |
+| Log of the overlay | `~/.local/state/silmaril/overlay.log` | same folder, `overlay.log` |
+
+On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed. A setting missing from the file takes its default.

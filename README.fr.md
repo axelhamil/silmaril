@@ -1,0 +1,179 @@
+<p align="center">
+  <img src="packaging/silmaril.svg" alt="Silmaril : un joyau taillé blanc et bleu pâle sur un carré arrondi bleu nuit" width="96">
+</p>
+
+<h1 align="center">Silmaril</h1>
+
+<p align="center">Une application libre et gratuite qui rend plus nette et agrandit, en direct, la vidéo lue dans n'importe quelle fenêtre, avec FSR 1 et, si vous avez le modèle, DLSS 5.</p>
+
+<p align="center"><a href="README.md">English</a></p>
+
+<p align="center">
+  <a href="https://github.com/axelhamil/silmaril/actions/workflows/ci.yml"><img alt="ci" src="https://img.shields.io/github/actions/workflow/status/axelhamil/silmaril/ci.yml?branch=develop&style=flat-square&label=ci"></a>
+  <img alt="Linux et macOS" src="https://img.shields.io/badge/Linux%20%7C%20macOS-1D2740?style=flat-square">
+  <img alt="Vulkan et Metal" src="https://img.shields.io/badge/Vulkan%20%7C%20Metal-1D2740?style=flat-square">
+  <a href="LICENSE"><img alt="licence MIT" src="https://img.shields.io/badge/licence-MIT-4A6FC4?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <img src="assets/before-after-face.webp" alt="Le même gros plan deux fois : l'original à gauche, après le réseau DLSS 5 à droite, avec une peau plus texturée, plus de contraste et des lèvres plus froides" width="100%">
+</p>
+
+<p align="center"><sub>À gauche : l'original. À droite : le réseau DLSS 5 seul, petit, à pleine intensité ; ni agrandissement ni accentuation, et ses propres couleurs. Par défaut, Silmaril est plus doux et garde les couleurs de la source. <i>Tears of Steel</i>, (CC) Blender Foundation, <a href="https://mango.blender.org">mango.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, recadré.</sub></p>
+
+> [!WARNING]
+> **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
+
+## Ce qu'il fait
+
+- **N'importe quelle fenêtre.** YouTube ou Twitch dans votre navigateur, un lecteur vidéo : Silmaril capture la fenêtre et montre le résultat juste au-dessus.
+- **Sans gêner.** La surcouche laisse passer les clics et les touches : vous continuez à utiliser la fenêtre du dessous.
+- **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Aucun modèle requis.
+- **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un modèle que vous fournissez](#le-modèle-dlss-5).
+- **Nettoyage et couleurs.** Bruit de compression, bords en escalier, dégradés en bandes, grain, contraste, chaleur, et une vue partagée pour comparer avec l'original.
+
+Il est fait pour la vidéo, pas pour les jeux.
+
+## Installer
+
+Aucune release n'existe encore. Avec Rust 1.95 ou plus récent, un compilateur C++ et les [paquets système](docs/development.md#build), une commande le compile et l'installe sous Linux et macOS :
+
+```sh
+cargo install --locked --git https://github.com/axelhamil/silmaril --branch develop silmaril
+```
+
+Avec Nix, depuis les mêmes sources :
+
+```sh
+nix profile install github:axelhamil/silmaril/develop
+```
+
+<details>
+<summary>Ce que la première release ajoutera (ne marche pas encore)</summary>
+
+| Système | Commande |
+| --- | --- |
+| Linux x86_64 et macOS | `curl -fsSL https://raw.githubusercontent.com/axelhamil/silmaril/main/install.sh \| sh` |
+| Arch Linux | `silmaril-bin` sur l'AUR |
+| Homebrew | une formule, dans `Formula/` |
+
+</details>
+
+## Démarrage rapide
+
+<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
+
+Lancez une vidéo, puis nommez sa fenêtre : une partie de son titre ou du nom de l'application suffit.
+
+```sh
+silmaril doctor                    # ce qui marche sur cette machine
+silmaril start --window youtube    # tourne jusqu'à stop, ou jusqu'à la fermeture de la fenêtre
+silmaril set source-height 1080    # la qualité choisie dans le lecteur
+silmaril compare                   # l'original à gauche, le résultat à droite
+silmaril stop
+```
+
+`silmaril` seul ouvre le panneau de contrôle, qui fait la même chose avec des curseurs.
+
+Sous Hyprland, les raccourcis agissent sur la fenêtre qui a le focus. Dans `hyprland.lua` :
+
+```lua
+hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
+```
+
+Avec l'ancien `hyprland.conf` : `bind = SUPER, F10, exec, silmaril toggle`.
+
+## Réglages
+
+| Groupe | Ce que vous réglez |
+| --- | --- |
+| **Vidéo** | la vraie hauteur de la vidéo (1080 par défaut), FSR ou bilinéaire, une limite d'images par seconde |
+| **Neuronal** | activé ou non, réseau petit ou complet, intensité, passes, taille de travail, tons, structure, peau, part des couleurs à garder |
+| **Détail** | netteté, bruit, bords en escalier, dégradés en bandes, grain |
+| **Couleur** | luminosité, contraste, saturation, vibrance, chaleur, ombres |
+| **Vue** | comparer avec l'original, afficher les images par seconde et le temps GPU |
+
+5 préréglages sont prêts : Natural, Sharp, Cinema, Performance et Old video. Enregistrez les vôtres à côté. Le [guide d'utilisation](docs/usage.fr.md#réglages) liste chaque réglage avec ses bornes.
+
+> [!TIP]
+> Réglez la hauteur sur la qualité choisie dans le lecteur. Une vidéo 1080p affichée en plein écran 4K a déjà été agrandie par le navigateur : Silmaril la ramène d'abord en 1080p, puis fait lui-même l'agrandissement.
+
+## Le modèle DLSS 5
+
+Le réseau garde la taille de l'image : il retravaille la lumière et le détail, et FSR agrandit. Il a été entraîné pour les jeux, donc sur une vidéo il peut modifier les visages et les couleurs ; l'intensité et la conservation des couleurs servent à le retenir.
+
+Il vous faut votre propre exemplaire de `nvngx_dlssnr.dll`, version 310.9.16, et le droit de l'utiliser :
+
+```sh
+silmaril model import chemin/vers/nvngx_dlssnr.dll
+```
+
+Le fichier est seulement lu, jamais exécuté. **Silmaril ne fournit aucun fichier NVIDIA.** C'est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVIDIA. La suite est dans [le guide du modèle](docs/model.fr.md).
+
+## Performances
+
+Temps GPU du réseau seul, 1 passe, médiane, sur une RTX 5070 Ti :
+
+| Réseau | 1280x720 | 1920x800 | 2560x1440 | 3840x2160 |
+| --- | --- | --- | --- | --- |
+| Petit (par défaut) | 2,2 ms | 3,6 ms | 6,9 ms | 15,8 ms |
+| Complet | 3,9 ms | 6,0 ms | 12,0 ms | 26,7 ms |
+
+Une image dure 16,7 ms à 60 images par seconde. La taille qui compte est celle de la vidéo, pas celle de l'écran. La capture, l'agrandissement et l'affichage s'y ajoutent.
+
+<!-- pending: end-to-end figures, from the linux and render reports -->
+
+## Compatibilité
+
+| | FSR 1, netteté, couleurs | DLSS 5 |
+| --- | --- | --- |
+| Linux, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX 40 ou plus récente ; essayé sur une RTX 5070 Ti seulement |
+| Linux, autres compositeurs Wayland | non testé | non testé |
+| macOS | compile en CI, pas encore essayé sur un vrai Mac | non |
+| Windows | non | non |
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+  window["Fenêtre vidéo"] -->|capture| source["Retour à la vraie<br>taille de la vidéo"]
+  source --> neural["DLSS 5<br>(facultatif)"]
+  neural --> fsr["Agrandissement<br>FSR 1"]
+  fsr --> finish["Netteté<br>et couleurs"]
+  finish --> overlay["Surcouche au-dessus<br>de la fenêtre"]
+```
+
+Rien ne quitte votre ordinateur. La page d'[architecture](docs/architecture.md) (en anglais) donne les détails.
+
+## Limites
+
+- Une vidéo protégée par DRM (Netflix et autres) peut être capturée en noir : Silmaril ne contourne pas cette protection.
+- Il ne rend pas ce que la compression a supprimé. Le réseau invente un détail plausible, ce qui n'est pas la même chose.
+- Toute la fenêtre est traitée, textes et boutons compris : le plein écran donne le meilleur résultat.
+
+Quelque chose ne marche pas ? Voyez le [dépannage](docs/troubleshooting.fr.md), ou [ouvrez une issue](https://github.com/axelhamil/silmaril/issues).
+
+## Développement
+
+```sh
+cargo build
+cargo test --workspace
+cargo clippy --workspace --all-targets
+```
+
+Commencez par le [guide de développement](docs/development.md) (en anglais) ; [docs/README.md](docs/README.md) liste toutes les pages. Issues et pull requests sont les bienvenues en français ou en anglais : lisez d'abord [CONTRIBUTING.md](CONTRIBUTING.md), et signalez une faille selon [SECURITY.md](SECURITY.md).
+
+## Crédits
+
+- [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
+- [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
+- [Tears of Steel](https://mango.blender.org) de la Blender Foundation, sous CC BY 3.0, pour les images.
+
+La liste complète est dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Licence
+
+[MIT](LICENSE). DLSS est une marque de NVIDIA Corporation.
+
+<sub>Pourquoi ce nom : les Silmarils sont les 3 joyaux où Fëanor enferma la lumière des Deux Arbres. Celui-ci essaie de rendre un peu de lumière à vos vidéos. Ses frères sont [Fëanor](https://github.com/axelhamil/feanor) et [Lambë](https://github.com/axelhamil/lambe).</sub>
