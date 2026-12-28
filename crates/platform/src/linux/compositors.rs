@@ -7,10 +7,12 @@ mod hyprland;
 mod kwin;
 mod niri;
 mod sway;
+mod x11;
 
 use std::io::{ErrorKind, Read};
 
 pub use self::chosen_by_user::ChosenByUser;
+pub use self::x11::Desk;
 use super::ports::Compositor;
 use super::wayland::Link;
 

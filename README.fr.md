@@ -176,7 +176,7 @@ Toutes tiennent 60 images par seconde, sur la même carte. Mesuré dans un Hyprl
 | | FSR 1, Anime4K, netteté, couleurs | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
-| Linux x86_64, [autres bureaux](docs/desktops.fr.md) | surcouche sur KDE, Sway et COSMIC ; en plein écran ou dans une fenêtre à part ailleurs | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
+| Linux x86_64, [autres bureaux](docs/desktops.fr.md) | surcouche sur KDE, Sway, COSMIC et X11 ; en plein écran ou dans une fenêtre à part ailleurs | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
 | macOS 14 ou plus récent | compile en CI, jamais essayé sur un vrai Mac | non | non |
 | Windows | non | non | non |
 

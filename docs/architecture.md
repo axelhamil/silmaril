@@ -56,7 +56,9 @@ The two networks of [Anime4K](https://github.com/bloc97/Anime4K) are ordinary WG
 
 `crates/platform/src/linux/ports.rs` separates finding the window, capturing it and showing the result. The desktop decides which adapters serve them; [Linux desktops](desktops.md) lists the outcome. Without a way to draw above another window, the ScreenCast portal and PipeWire give the images, and an ordinary window shows the result.
 
-Where it can be, the overlay is a Wayland layer above the window. Two facts measured on Hyprland 0.57.2 shape the design:
+On X11, the overlay is a window that the window manager ignores, kept right above the target. XComposite keeps the picture of the target apart, so the overlay is never in it.
+
+On Wayland, where it can be, the overlay is a layer above the window. Two facts measured on Hyprland 0.57.2 shape the design:
 
 - A window hidden under a fully opaque overlay goes on playing at full rate, and its capture does not contain the overlay.
 - The compositor copies the window at every refresh, changed or not. Showing a new picture triggers one more capture of the same frame, so identical frames are dropped on the GPU before they reach the pipeline.

@@ -34,6 +34,15 @@ impl Rect {
 
         shares(self.x, self.width, other.x, other.width) && shares(self.y, self.height, other.y, other.height)
     }
+
+    pub fn contains(&self, other: &Self) -> bool {
+        let holds = |start: i32, length: u32, other_start: i32, other_length: u32| {
+            start <= other_start
+                && other_start.saturating_add_unsigned(other_length) <= start.saturating_add_unsigned(length)
+        };
+
+        holds(self.x, self.width, other.x, other.width) && holds(self.y, self.height, other.y, other.height)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -128,6 +137,11 @@ pub trait Screen {
 
     /// Follows the window; tells whether the image was lost on the way.
     fn place(&mut self, placement: Option<Placement>) -> anyhow::Result<bool>;
+
+    /// For a screen that cannot be transparent.
+    fn show(&mut self, _visible: bool) -> anyhow::Result<()> {
+        Ok(())
+    }
 
     /// The size of the images, for a screen that has its own proportions.
     fn fit(&mut self, _content: (u32, u32)) {}

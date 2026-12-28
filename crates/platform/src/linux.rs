@@ -1,4 +1,5 @@
 mod compositors;
+mod copies;
 mod desktop;
 mod dmabuf;
 mod duplicates;
@@ -10,6 +11,7 @@ mod recording;
 mod shared_buffers;
 mod tracker;
 mod wayland;
+mod x11;
 
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
@@ -84,6 +86,7 @@ impl Platform for Session {
     ) -> anyhow::Result<()> {
         let mut capture = self.source.start(device, queue)?;
         let mut last_event = Instant::now();
+        self.screen.show(self.visible)?;
 
         if !self.visible {
             capture.pause();
@@ -134,6 +137,7 @@ impl Session {
 
             if view.visible != self.visible {
                 self.visible = view.visible;
+                self.screen.show(view.visible)?;
                 capture.pause();
                 if emit(Event::Visible(view.visible))?.is_break() {
                     return Ok(ControlFlow::Break(()));

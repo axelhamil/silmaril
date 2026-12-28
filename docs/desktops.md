@@ -10,6 +10,7 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 | Sway | overlay that follows the window | 1.12, headless |
 | COSMIC | overlay that follows the window | cosmic-comp 1.12, nested |
 | KDE Plasma | overlay that follows the window, once you have picked it | KWin 6.8.4, nested |
+| X11, any window manager | overlay that follows the window | Openbox on Xwayland 24.1, with and without picom |
 | niri | overlay, over a fullscreen window only | 26.04, nested, patched for the test |
 | labwc | overlay, over a fullscreen window only | 0.20.3, nested |
 | River | overlay, over a fullscreen window only | untested |
@@ -24,6 +25,8 @@ The effect sits on the video. Clicks and keys go through it to the window, so yo
 Sway and COSMIC give the images at scale 1: on a screen set to 150 %, they are less sharp than the window itself. COSMIC does not tell which window is in front: the last one to take the focus is taken to be.
 
 KDE asks at each start which window to share: pick the one with the video. A small script inside KWin tells where the windows are while Silmaril runs, and is removed when it stops. Two windows of the same application and the same size look alike: the one `silmaril start` looks for is preferred, then the one in front. On a fractional scale, a window whose size does not fall on whole pixels may be off by one pixel.
+
+On X11, the overlay sits right above its window in the stack: the effect stays on the part that another window leaves in sight. When the X server and the graphics card cannot share pictures, they go through memory, at 60 images per second in 4K here. That is the only way that was run: the nested server hands out pictures in a layout the card does not read. A server of its own, such as Xorg with XFCE, Cinnamon or i3, was not run either. A screen in 10 bits per colour is not handled.
 
 niri, labwc and River do not tell where a window is: put the video in fullscreen. On niri, the images come through PipeWire, which needs WirePlumber too. The nested niri could not record any window, so the one of the test was patched to; the way a real session takes is the same, but was not run.
 

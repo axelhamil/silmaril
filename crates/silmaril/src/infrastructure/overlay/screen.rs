@@ -107,7 +107,7 @@ fn alpha_mode(offered: &[CompositeAlphaMode]) -> CompositeAlphaMode {
         return CompositeAlphaMode::PreMultiplied;
     }
 
-    log::warn!("the screen offers no transparency: a hidden overlay may stay black");
+    log::debug!("the screen offers no transparency");
     CompositeAlphaMode::Auto
 }
 

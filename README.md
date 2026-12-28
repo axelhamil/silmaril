@@ -176,7 +176,7 @@ All of them hold 60 fps, on the same card. Measured in a nested Hyprland with a 
 | | FSR 1, Anime4K, sharpening, colours | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | yes, developed on 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 or newer |
-| Linux x86_64, [other desktops](docs/desktops.md) | overlay on KDE, Sway and COSMIC; in fullscreen or in a separate window elsewhere | NVIDIA RTX | NVIDIA RTX 40 or newer |
+| Linux x86_64, [other desktops](docs/desktops.md) | overlay on KDE, Sway, COSMIC and X11; in fullscreen or in a separate window elsewhere | NVIDIA RTX | NVIDIA RTX 40 or newer |
 | macOS 14 or newer | builds in CI, never tried on a real Mac | no | no |
 | Windows | no | no | no |
 

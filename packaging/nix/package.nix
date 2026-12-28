@@ -6,6 +6,10 @@
   makeWrapper,
   pkg-config,
   libGL,
+  libx11,
+  libxcb,
+  libxcursor,
+  libxi,
   libxkbcommon,
   pipewire,
   vulkan-loader,
@@ -19,6 +23,10 @@ let
   # Opened with dlopen, so nothing in the binary points at them.
   runtimeLibraries = [
     libGL
+    libx11
+    libxcb
+    libxcursor
+    libxi
     libxkbcommon
     pipewire
     vulkan-loader

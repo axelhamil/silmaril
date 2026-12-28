@@ -9,8 +9,13 @@ arch=('x86_64')
 url='https://github.com/axelhamil/silmaril'
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
-optdepends=('nvidia-utils: neural pass on a GeForce RTX card'
-            'pipewire: capture on the desktops without an overlay, such as GNOME'
+optdepends=('libx11: control panel on X11'
+            'libxcb: overlay on X11'
+            'libxcursor: control panel on X11'
+            'libxi: control panel on X11'
+            'libxkbcommon-x11: control panel on X11'
+            'nvidia-utils: neural pass on a GeForce RTX card'
+            'pipewire: capture on GNOME, KDE and niri'
             'xdg-desktop-portal: file dialogs of the control panel, and capture with pipewire')
 provides=("silmaril=$pkgver")
 conflicts=('silmaril')
