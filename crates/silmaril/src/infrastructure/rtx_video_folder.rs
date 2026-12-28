@@ -11,7 +11,9 @@ use sha2::{Digest, Sha256};
 use silmaril_vsr::{Package, RELEASE, Release};
 use ureq::{
     Agent,
+    config::ConfigBuilder,
     tls::{RootCerts, TlsConfig},
+    typestate::AgentScope,
 };
 
 use crate::application::{
@@ -20,7 +22,10 @@ use crate::application::{
     ports::VideoPackage,
 };
 
-const CONNECTION_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long NVIDIA's server may stay silent, at any step.
+const PATIENCE: Duration = Duration::from_secs(30);
+const STALLED: &str =
+    "NVIDIA's server stopped answering, so nothing was installed. Check your connection, then try again";
 const BLOCK: usize = 1 << 20;
 
 /// Where NVIDIA's package lies once the user has installed it, exactly as NVIDIA published it.
@@ -84,7 +89,11 @@ impl VideoPackage for RtxVideoFolder {
     }
 
     fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
-        download(&RELEASE).and_then(|archive| self.unpack(archive, &RELEASE, on_progress)).map_err(AppError::Package)
+        let agent = client(PATIENCE).https_only(true).build().into();
+
+        download(&agent, RELEASE.url)
+            .and_then(|archive| self.unpack(archive, &RELEASE, on_progress))
+            .map_err(AppError::Package)
     }
 
     fn remove(&self) -> AppResult<bool> {
@@ -116,21 +125,33 @@ impl Drop for Staging {
 }
 
 #[expect(deprecated, reason = "aws-lc would add a C build and a licence; the pinned checksum guards the content")]
-fn download(release: &Release) -> anyhow::Result<impl Read + use<>> {
+fn client(patience: Duration) -> ConfigBuilder<AgentScope> {
     let tls = TlsConfig::builder()
         .root_certs(RootCerts::PlatformVerifier)
         .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
         .build();
-    let agent: Agent = Agent::config_builder()
-        .https_only(true)
-        .tls_config(tls)
-        .timeout_connect(Some(CONNECTION_TIMEOUT))
-        .timeout_recv_response(Some(CONNECTION_TIMEOUT))
-        .build()
-        .into();
 
-    let response = agent.get(release.url).call().context("cannot download the package from NVIDIA")?;
-    Ok(response.into_parts().1.into_reader())
+    Agent::config_builder()
+        .tls_config(tls)
+        .timeout_resolve(Some(patience))
+        .timeout_connect(Some(patience))
+        .timeout_recv_response(Some(patience))
+        .timeout_per_read(Some(patience))
+        .timeout_per_write(Some(patience))
+}
+
+fn download(agent: &Agent, url: &str) -> anyhow::Result<impl Read + use<>> {
+    match agent.get(url).call() {
+        Ok(response) => Ok(response.into_parts().1.into_reader()),
+        Err(ureq::Error::Timeout(_)) => bail!(STALLED),
+        Err(error) => Err(error).context("cannot download the package from NVIDIA"),
+    }
+}
+
+/// The reader of the body hands the errors of the client over wrapped in its own.
+fn is_timeout(error: &io::Error) -> bool {
+    let cause = error.get_ref().and_then(|cause| cause.downcast_ref());
+    matches!(cause, Some(ureq::Error::Timeout(_)))
 }
 
 fn copy_verified(
@@ -150,7 +171,8 @@ fn copy_verified(
             Ok(0) => break,
             Ok(read) => &block[..read],
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(error).context("the download was cut"),
+            Err(error) if is_timeout(&error) => bail!(STALLED),
+            Err(error) => return Err(error).context("the download was cut, so nothing was installed"),
         };
         digest.update(read);
         file.write_all(read).context("cannot store the package")?;
@@ -177,7 +199,7 @@ fn remove_folder(path: &Path) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Cursor;
+    use std::{io::Cursor, net::TcpListener, thread};
 
     use zip::write::SimpleFileOptions;
 
@@ -227,6 +249,37 @@ mod tests {
 
         for wrong in [&altered, &longer, &archive[..archive.len() - 1].to_vec()] {
             assert!(folder.unpack(wrong.as_slice(), &release, &mut |_| ()).is_err());
+        }
+
+        assert_eq!(fs::read_dir(data.path()).expect("readable").count(), 0);
+    }
+
+    /// Answers one request with `answer`, then says nothing more. Gives its address.
+    fn silent_server(answer: &'static str) -> String {
+        let server = TcpListener::bind("127.0.0.1:0").expect("a free port");
+        let address = server.local_addr().expect("an address");
+
+        thread::spawn(move || {
+            let (mut client, _) = server.accept()?;
+            client.write_all(answer.as_bytes())?;
+            // Until the client hangs up.
+            io::copy(&mut client, &mut io::sink())
+        });
+        format!("http://{address}")
+    }
+
+    #[test]
+    fn a_server_that_goes_silent_ends_the_download() {
+        let data = tempfile::tempdir().expect("a folder");
+        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let agent = client(Duration::from_millis(100)).build().into();
+
+        for answer in ["", "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nthe start"] {
+            let problem = download(&agent, &silent_server(answer))
+                .and_then(|archive| folder.unpack(archive, &RELEASE, &mut |_| ()))
+                .expect_err("the server is silent");
+
+            assert_eq!(problem.to_string(), STALLED);
         }
 
         assert_eq!(fs::read_dir(data.path()).expect("readable").count(), 0);

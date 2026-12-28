@@ -81,7 +81,8 @@ def read(path, checksum, checkout):
     if checkout:
         content = (checkout / path).read_bytes()
     else:
-        with urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPOSITORY}/{REVISION}/{path}") as answer:
+        url = f"https://raw.githubusercontent.com/{REPOSITORY}/{REVISION}/{path}"
+        with urllib.request.urlopen(url, timeout=30) as answer:
             content = answer.read()
 
     if hashlib.sha256(content).hexdigest() != checksum:

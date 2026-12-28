@@ -44,7 +44,9 @@ check_linux() {
 }
 
 fetch() {
-  curl -fsSL --retry 3 --output "$2" "$1" || die "cannot download $1"
+  # A server that goes silent for 30 seconds counts as a failure.
+  curl -fsSL --retry 3 --connect-timeout 30 --speed-limit 1 --speed-time 30 --output "$2" "$1" ||
+    die "cannot download $1, check your connection and try again"
 }
 
 sha256_of() {
