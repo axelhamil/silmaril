@@ -8,13 +8,13 @@ use std::{
 use silmaril_neural::{ModelRepository, NeuralError, NeuralResult};
 use silmaril_platform::{Mechanism, PlatformError, PlatformResult, Target, WindowCatalog, WindowInfo};
 use silmaril_settings::{Network, Settings, TomlPresets, TomlSettings};
+use silmaril_vsr::{PackageOffer, VideoPackage, VsrError, VsrResult};
 use tempfile::TempDir;
 
 use super::start_session::StartSession;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        package_offer::PackageOffer,
         ports::{
             album::Album,
             gpu_probe::{GpuProbe, GpuReport},
@@ -22,7 +22,6 @@ use crate::{
             release_feed::ReleaseFeed,
             session_control::SessionControl,
             update_record_repository::UpdateRecordRepository,
-            video_package::VideoPackage,
         },
     },
     domain::{
@@ -45,7 +44,7 @@ impl Default for Files {
 pub struct World {
     pub files: Files,
     pub models: Vec<Network>,
-    pub has_rtx_video: Mutex<bool>,
+    pub has_rtx_video: bool,
     pub overlay: Mutex<Option<Overlay>>,
     pub pictures: Mutex<Vec<PathBuf>>,
     pub windows: Vec<WindowInfo>,
@@ -64,16 +63,11 @@ pub struct World {
 pub struct Overlay {
     pub target: Target,
     pub settings: Settings,
-    pub has_rtx_video: bool,
 }
 
 impl World {
     pub fn with_overlay_on(self, window: &str) -> Self {
-        let overlay = Overlay {
-            target: Target::Matching(window.to_owned()),
-            settings: Settings::default(),
-            has_rtx_video: false,
-        };
+        let overlay = Overlay { target: Target::Matching(window.to_owned()), settings: Settings::default() };
         *lock(&self.overlay) = Some(overlay);
         self
     }
@@ -126,26 +120,24 @@ impl ModelRepository for World {
 }
 
 impl VideoPackage for World {
-    fn offer(&self) -> AppResult<PackageOffer> {
+    fn offer(&self) -> VsrResult<PackageOffer> {
         Ok(PackageOffer { version: "1", url: "url", license_urls: &["terms"], download_bytes: 2, disk_bytes: 3 })
     }
 
     fn is_installed(&self) -> bool {
-        *lock(&self.has_rtx_video)
+        self.has_rtx_video
     }
 
-    fn check(&self) -> AppResult<()> {
-        self.damage.map_or(Ok(()), |damage| Err(AppError::Package(anyhow::anyhow!(damage))))
+    fn check(&self) -> VsrResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(VsrError::Package(anyhow::anyhow!(damage))))
     }
 
-    fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
-        on_progress(2);
-        *lock(&self.has_rtx_video) = true;
+    fn install(&self, _on_progress: &mut dyn FnMut(u64)) -> VsrResult<()> {
         Ok(())
     }
 
-    fn remove(&self) -> AppResult<bool> {
-        Ok(std::mem::take(&mut *lock(&self.has_rtx_video)))
+    fn remove(&self) -> VsrResult<bool> {
+        Ok(self.has_rtx_video)
     }
 }
 
@@ -162,9 +154,6 @@ impl SessionControl for World {
     }
 
     fn reload_models(&self) -> AppResult<()> {
-        if let Some(overlay) = lock(&self.overlay).as_mut() {
-            overlay.has_rtx_video = self.is_installed();
-        }
         Ok(())
     }
 
@@ -185,7 +174,7 @@ impl OverlayLauncher for World {
             return Err(AppError::Session(anyhow::anyhow!("an overlay already runs")));
         }
 
-        *overlay = Some(Overlay { target: target.clone(), settings, has_rtx_video: self.is_installed() });
+        *overlay = Some(Overlay { target: target.clone(), settings });
         Ok(())
     }
 }

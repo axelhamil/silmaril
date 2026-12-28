@@ -16,30 +16,29 @@ use std::{
 };
 
 use clap::Parser;
-use silmaril_neural::{ImportModel, ModelFolder, ModelRepository};
+use silmaril_neural::{ImportModel, ModelFolder};
 use silmaril_platform::{ListWindows, SystemWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, DeletePreset, LiveSettings, PresetRepository, RenamePreset, SavePreset, SettingsRepository,
     ToggleCompare, TomlPresets, TomlSettings, UpdateSetting,
 };
+use silmaril_vsr::{InstallRtxVideo, PackageFolder, RemoveRtxVideo};
 
 use crate::{
     application::{
         event_handlers::{reload_engines::ReloadEngines, show_settings::ShowSettings},
-        ports::{overlay_launcher::OverlayLauncher, session_control::SessionControl, video_package::VideoPackage},
+        ports::overlay_launcher::OverlayLauncher,
         services::live_session::{Command as LiveCommand, LiveSession},
         signals::Emit,
         use_cases::{
-            diagnose::Diagnose, dismiss_update::DismissUpdate, install_rtx_video::InstallRtxVideo,
-            look_for_update::LookForUpdate, remove_rtx_video::RemoveRtxVideo, start_session::StartSession,
-            take_screenshot::TakeScreenshot, toggle_session::ToggleSession,
+            diagnose::Diagnose, dismiss_update::DismissUpdate, look_for_update::LookForUpdate,
+            start_session::StartSession, take_screenshot::TakeScreenshot, toggle_session::ToggleSession,
         },
     },
     infrastructure::{
         detached_overlay::DetachedOverlay, github_releases::GithubReleases, graphics_cards::GraphicsCards,
         guide_mark::GuideMark, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
-        rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch, socket_client::SocketClient,
-        toml_update_record::TomlUpdateRecord,
+        session_watch::SessionWatch, socket_client::SocketClient, toml_update_record::TomlUpdateRecord,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -78,13 +77,11 @@ fn run(cli: Cli) -> anyhow::Result<bool> {
 struct Adapters {
     settings: Arc<dyn SettingsRepository>,
     presets: Arc<dyn PresetRepository>,
-    models: Arc<dyn ModelRepository>,
-    model_folder: ModelFolder,
-    rtx_video: RtxVideoFolder,
-    session: Arc<dyn SessionControl>,
+    models: Arc<ModelFolder>,
+    rtx_video: Arc<PackageFolder>,
+    session: Arc<SocketClient>,
     show_settings: Arc<ShowSettings>,
     reload_engines: Arc<ReloadEngines>,
-    socket: SocketClient,
     windows: Arc<dyn WindowCatalog>,
     graphics_cards: Arc<GraphicsCards>,
     album: Arc<PictureAlbum>,
@@ -92,20 +89,16 @@ struct Adapters {
 
 impl Adapters {
     fn new(paths: &Paths) -> Self {
-        let model_folder = ModelFolder::new(paths.models.clone());
-        let socket = SocketClient::new(paths.socket());
-        let session: Arc<dyn SessionControl> = Arc::new(socket.clone());
+        let session = Arc::new(SocketClient::new(paths.socket()));
 
         Self {
             settings: Arc::new(TomlSettings::new(paths.settings.clone())),
             presets: Arc::new(TomlPresets::new(paths.presets.clone())),
-            models: Arc::new(model_folder.clone()),
-            model_folder,
-            rtx_video: RtxVideoFolder::new(paths.rtx_video.clone()),
+            models: Arc::new(ModelFolder::new(paths.models.clone())),
+            rtx_video: Arc::new(PackageFolder::new(paths.rtx_video.clone())),
             show_settings: Arc::new(ShowSettings::new(session.clone())),
             reload_engines: Arc::new(ReloadEngines::new(session.clone())),
             session,
-            socket,
             windows: Arc::new(SystemWindows),
             graphics_cards: Arc::new(GraphicsCards),
             album: Arc::new(PictureAlbum::new(paths.pictures.clone())),
@@ -132,12 +125,8 @@ impl Adapters {
         ImportModel::new(self.models.clone(), self.reload_engines.clone())
     }
 
-    fn rtx_video(&self) -> Arc<dyn VideoPackage> {
-        Arc::new(self.rtx_video.clone())
-    }
-
     fn install_rtx_video(&self) -> InstallRtxVideo {
-        InstallRtxVideo::new(self.rtx_video(), self.session.clone())
+        InstallRtxVideo::new(self.rtx_video.clone(), self.reload_engines.clone())
     }
 
     fn apply_preset(&self) -> ApplyPreset {
@@ -149,7 +138,7 @@ impl Adapters {
             windows: self.windows.clone(),
             gpu: self.graphics_cards.clone(),
             models: self.models.clone(),
-            rtx_video: self.rtx_video(),
+            rtx_video: self.rtx_video.clone(),
             settings: self.settings.clone(),
             presets: self.presets.clone(),
             session: self.session.clone(),
@@ -164,7 +153,7 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         stop_on_signal(live.clone())?;
         Ok(Box::new(SocketServer::open(&socket, live)?) as Box<dyn Any>)
     };
-    let overlay = InProcessOverlay::new(adapters.model_folder.clone(), adapters.rtx_video.clone(), Box::new(serve));
+    let overlay = InProcessOverlay::new(adapters.models.clone(), adapters.rtx_video.clone(), Box::new(serve));
     let start = adapters.start(Arc::new(overlay));
 
     CliController {
@@ -179,8 +168,8 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         import_model: adapters.import_model(),
         models: adapters.models.clone(),
         install_rtx_video: adapters.install_rtx_video(),
-        remove_rtx_video: RemoveRtxVideo::new(adapters.rtx_video(), adapters.session.clone()),
-        rtx_video: adapters.rtx_video(),
+        remove_rtx_video: RemoveRtxVideo::new(adapters.rtx_video.clone(), adapters.reload_engines.clone()),
+        rtx_video: adapters.rtx_video.clone(),
         diagnose: adapters.diagnose(),
     }
 }
@@ -192,7 +181,7 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
     let updates = Arc::new(TomlUpdateRecord::new(paths.update.clone()));
     let running = env!("CARGO_PKG_VERSION").parse()?;
     let releases = Arc::new(GithubReleases);
-    let watch = SessionWatch::start(paths, adapters.socket.clone(), emit)?;
+    let watch = SessionWatch::start(paths, adapters.session.clone(), emit)?;
 
     Ok(PanelUseCases {
         start: adapters.start(Arc::new(launcher)),
@@ -208,7 +197,7 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         import_model: adapters.import_model(),
         presets: adapters.presets.clone(),
         models: adapters.models.clone(),
-        rtx_video: adapters.rtx_video(),
+        rtx_video: adapters.rtx_video.clone(),
         install_rtx_video: adapters.install_rtx_video(),
         guide,
         look_for_update: LookForUpdate::new(adapters.settings.clone(), releases, updates.clone(), running),

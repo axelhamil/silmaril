@@ -24,7 +24,6 @@ const PICTURE_TIMEOUT: Duration = Duration::from_secs(15);
 const EXIT_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The overlay of another process, through its socket.
-#[derive(Clone)]
 pub struct SocketClient {
     path: PathBuf,
 }

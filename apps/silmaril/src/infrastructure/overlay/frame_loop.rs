@@ -9,6 +9,7 @@ use silmaril_neural::ModelFolder;
 use silmaril_platform::SessionEvent;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
 use silmaril_settings::{Block, Settings, SourceHeight};
+use silmaril_vsr::PackageFolder;
 
 use super::{height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen, snapshot};
 use crate::{
@@ -21,7 +22,6 @@ use crate::{
         },
         video_height::VideoHeight,
     },
-    infrastructure::rtx_video_folder::RtxVideoFolder,
 };
 
 const STATUS_INTERVAL: Duration = Duration::from_millis(250);
@@ -33,7 +33,7 @@ const UNREST: Duration = Duration::from_secs(1);
 #[derive(Clone, Copy)]
 pub struct Installed<'a> {
     pub models: &'a ModelFolder,
-    pub rtx_video: &'a RtxVideoFolder,
+    pub rtx_video: &'a PackageFolder,
 }
 
 impl Installed<'_> {

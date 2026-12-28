@@ -1,6 +1,7 @@
 use silmaril_neural::NeuralError;
 use silmaril_platform::PlatformError;
 use silmaril_settings::SettingsError;
+use silmaril_vsr::VsrError;
 
 pub type AppResult<T> = Result<T, AppError>;
 
@@ -13,12 +14,12 @@ pub enum AppError {
     Platform(#[from] PlatformError),
     #[error(transparent)]
     Neural(#[from] NeuralError),
+    #[error(transparent)]
+    Vsr(#[from] VsrError),
     #[error("nothing is running: start the effect first")]
     NothingRuns,
     #[error("{0:#}")]
     Storage(anyhow::Error),
-    #[error("{0:#}")]
-    Package(anyhow::Error),
     #[error("cannot look for a new version: {0:#}")]
     Releases(anyhow::Error),
     #[error("{0:#}")]

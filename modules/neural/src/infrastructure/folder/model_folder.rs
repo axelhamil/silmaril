@@ -10,7 +10,6 @@ use crate::application::{
 };
 
 /// Where the networks of the user are, once imported.
-#[derive(Clone)]
 pub struct ModelFolder {
     path: PathBuf,
 }

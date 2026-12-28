@@ -2,7 +2,7 @@
 
 use std::{
     path::Path,
-    sync::{Arc, Mutex},
+    sync::Arc,
     time::{Duration, SystemTime},
 };
 
@@ -13,13 +13,11 @@ use super::{
     diagnose::{Diagnose, Finding},
     dismiss_update::DismissUpdate,
     doubles::World,
-    install_rtx_video::{InstallOutcome, InstallRtxVideo},
     look_for_update::LookForUpdate,
-    remove_rtx_video::RemoveRtxVideo,
     take_screenshot::TakeScreenshot,
     toggle_session::ToggleSession,
 };
-use crate::application::{error::AppError, ports::video_package::VideoPackage};
+use crate::application::error::AppError;
 
 #[test]
 fn starting_replaces_the_running_overlay() {
@@ -117,38 +115,12 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     assert!(in_a_window.contains(&("Desktop", Finding::Optional)));
     assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
 
-    let installed =
-        |damage| World { models: vec![Network::Small], has_rtx_video: Mutex::new(true), damage, ..World::default() };
+    let installed = |damage| World { models: vec![Network::Small], has_rtx_video: true, damage, ..World::default() };
     let (sound, damaged) = (findings(installed(None)), findings(installed(Some("cut"))));
     for subject in ["Model", "RTX Video"] {
         assert!(sound.contains(&(subject, Finding::Works)));
         assert!(damaged.contains(&(subject, Finding::Optional)), "the overlay runs without it");
     }
-}
-
-#[test]
-fn rtx_video_is_not_downloaded_without_an_agreement_to_its_licence() {
-    let world = Arc::new(World::default());
-    let install = InstallRtxVideo::new(world.clone(), world.clone());
-
-    let outcome = install.execute(|offer| offer.license_urls.is_empty(), &mut |_| panic!("nothing may be downloaded"));
-
-    assert_eq!(outcome.expect("a refusal is no failure"), InstallOutcome::Declined);
-    assert!(!world.is_installed());
-}
-
-#[test]
-fn rtx_video_reaches_the_running_overlay_and_leaves_it() {
-    let world = Arc::new(World::default().with_overlay_on("Twitch"));
-    let install = InstallRtxVideo::new(world.clone(), world.clone());
-
-    assert_eq!(install.execute(|_| true, &mut |_| ()).expect("installs"), InstallOutcome::Done);
-    assert!(world.overlay().is_some_and(|overlay| overlay.has_rtx_video));
-    let again = install.execute(|_| panic!("already accepted"), &mut |_| ());
-    assert_eq!(again.expect("nothing to do"), InstallOutcome::AlreadyThere);
-
-    assert!(RemoveRtxVideo::new(world.clone(), world.clone()).execute().expect("removes"));
-    assert!(world.overlay().is_some_and(|overlay| !overlay.has_rtx_video));
 }
 
 const HOUR: Duration = Duration::from_secs(60 * 60);

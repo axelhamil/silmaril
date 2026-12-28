@@ -1,36 +1,34 @@
 use std::{
     fs::{self, File},
-    io::{self, Read, Seek, Write},
+    io::{self, Read, Seek},
     path::{Path, PathBuf},
-    time::Duration,
 };
 
-use anyhow::{Context, bail, ensure};
-use sha2::{Digest, Sha256};
+use anyhow::Context;
 use silmaril_kit::http::client;
-use silmaril_vsr::{Package, RELEASE, Release};
-use tempfile::TempDir;
-use ureq::Agent;
 
-use crate::application::{
-    error::{AppError, AppResult},
-    package_offer::PackageOffer,
-    ports::video_package::VideoPackage,
+use super::{
+    download::{PATIENCE, copy_verified, download},
+    package::Package,
+    staging::{Staging, remove_folder},
 };
-
-/// How long NVIDIA's server may stay silent, at any step.
-const PATIENCE: Duration = Duration::from_secs(30);
-const STALLED: &str =
-    "NVIDIA's server stopped answering, so nothing was installed. Check your connection, then try again";
-const BLOCK: usize = 1 << 20;
+use crate::{
+    application::{
+        error::{VsrError, VsrResult},
+        ports::video_package::VideoPackage,
+    },
+    domain::package::{
+        offer::PackageOffer,
+        release::{RELEASE, Release},
+    },
+};
 
 /// Where NVIDIA's package lies once the user has installed it, exactly as NVIDIA published it.
-#[derive(Clone)]
-pub struct RtxVideoFolder {
+pub struct PackageFolder {
     path: PathBuf,
 }
 
-impl RtxVideoFolder {
+impl PackageFolder {
     pub fn new(path: PathBuf) -> Self {
         Self { path }
     }
@@ -90,10 +88,10 @@ impl RtxVideoFolder {
     }
 }
 
-impl VideoPackage for RtxVideoFolder {
-    fn offer(&self) -> AppResult<PackageOffer> {
-        if !silmaril_vsr::SUPPORTED {
-            return Err(AppError::Package(anyhow::anyhow!("RTX Video only runs on Linux with an NVIDIA RTX card")));
+impl VideoPackage for PackageFolder {
+    fn offer(&self) -> VsrResult<PackageOffer> {
+        if !crate::SUPPORTED {
+            return Err(VsrError::Package(anyhow::anyhow!("RTX Video only runs on Linux with an NVIDIA RTX card")));
         }
 
         Ok(PackageOffer {
@@ -109,145 +107,40 @@ impl VideoPackage for RtxVideoFolder {
         self.package().is_some()
     }
 
-    fn check(&self) -> AppResult<()> {
-        self.package().map_or(Ok(()), |package| package.check()).map_err(AppError::Package)
+    fn check(&self) -> VsrResult<()> {
+        self.package().map_or(Ok(()), |package| package.check()).map_err(VsrError::Package)
     }
 
-    fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
+    fn install(&self, on_progress: &mut dyn FnMut(u64)) -> VsrResult<()> {
         let agent = client(PATIENCE).https_only(true).build().into();
 
         download(&agent, RELEASE.url)
             .and_then(|archive| self.unpack(archive, &RELEASE, on_progress))
-            .map_err(AppError::Package)
+            .map_err(VsrError::Package)
     }
 
-    fn remove(&self) -> AppResult<bool> {
+    fn remove(&self) -> VsrResult<bool> {
         let was_there = self.path.exists();
-        remove_folder(&self.path).map_err(AppError::Package)?;
+        remove_folder(&self.path).map_err(VsrError::Package)?;
         self.sweep();
 
         Ok(was_there)
     }
 }
 
-/// Half of an installation, gone when dropped. Each has a folder of its own, locked for as long as it runs: two of them
-/// do not meet, and what a killed one leaves can be told from what is in use.
-struct Staging {
-    folder: TempDir,
-    _lock: File,
-}
-
-impl Staging {
-    const SUFFIX: &str = ".part";
-
-    fn beside(destination: &Path) -> anyhow::Result<Self> {
-        let parent = destination.parent().context("the package has no folder")?;
-        let problem = || format!("cannot write in {}", parent.display());
-
-        fs::create_dir_all(parent).with_context(problem)?;
-        let folder = tempfile::Builder::new()
-            .prefix(&Self::prefix(destination))
-            .suffix(Self::SUFFIX)
-            .tempdir_in(parent)
-            .with_context(problem)?;
-        let lock = File::open(folder.path()).with_context(problem)?;
-        lock.lock().with_context(problem)?;
-
-        Ok(Self { folder, _lock: lock })
-    }
-
-    fn path(&self) -> &Path {
-        self.folder.path()
-    }
-
-    fn abandoned(destination: &Path) -> Vec<PathBuf> {
-        let prefix = Self::prefix(destination);
-        let is_staging = |path: &PathBuf| {
-            path.file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(|name| name.starts_with(&prefix) && name.ends_with(Self::SUFFIX))
-        };
-        let is_free = |path: &PathBuf| File::open(path).is_ok_and(|folder| folder.try_lock().is_ok());
-        let siblings = destination.parent().and_then(|parent| fs::read_dir(parent).ok());
-
-        siblings
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path())
-            .filter(|path| is_staging(path) && is_free(path))
-            .collect()
-    }
-
-    fn prefix(destination: &Path) -> String {
-        format!("{}.", destination.file_name().unwrap_or_default().to_string_lossy())
-    }
-}
-
-fn download(agent: &Agent, url: &str) -> anyhow::Result<impl Read + use<>> {
-    match agent.get(url).call() {
-        Ok(response) => Ok(response.into_parts().1.into_reader()),
-        Err(ureq::Error::Timeout(_)) => bail!(STALLED),
-        Err(error) => Err(error).context("cannot download the package from NVIDIA"),
-    }
-}
-
-/// The reader of the body hands the errors of the client over wrapped in its own.
-fn is_timeout(error: &io::Error) -> bool {
-    let cause = error.get_ref().and_then(|cause| cause.downcast_ref());
-    matches!(cause, Some(ureq::Error::Timeout(_)))
-}
-
-fn copy_verified(
-    archive: impl Read,
-    file: &mut impl Write,
-    release: &Release,
-    on_progress: &mut dyn FnMut(u64),
-) -> anyhow::Result<()> {
-    // One byte more than expected is enough to know that it is not the release.
-    let mut archive = archive.take(release.bytes + 1);
-    let mut digest = Sha256::new();
-    let mut block = vec![0; BLOCK];
-    let mut received = 0;
-
-    loop {
-        let read = match archive.read(&mut block) {
-            Ok(0) => break,
-            Ok(read) => &block[..read],
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) if is_timeout(&error) => bail!(STALLED),
-            Err(error) => return Err(error).context("the download was cut, so nothing was installed"),
-        };
-        digest.update(read);
-        file.write_all(read).context("cannot store the package")?;
-        received += read.len() as u64;
-        on_progress(received);
-    }
-
-    ensure!(received >= release.bytes, "the download was cut at {received} bytes of {}", release.bytes);
-    let found: String = digest.finalize().iter().map(|byte| format!("{byte:02x}")).collect();
-    if found != release.sha256 {
-        bail!("the download is not the expected package, nothing was installed (SHA-256 {found})");
-    }
-    Ok(())
-}
-
-fn remove_folder(path: &Path) -> anyhow::Result<()> {
-    match fs::remove_dir_all(path) {
-        Err(error) if error.kind() != io::ErrorKind::NotFound => {
-            Err(error).with_context(|| format!("cannot remove {}", path.display()))
-        }
-        _ => Ok(()),
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use std::{io::Cursor, net::TcpListener, thread};
+    use std::{
+        io::{Cursor, Write},
+        net::TcpListener,
+        thread,
+        time::Duration,
+    };
 
+    use sha2::{Digest, Sha256};
     use zip::write::SimpleFileOptions;
 
-    use super::*;
+    use super::{super::download::STALLED, *};
 
     const NETWORK: &str = "nvvfx/libs/libnvidia-ngx-vsr.so.1.8.3";
 
@@ -266,7 +159,7 @@ mod tests {
     #[test]
     fn a_verified_package_is_found_until_it_is_removed() {
         let data = tempfile::tempdir().expect("a folder");
-        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let folder = PackageFolder::new(data.path().join("rtx-video"));
         let archive = wheel();
         let mut received = 0;
 
@@ -284,7 +177,7 @@ mod tests {
     #[test]
     fn a_package_that_is_not_the_release_leaves_nothing_behind() {
         let data = tempfile::tempdir().expect("a folder");
-        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let folder = PackageFolder::new(data.path().join("rtx-video"));
         let archive = wheel();
         let release = release_of(&archive);
         let mut altered = archive.clone();
@@ -301,7 +194,7 @@ mod tests {
     #[test]
     fn two_installations_at_once_both_end_with_the_package() {
         let data = tempfile::tempdir().expect("a folder");
-        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let folder = PackageFolder::new(data.path().join("rtx-video"));
         let archive = wheel();
         let release = release_of(&archive);
         let entries = || fs::read_dir(data.path()).expect("readable").count();
@@ -321,7 +214,7 @@ mod tests {
     #[test]
     fn what_a_killed_installation_left_goes_with_the_next() {
         let data = tempfile::tempdir().expect("a folder");
-        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let folder = PackageFolder::new(data.path().join("rtx-video"));
         let left = data.path().join("rtx-video.killed.part");
         fs::create_dir_all(left.join("unpacked")).expect("a folder");
         let archive = wheel();
@@ -348,7 +241,7 @@ mod tests {
     #[test]
     fn a_server_that_goes_silent_ends_the_download() {
         let data = tempfile::tempdir().expect("a folder");
-        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let folder = PackageFolder::new(data.path().join("rtx-video"));
         let agent = client(Duration::from_millis(100)).build().into();
 
         for answer in ["", "HTTP/1.1 200 OK\r\nContent-Length: 1000\r\n\r\nthe start"] {

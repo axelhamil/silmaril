@@ -1,8 +1,6 @@
 pub mod diagnose;
 pub mod dismiss_update;
-pub mod install_rtx_video;
 pub mod look_for_update;
-pub mod remove_rtx_video;
 pub mod start_session;
 pub mod take_screenshot;
 pub mod toggle_session;

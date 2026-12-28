@@ -9,6 +9,7 @@ use silmaril_platform::WindowInfo;
 use silmaril_settings::{
     Block, History, Network, Order, PresetName, SettingKey, Settings, Step, Upscaler, VideoQuality,
 };
+use silmaril_vsr::PackageOffer;
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -16,7 +17,7 @@ use super::{
     theme, view,
 };
 use crate::{
-    application::{package_offer::PackageOffer, signals::Signal},
+    application::signals::Signal,
     domain::{
         machine::{Machine, rtx_video::RtxVideoPackage},
         session::{Phase, SessionStatus},

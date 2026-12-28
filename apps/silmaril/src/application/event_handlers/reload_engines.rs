@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use silmaril_kit::publisher::Publisher;
 use silmaril_neural::ModelImported;
+use silmaril_vsr::{RtxVideoInstalled, RtxVideoRemoved};
 
 use crate::application::ports::session_control::SessionControl;
 
@@ -22,6 +23,18 @@ impl ReloadEngines {
 
 impl Publisher<ModelImported> for ReloadEngines {
     fn publish(&self, _event: ModelImported) -> anyhow::Result<()> {
+        self.reload()
+    }
+}
+
+impl Publisher<RtxVideoInstalled> for ReloadEngines {
+    fn publish(&self, _event: RtxVideoInstalled) -> anyhow::Result<()> {
+        self.reload()
+    }
+}
+
+impl Publisher<RtxVideoRemoved> for ReloadEngines {
+    fn publish(&self, _event: RtxVideoRemoved) -> anyhow::Result<()> {
         self.reload()
     }
 }

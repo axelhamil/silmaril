@@ -16,6 +16,7 @@ use silmaril_settings::{
     ApplyPreset, BuiltIn, DeletePreset, History, LiveSettings, PresetBook, PresetPick, PresetRepository, RenamePreset,
     SavePreset, SettingsResult,
 };
+use silmaril_vsr::{InstallRtxVideo, VideoPackage};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -25,14 +26,11 @@ use super::{
 use crate::{
     application::{
         error::AppResult,
-        ports::{
-            gpu_probe::GpuProbe, guide_repository::GuideRepository, session_control::SessionControl,
-            video_package::VideoPackage,
-        },
+        ports::{gpu_probe::GpuProbe, guide_repository::GuideRepository, session_control::SessionControl},
         signals::{Emit, Signal},
         use_cases::{
-            dismiss_update::DismissUpdate, install_rtx_video::InstallRtxVideo, look_for_update::LookForUpdate,
-            start_session::StartSession, take_screenshot::TakeScreenshot,
+            dismiss_update::DismissUpdate, look_for_update::LookForUpdate, start_session::StartSession,
+            take_screenshot::TakeScreenshot,
         },
     },
     domain::{
@@ -183,11 +181,8 @@ impl PanelController {
     }
 
     fn look_for_rtx_video(&mut self) {
-        self.state.machine.rtx_video = match &self.state.rtx_video_offer {
-            None => RtxVideoPackage::Unsupported,
-            Some(_) if self.use_cases.rtx_video.is_installed() => RtxVideoPackage::Installed,
-            Some(_) => RtxVideoPackage::Missing,
-        };
+        let is_offered = self.state.rtx_video_offer.is_some();
+        self.state.machine.rtx_video = RtxVideoPackage::found(is_offered, self.use_cases.rtx_video.is_installed());
     }
 
     fn on_settings_changed(&mut self) {

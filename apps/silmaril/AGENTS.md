@@ -34,7 +34,7 @@
 - Start and Stop are the only on and off. `enabled` and `compare` are shown as one choice of what to look at.
 - A figure or a message that changes while the panel is looked at keeps its height, so that nothing moves under the pointer.
 - See the panel without a window: `PANEL_SHOTS=<folder> cargo test -p silmaril --features screenshots -- screenshots` draws its main states at 3 widths. Look at them after a change of the view. `assets/panel.webp`, in the README, is `02-ready-1100.png`: never take a state that shows a time beside RTX Video.
-- The download of RTX Video starts only from the button under the licence notice of `application/package_offer.rs`, which the command line prints too: `Intent::InstallRtxVideo` means the user agreed.
+- The download of RTX Video starts only from the button under the licence notice (`LICENSE_NOTICE` of `silmaril-vsr`), which the command line prints too: `Intent::InstallRtxVideo` means the user agreed.
 - Gold is for the jewel of the brand mark only.
 - `lucide-subset.ttf` only holds the icons listed in `kit/icon.rs`, under their Lucide codes. A new icon needs a new subset, made without the `GSUB` table, which `pyftsubset` fails on.
 

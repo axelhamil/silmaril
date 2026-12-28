@@ -1,9 +1,13 @@
 use std::sync::Arc;
 
-use crate::application::{
-    error::AppResult,
-    package_offer::PackageOffer,
-    ports::{session_control::SessionControl, video_package::VideoPackage},
+use silmaril_kit::publisher::Publisher;
+
+use crate::{
+    application::{
+        error::{VsrError, VsrResult},
+        ports::video_package::VideoPackage,
+    },
+    domain::package::{events::RtxVideoInstalled, offer::PackageOffer},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,21 +21,21 @@ pub enum InstallOutcome {
 #[derive(Clone)]
 pub struct InstallRtxVideo {
     package: Arc<dyn VideoPackage>,
-    session: Arc<dyn SessionControl>,
+    installs: Arc<dyn Publisher<RtxVideoInstalled>>,
 }
 
 impl InstallRtxVideo {
-    pub fn new(package: Arc<dyn VideoPackage>, session: Arc<dyn SessionControl>) -> Self {
-        Self { package, session }
+    pub fn new(package: Arc<dyn VideoPackage>, installs: Arc<dyn Publisher<RtxVideoInstalled>>) -> Self {
+        Self { package, installs }
     }
 
-    /// Downloads the package once `agrees` says so to its terms, and hands it to the running overlay. `on_progress`
-    /// hears how many bytes have arrived.
+    /// Downloads the package once `agrees` says so to its terms, and tells that it is there. `on_progress` hears
+    /// how many bytes have arrived.
     pub fn execute(
         &self,
         agrees: impl FnOnce(&PackageOffer) -> bool,
         on_progress: &mut dyn FnMut(u64),
-    ) -> AppResult<InstallOutcome> {
+    ) -> VsrResult<InstallOutcome> {
         let offer = self.package.offer()?;
         if self.package.is_installed() {
             return Ok(InstallOutcome::AlreadyThere);
@@ -41,7 +45,7 @@ impl InstallRtxVideo {
         }
 
         self.package.install(on_progress)?;
-        self.session.reload_models()?;
+        self.installs.publish(RtxVideoInstalled).map_err(VsrError::Reaction)?;
 
         Ok(InstallOutcome::Done)
     }

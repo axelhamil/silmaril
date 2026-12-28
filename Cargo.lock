@@ -3766,7 +3766,6 @@ dependencies = [
  "rustix 1.1.7",
  "serde",
  "serde_json",
- "sha2",
  "silmaril-kit",
  "silmaril-neural",
  "silmaril-platform",
@@ -3778,7 +3777,6 @@ dependencies = [
  "toml",
  "ureq",
  "wgpu 31.0.1",
- "zip",
 ]
 
 [[package]]
@@ -3885,7 +3883,13 @@ dependencies = [
  "anyhow",
  "ash",
  "libloading",
+ "log",
+ "sha2",
+ "silmaril-kit",
  "tempfile",
+ "thiserror 2.0.25",
+ "ureq",
+ "zip",
 ]
 
 [[package]]

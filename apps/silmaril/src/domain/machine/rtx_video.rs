@@ -11,6 +11,14 @@ pub enum RtxVideoPackage {
 }
 
 impl RtxVideoPackage {
+    pub fn found(is_offered: bool, is_installed: bool) -> Self {
+        match (is_offered, is_installed) {
+            (false, _) => Self::Unsupported,
+            (true, true) => Self::Installed,
+            (true, false) => Self::Missing,
+        }
+    }
+
     pub fn obstacle(self) -> Option<OptionObstacle> {
         match self {
             Self::Installed => None,

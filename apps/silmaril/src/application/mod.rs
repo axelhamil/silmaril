@@ -3,7 +3,6 @@
 pub mod error;
 pub mod event_handlers;
 pub mod messages;
-pub mod package_offer;
 pub mod ports;
 pub mod services;
 pub mod signals;

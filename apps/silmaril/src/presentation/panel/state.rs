@@ -2,9 +2,10 @@ use std::collections::HashSet;
 
 use silmaril_platform::WindowInfo;
 use silmaril_settings::{History, PresetBook, SettingKey, Settings, Step};
+use silmaril_vsr::PackageOffer;
 
 use crate::{
-    application::{package_offer::PackageOffer, signals::Signal},
+    application::signals::Signal,
     domain::{
         machine::{Machine, neural_standing::NeuralStanding, rtx_video::RtxVideoPackage},
         session::SessionStatus,

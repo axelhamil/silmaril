@@ -17,12 +17,12 @@ use silmaril_neural::ModelFolder;
 use silmaril_platform::{Platform, Session, Target};
 use silmaril_render::Gpu;
 use silmaril_settings::Settings;
+use silmaril_vsr::PackageFolder;
 
 use self::{
     frame_loop::{FrameLoop, Installed, Window},
     screen::Screen,
 };
-use super::rtx_video_folder::RtxVideoFolder;
 use crate::{
     application::{
         error::{AppError, AppResult},
@@ -38,13 +38,13 @@ pub type Serve = Box<dyn Fn(Arc<LiveSession>) -> anyhow::Result<Box<dyn Any>> + 
 /// Runs the overlay on the calling thread, which must be the main one on macOS, until it is stopped or its window
 /// closes.
 pub struct InProcessOverlay {
-    models: ModelFolder,
-    rtx_video: RtxVideoFolder,
+    models: Arc<ModelFolder>,
+    rtx_video: Arc<PackageFolder>,
     serve: Serve,
 }
 
 impl InProcessOverlay {
-    pub fn new(models: ModelFolder, rtx_video: RtxVideoFolder, serve: Serve) -> Self {
+    pub fn new(models: Arc<ModelFolder>, rtx_video: Arc<PackageFolder>, serve: Serve) -> Self {
         Self { models, rtx_video, serve }
     }
 
