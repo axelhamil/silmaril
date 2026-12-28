@@ -32,6 +32,7 @@ rustPlatform.buildRustPackage {
       (root + "/Cargo.toml")
       (root + "/Cargo.lock")
       (root + "/LICENSE")
+      (root + "/THIRD_PARTY_NOTICES.md")
       (root + "/crates")
       (root + "/packaging")
     ];
