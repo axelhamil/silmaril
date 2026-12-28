@@ -1,5 +1,6 @@
 //! One video stream. Its callbacks run on a thread of PipeWire and only note what happened.
 
+use std::cell::{Cell, UnsafeCell};
 use std::ffi::{CStr, c_char, c_int, c_void};
 use std::os::fd::{AsFd, BorrowedFd, IntoRawFd, OwnedFd};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -8,8 +9,9 @@ use anyhow::ensure;
 use rustix::event::{EventfdFlags, eventfd};
 
 use super::library::{
-    AUTOCONNECT, DIRECTION_INPUT, DONT_RECONNECT, Hook, Library, MAP_BUFFERS, NEWEST_STATE_WITHOUT_STREAM, Opaque,
-    PAUSED, PwBuffer, StreamEvents, library,
+    AUTOCONNECT, CoreMethods, DIRECTION_INPUT, DONT_RECONNECT, Dictionary, Hook, Interface, Library, MAP_BUFFERS,
+    Methods, NEWEST_STATE_WITHOUT_STREAM, NodeEvents, NodeInfo, Opaque, PAUSED, PwBuffer, RegistryEvents, StreamEvents,
+    library,
 };
 use super::pod::{self, Agreed, Pod};
 
@@ -21,11 +23,17 @@ pub struct Stream {
     stream: Opaque,
     /// PipeWire keeps its address until the stream is destroyed.
     hook: Box<Hook>,
+    /// The same, until the core is.
+    registry_hook: Box<Hook>,
     shared: Box<Shared>,
 }
 
 struct Shared {
     library: &'static Library,
+    node: u32,
+    registry: Cell<Opaque>,
+    /// PipeWire keeps its address until the core is freed.
+    node_hook: UnsafeCell<Hook>,
     /// Readable when an image or a change is there.
     wake: OwnedFd,
     news: Mutex<News>,
@@ -39,6 +47,8 @@ struct News {
     renewed: bool,
     was_ready: bool,
     ended: Option<String>,
+    /// What the desktop calls what it records.
+    recorded_name: Option<String>,
 }
 
 /// Nothing happens to the stream nor to its buffers while this lives.
@@ -59,6 +69,9 @@ static EVENTS: StreamEvents = StreamEvents {
     trigger_done: None,
 };
 
+static REGISTRY_EVENTS: RegistryEvents = RegistryEvents { version: 0, global: Some(on_global), global_remove: None };
+static NODE_EVENTS: NodeEvents = NodeEvents { version: 0, info: Some(on_info), param: None };
+
 impl Stream {
     /// `remote` is the connection the portal opened, or the one of the user when there is none.
     pub fn connect(remote: Option<OwnedFd>, node: u32, offers: &[Pod]) -> anyhow::Result<Self> {
@@ -72,10 +85,19 @@ impl Stream {
             core: null,
             stream: null,
             hook: Box::new(Hook::EMPTY),
-            shared: Box::new(Shared { library, wake, news: Mutex::default() }),
+            registry_hook: Box::new(Hook::EMPTY),
+            shared: Box::new(Shared {
+                library,
+                node,
+                registry: Cell::new(null),
+                node_hook: UnsafeCell::new(Hook::EMPTY),
+                wake,
+                news: Mutex::default(),
+            }),
         };
 
         stream.open(remote)?;
+        stream.watch_names();
         stream.listen(node, offers)?;
         Ok(stream)
     }
@@ -100,6 +122,22 @@ impl Stream {
             ensure!(!self.core.is_null(), "PipeWire is not running");
         }
         Ok(())
+    }
+
+    fn watch_names(&mut self) {
+        let shared = std::ptr::from_ref::<Shared>(&self.shared).cast_mut().cast();
+
+        // SAFETY: the thread is not started yet. A core and a registry start with their interface, whose methods live as
+        // long as they do. The core frees the registry; the listener and what it is given outlive both.
+        unsafe {
+            let core = &*self.core.cast::<Interface<CoreMethods>>();
+            let Some(get_registry) = (*core.methods).get_registry else { return };
+            let registry = get_registry(core.object, 3, 0);
+            self.shared.registry.set(registry);
+            let Some(registry) = registry.cast::<Interface<Methods<RegistryEvents>>>().as_ref() else { return };
+            let Some(add_listener) = (*registry.methods).add_listener else { return };
+            add_listener(registry.object, &raw mut *self.registry_hook, &raw const REGISTRY_EVENTS, shared);
+        }
     }
 
     fn listen(&mut self, node: u32, offers: &[Pod]) -> anyhow::Result<()> {
@@ -138,6 +176,13 @@ impl Stream {
 
     pub fn events(&self) -> BorrowedFd<'_> {
         self.shared.wake.as_fd()
+    }
+
+    /// What the desktop calls what it records, and the size of its images, once both are known.
+    pub fn recorded(&self) -> Option<(String, (u32, u32))> {
+        let news = self.shared.news();
+        let agreed = news.agreed?;
+        Some((news.recorded_name.clone()?, (agreed.width, agreed.height)))
     }
 
     /// Why the images stopped for good.
@@ -182,6 +227,10 @@ impl Locked<'_> {
     pub fn set_active(&self, active: bool) {
         // SAFETY: the stream is alive and locked.
         unsafe { (self.0.library.pw_stream_set_active)(self.0.stream, active) };
+        if !active {
+            // Nobody would read it: it would stay readable, and the session would never sleep.
+            let _ = rustix::io::read(&self.0.shared.wake, &mut [0; 8]);
+        }
     }
 
     /// Starts the negotiation again with other offers.
@@ -288,6 +337,51 @@ unsafe extern "C" fn on_param(data: *mut c_void, id: u32, param: *const u32) {
         std::ptr::with_exposed_provenance_mut(news.stream)
     };
     update(shared.library, stream, &[pod::buffers(agreed.modifier.is_some()), pod::crop()]);
+}
+
+unsafe extern "C" fn on_global(
+    data: *mut c_void,
+    id: u32,
+    _: u32,
+    kind: *const c_char,
+    version: u32,
+    _: *const Dictionary,
+) {
+    // SAFETY: called by PipeWire with what it was given, while the registry lives. The core frees the node; the listener
+    // and what it is given outlive both.
+    unsafe {
+        let shared = shared(data);
+        if id != shared.node {
+            return;
+        }
+
+        let Some(registry) = shared.registry.get().cast::<Interface<Methods<RegistryEvents>>>().as_ref() else {
+            return;
+        };
+        let Some(bind) = (*registry.methods).bind else { return };
+        let node = bind(registry.object, id, kind, version, 0);
+        let Some(node) = node.cast::<Interface<Methods<NodeEvents>>>().as_ref() else { return };
+        let Some(add_listener) = (*node.methods).add_listener else { return };
+        add_listener(node.object, shared.node_hook.get(), &raw const NODE_EVENTS, data);
+    }
+}
+
+unsafe extern "C" fn on_info(data: *mut c_void, info: *const NodeInfo) {
+    // SAFETY: called by PipeWire with what it was given, and with a dictionary whose strings live through the call.
+    unsafe {
+        let Some(properties) = info.as_ref().and_then(|info| info.properties.as_ref()) else { return };
+        if properties.count == 0 {
+            return;
+        }
+
+        let name = std::slice::from_raw_parts(properties.items, properties.count as usize)
+            .iter()
+            .find(|[key, value]| !value.is_null() && CStr::from_ptr(*key) == c"media.name")
+            .map(|[_, value]| CStr::from_ptr(*value).to_string_lossy().into_owned());
+        if name.is_some() {
+            shared(data).news().recorded_name = name;
+        }
+    }
 }
 
 unsafe extern "C" fn on_buffers(data: *mut c_void, _: *mut PwBuffer) {

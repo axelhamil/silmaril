@@ -50,6 +50,65 @@ pub struct StreamEvents {
     pub trigger_done: Option<unsafe extern "C" fn(*mut c_void)>,
 }
 
+/// What a core and a registry point to.
+#[repr(C)]
+pub struct Interface<M> {
+    kind: *const c_char,
+    version: u32,
+    pub methods: *const M,
+    pub object: *mut c_void,
+}
+
+/// Its later methods are left out: PipeWire owns it.
+#[repr(C)]
+pub struct CoreMethods {
+    pub version: u32,
+    before: [Option<unsafe extern "C" fn()>; 5],
+    pub get_registry: Option<unsafe extern "C" fn(*mut c_void, u32, usize) -> Opaque>,
+}
+
+/// The first methods of a registry, and the first one of a node: its later ones are left out, PipeWire owns it.
+#[repr(C)]
+pub struct Methods<E> {
+    pub version: u32,
+    pub add_listener: Option<unsafe extern "C" fn(*mut c_void, *mut Hook, *const E, *mut c_void) -> c_int>,
+    /// Only a registry has it.
+    pub bind: Option<unsafe extern "C" fn(*mut c_void, u32, *const c_char, u32, usize) -> Opaque>,
+}
+
+#[repr(C)]
+pub struct RegistryEvents {
+    pub version: u32,
+    pub global: Option<unsafe extern "C" fn(*mut c_void, u32, u32, *const c_char, u32, *const Dictionary)>,
+    pub global_remove: Option<unsafe extern "C" fn(*mut c_void, u32)>,
+}
+
+#[repr(C)]
+pub struct NodeEvents {
+    pub version: u32,
+    pub info: Option<unsafe extern "C" fn(*mut c_void, *const NodeInfo)>,
+    pub param: Option<unsafe extern "C" fn(*mut c_void, c_int, u32, u32, u32, *const c_void)>,
+}
+
+/// Its later fields are left out: PipeWire owns it.
+#[repr(C)]
+pub struct NodeInfo {
+    id: u32,
+    max_ports: [u32; 2],
+    change_mask: u64,
+    port_counts: [u32; 2],
+    state: c_int,
+    error: *const c_char,
+    pub properties: *const Dictionary,
+}
+
+#[repr(C)]
+pub struct Dictionary {
+    flags: u32,
+    pub count: u32,
+    pub items: *const [*const c_char; 2],
+}
+
 /// Its later fields are left out: it is only ever used behind a pointer.
 #[repr(C)]
 pub struct PwBuffer {

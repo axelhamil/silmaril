@@ -172,9 +172,11 @@ impl Wayland {
     }
 
     pub fn offers<I: Proxy>(&self) -> bool {
-        self.globals
-            .contents()
-            .with_list(|globals| globals.iter().any(|global| global.interface == I::interface().name))
+        self.offers_named(I::interface().name)
+    }
+
+    pub fn offers_named(&self, interface: &str) -> bool {
+        self.globals.contents().with_list(|globals| globals.iter().any(|global| global.interface == interface))
     }
 
     pub fn roundtrip(&mut self) -> anyhow::Result<()> {

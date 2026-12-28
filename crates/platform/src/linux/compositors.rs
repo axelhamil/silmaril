@@ -4,6 +4,7 @@ mod chosen_by_user;
 mod cosmic;
 mod fullscreen_only;
 mod hyprland;
+mod kwin;
 mod niri;
 mod sway;
 
@@ -17,7 +18,7 @@ use super::wayland::Link;
 pub fn connect(wayland: &Link) -> Option<Box<dyn Compositor>> {
     let can_capture_a_window = wayland.borrow_mut().list_windows();
     if !can_capture_a_window {
-        return usable("niri", niri::Niri::connect(wayland));
+        return usable("niri", niri::Niri::connect(wayland)).or_else(|| usable("KDE", kwin::Kwin::connect(wayland)));
     }
 
     speaking("Hyprland", hyprland::Hyprland::connect(wayland), wayland)

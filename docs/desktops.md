@@ -9,6 +9,7 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 | Hyprland | overlay that follows the window | 0.57.2, used every day |
 | Sway | overlay that follows the window | 1.12, headless |
 | COSMIC | overlay that follows the window | cosmic-comp 1.12, nested |
+| KDE Plasma | overlay that follows the window, once you have picked it | KWin 6.8.4, nested |
 | niri | overlay, over a fullscreen window only | 26.04, nested, patched for the test |
 | labwc | overlay, over a fullscreen window only | 0.20.3, nested |
 | River | overlay, over a fullscreen window only | untested |
@@ -21,6 +22,8 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 The effect sits on the video. Clicks and keys go through it to the window, so you use the player as usual. It hides while another window covers the video.
 
 Sway and COSMIC give the images at scale 1: on a screen set to 150 %, they are less sharp than the window itself. COSMIC does not tell which window is in front: the last one to take the focus is taken to be.
+
+KDE asks at each start which window to share: pick the one with the video. A small script inside KWin tells where the windows are while Silmaril runs, and is removed when it stops. Two windows of the same application and the same size look alike: the one `silmaril start` looks for is preferred, then the one in front. On a fractional scale, a window whose size does not fall on whole pixels may be off by one pixel.
 
 niri, labwc and River do not tell where a window is: put the video in fullscreen. On niri, the images come through PipeWire, which needs WirePlumber too. The nested niri could not record any window, so the one of the test was patched to; the way a real session takes is the same, but was not run.
 

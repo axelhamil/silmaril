@@ -1,6 +1,6 @@
 //! Copies the window out of each image: the compositor gets its buffers back at once, and may lend larger ones.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::os::fd::{BorrowedFd, OwnedFd};
 use std::rc::Rc;
@@ -31,7 +31,26 @@ pub struct Recording {
     node: u32,
     /// Ends the recording when dropped, and tells when the desktop did.
     session: Box<dyn RecordingSession>,
-    stream: Rc<RefCell<Option<Rc<Stream>>>>,
+    live: Rc<Live>,
+}
+
+/// What a recording and who follows its window tell each other.
+#[derive(Default)]
+pub struct Live {
+    stream: RefCell<Option<Rc<Stream>>>,
+    /// The part of the images to show, all of it when there is none.
+    part: Cell<Option<Region>>,
+}
+
+impl Live {
+    /// What the desktop calls the window, and the size of its images, once they are known.
+    pub fn recorded(&self) -> Option<(String, (u32, u32))> {
+        self.stream.borrow().as_ref()?.recorded()
+    }
+
+    pub fn show_only(&self, part: Region) {
+        self.part.set(Some(part));
+    }
 }
 
 pub trait RecordingSession {
@@ -42,6 +61,7 @@ struct Images {
     device: wgpu::Device,
     queue: wgpu::Queue,
     stream: Rc<Stream>,
+    live: Rc<Live>,
     comparison: Comparison,
     /// Buffers of the compositor, by descriptor.
     lent: HashMap<i64, wgpu::Texture>,
@@ -63,7 +83,11 @@ struct Report {
 
 impl Recording {
     pub fn new(remote: Option<OwnedFd>, node: u32, session: Box<dyn RecordingSession>) -> Self {
-        Self { remote: RefCell::new(remote), node, session, stream: Rc::default() }
+        Self { remote: RefCell::new(remote), node, session, live: Rc::default() }
+    }
+
+    pub fn live(&self) -> Rc<Live> {
+        self.live.clone()
     }
 }
 
@@ -71,12 +95,13 @@ impl Source for Recording {
     fn start(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> anyhow::Result<Box<dyn Capture>> {
         let use_memory = std::env::var_os("SILMARIL_FORCE_SHM").is_some();
         let stream = Rc::new(Stream::connect(self.remote.take(), self.node, &offers(device, use_memory))?);
-        *self.stream.borrow_mut() = Some(stream.clone());
+        *self.live.stream.borrow_mut() = Some(stream.clone());
 
         Ok(Box::new(Images {
             device: device.clone(),
             queue: queue.clone(),
             stream,
+            live: self.live.clone(),
             comparison: Comparison::new(device),
             lent: HashMap::new(),
             slots: [None, None],
@@ -89,7 +114,7 @@ impl Source for Recording {
     }
 
     fn is_closed(&self) -> bool {
-        let reason = self.stream.borrow().as_ref().and_then(|stream| stream.ended());
+        let reason = self.live.stream.borrow().as_ref().and_then(|stream| stream.ended());
         if let Some(reason) = &reason {
             log::info!("the capture ended: {reason}");
         }
@@ -136,7 +161,8 @@ impl Capture for Images {
             return Ok(None);
         };
 
-        let commands = match self.copy(data, agreed, crop) {
+        let part = crop.or_else(|| self.live.part.get());
+        let commands = match self.copy(data, agreed, part) {
             Ok(commands) => commands,
             Err(error) if data.kind == pod::DMABUF && !self.use_memory => {
                 log::warn!("capturing through memory, slower: {error:#}");

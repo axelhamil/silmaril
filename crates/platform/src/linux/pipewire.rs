@@ -5,5 +5,5 @@ mod library;
 mod pod;
 mod stream;
 
-pub use self::capture::{Recording, RecordingSession};
-pub use self::library::is_installed;
+pub use self::capture::{Live, Recording, RecordingSession};
+pub use self::library::{Region, is_installed};

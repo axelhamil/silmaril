@@ -9,6 +9,7 @@ Ce que Silmaril peut faire dépend de ce que le bureau permet à une application
 | Hyprland | surcouche qui suit la fenêtre | 0.57.2, utilisé tous les jours |
 | Sway | surcouche qui suit la fenêtre | 1.12, sans écran |
 | COSMIC | surcouche qui suit la fenêtre | cosmic-comp 1.12, imbriqué |
+| KDE Plasma | surcouche qui suit la fenêtre, une fois que vous l'avez choisie | KWin 6.8.4, imbriqué |
 | niri | surcouche, sur une fenêtre en plein écran seulement | 26.04, imbriqué, modifié pour l'essai |
 | labwc | surcouche, sur une fenêtre en plein écran seulement | 0.20.3, imbriqué |
 | River | surcouche, sur une fenêtre en plein écran seulement | non testé |
@@ -21,6 +22,8 @@ Ce que Silmaril peut faire dépend de ce que le bureau permet à une application
 L'effet se pose sur la vidéo. Les clics et les touches la traversent jusqu'à la fenêtre : le lecteur s'utilise comme d'habitude. Elle se cache tant qu'une autre fenêtre couvre la vidéo.
 
 Sway et COSMIC donnent les images à l'échelle 1 : sur un écran réglé à 150 %, elles sont moins nettes que la fenêtre elle-même. COSMIC ne dit pas quelle fenêtre est devant : c'est la dernière à avoir pris le focus qui est supposée l'être.
+
+KDE demande à chaque démarrage quelle fenêtre partager : choisissez celle de la vidéo. Un petit script dans KWin dit où sont les fenêtres tant que Silmaril tourne, et il est retiré à l'arrêt. Deux fenêtres de la même application et de la même taille se ressemblent : celle que cherche `silmaril start` est préférée, puis celle de devant. À une échelle fractionnaire, une fenêtre dont la taille ne tombe pas sur des pixels entiers peut être décalée d'un pixel.
 
 niri, labwc et River ne disent pas où est une fenêtre : mettez la vidéo en plein écran. Sur niri, les images passent par PipeWire, qui demande aussi WirePlumber. Imbriqué, niri ne sait enregistrer aucune fenêtre : celui de l'essai a été modifié pour le faire. Une vraie session suit le même chemin, mais n'a pas été essayée.
 
