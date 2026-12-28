@@ -1,0 +1,23 @@
+[package]
+name = "silmaril-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+log.workspace = true
+silmaril-settings.workspace = true
+bytemuck.workspace = true
+silmaril-neural.workspace = true
+wgpu.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ash.workspace = true
+wgpu-hal = { workspace = true, features = ["vulkan"] }

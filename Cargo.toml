@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+default-members = ["crates/silmaril"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/axelhamil/silmaril"
+homepage = "https://github.com/axelhamil/silmaril"
+description = "Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen"
+
+[workspace.dependencies]
+silmaril-neural = { path = "crates/neural" }
+silmaril-platform = { path = "crates/platform" }
+silmaril-settings = { path = "crates/settings" }
+silmaril-render = { path = "crates/render" }
+anyhow = "1"
+ash = "0.38"
+bytemuck = { version = "1", features = ["derive"] }
+log = "0.4"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+wgpu = "31"
+wgpu-hal = "31"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+
+[profile.release]
+lto = "thin"
+strip = true
