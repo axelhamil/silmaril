@@ -20,7 +20,7 @@ La commande montre d'où vient le paquet et les liens vers la licence de NVIDIA,
 
 `silmaril rtx-video status` dit s'il est installé, `silmaril rtx-video remove` le supprime. Une surcouche en marche suit les deux. Il n'y a rien à activer : `upscaler` vaut `rtx-video` par défaut.
 
-Le panneau fait la même chose : ouvrez **Upscale** dans les réglages fins, cliquez sur **Install RTX Video**, ouvrez **Read the licence** et **Read its product terms**, puis **I agree, download** ou **Do not install**.
+Le panneau fait la même chose : dans la carte d'état, sur la ligne **RTX Video**, cliquez sur **Install**, ouvrez **Read the licence** et **Read its product terms**, puis **I agree, download** ou **Do not install**.
 
 > [!IMPORTANT]
 > Le paquet est un logiciel de NVIDIA, sous [la licence de NVIDIA](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/) et [ses conditions pour les produits d'IA](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-ai-products/), pas sous la licence MIT. Vous le téléchargez vous-même, chez NVIDIA. Silmaril n'en fournit aucun fichier, et n'est ni affilié à NVIDIA ni approuvé par NVIDIA. Cette licence interdit de transmettre le paquet et d'en publier des mesures sans l'accord de NVIDIA : merci de ne mettre ni l'un ni l'autre dans une issue ou une pull request. C'est pourquoi aucun chiffre n'est donné ici.

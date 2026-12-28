@@ -9,29 +9,34 @@ use super::{
         tooltip::WithTooltip,
     },
     state::{Installation, Intent, PanelState},
-    theme::{self, Weight},
+    theme,
 };
 use crate::{
     application::package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
     domain::machine::RtxVideoPackage,
 };
 
+/// Under the line of RTX Video in the status card.
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let Some(offer) = state.rtx_video_offer.filter(|_| state.machine.rtx_video == RtxVideoPackage::Missing) else {
         return;
     };
 
     match state.rtx_video_install {
-        Installation::Idle => invite(ui, state),
+        Installation::Idle | Installation::Failed(_) => {}
         Installation::Asking => ask(ui, &offer, state, intents),
-        Installation::Downloading(received) => progress(ui, &offer, received),
+        Installation::Downloading(received) => {
+            meter(ui, received as f32 / offer.download_bytes as f32, 0.0);
+        }
     }
 }
 
-fn invite(ui: &mut Ui, state: &mut PanelState) {
-    let help = "Shows the licence of NVIDIA first. Nothing is downloaded before you agree to it.";
-    if Button::new("Install RTX Video", Variant::Outline).small().show(ui).tooltip(help).clicked() {
-        state.rtx_video_install = Installation::Asking;
+pub fn progress(offer: Option<&PackageOffer>, received: u64) -> String {
+    match offer {
+        Some(offer) if received < offer.download_bytes => {
+            format!("Downloading: {} of {} MB.", megabytes(received), megabytes(offer.download_bytes))
+        }
+        _ => "Checking and unpacking.".to_owned(),
     }
 }
 
@@ -41,7 +46,6 @@ fn ask(ui: &mut Ui, offer: &PackageOffer, state: &mut PanelState, intents: &mut 
         megabytes(offer.download_bytes),
         megabytes(offer.disk_bytes)
     );
-    ui.label(theme::text("Install RTX Video", theme::XS, Weight::Semibold));
     ui.add(Label::new(theme::muted(LICENSE_NOTICE)).wrap());
     ui.add(Label::new(theme::muted(size)).wrap());
 
@@ -63,15 +67,4 @@ fn ask(ui: &mut Ui, offer: &PackageOffer, state: &mut PanelState, intents: &mut 
             state.rtx_video_install = Installation::Idle;
         }
     });
-}
-
-fn progress(ui: &mut Ui, offer: &PackageOffer, received: u64) {
-    let text = if received < offer.download_bytes {
-        format!("Downloading: {} of {} MB.", megabytes(received), megabytes(offer.download_bytes))
-    } else {
-        "Checking and unpacking.".to_owned()
-    };
-
-    ui.label(theme::text(text, theme::XS, Weight::Medium));
-    meter(ui, received as f32 / offer.download_bytes as f32, 0.0);
 }

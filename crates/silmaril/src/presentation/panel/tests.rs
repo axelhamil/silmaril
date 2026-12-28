@@ -310,7 +310,7 @@ fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
     assert!(node.is_disabled());
     assert!(node.description().is_some_and(|text| text.contains("needs a package from NVIDIA")));
 
-    harness.get_by_label("Install RTX Video").click();
+    harness.get_by_label("Install").click();
     harness.run();
     assert!(harness.query_by_label_contains("under NVIDIA's own licence").is_some());
     harness.get_by_label("Do not install").click();
@@ -318,7 +318,7 @@ fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
     assert!(harness.query_by_label("I agree, download").is_none());
     assert!(harness.state().intents.is_empty());
 
-    harness.get_by_label("Install RTX Video").click();
+    harness.get_by_label("Install").click();
     harness.run();
     harness.get_by_label("I agree, download").click();
     harness.run();
@@ -334,8 +334,8 @@ fn a_failed_download_can_be_tried_again() {
     let mut state = offered();
     state.receive(Signal::RtxVideoFailed("the download was cut".to_owned()));
     let harness = open(420.0, state);
-    assert!(harness.query_by_label("the download was cut").is_some());
-    assert!(harness.query_by_label("Install RTX Video").is_some());
+    assert!(harness.query_by_label("Not installed: the download was cut.").is_some());
+    assert!(harness.query_by_label("Try again").is_some());
 }
 
 #[test]

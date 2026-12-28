@@ -137,7 +137,7 @@ impl RtxVideoPackage {
             Self::Installed => None,
             Self::Missing => Some(OptionObstacle {
                 short: "Not installed yet",
-                detail: "RTX Video needs a package from NVIDIA. Install it from the top of this step.",
+                detail: "RTX Video needs a package from NVIDIA. Install it from the status card, at the top of the panel.",
             }),
             Self::Unsupported => Some(OptionObstacle {
                 short: "Not on this computer",

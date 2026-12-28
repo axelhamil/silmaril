@@ -12,7 +12,7 @@ use super::{
         tooltip::{Help, WithTooltip},
     },
     order_view::{self, Movable},
-    rtx_video_view, setting_help, setting_row,
+    setting_help, setting_row,
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
@@ -213,12 +213,9 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
     if step == Step::Neural {
         model(ui, state, intents);
     }
-    if step == Step::Upscale {
-        if let Some(problem) = state.upscaler_problem() {
-            let text = format!("FSR 1 stands in for {}: {problem}.", state.settings.upscaler.selected().label);
-            ui.add(Label::new(theme::text(text, theme::XS, Weight::Medium)).wrap());
-        }
-        rtx_video_view::show(ui, state, intents);
+    if let Some(problem) = state.upscaler_problem().filter(|_| step == Step::Upscale) {
+        let text = format!("FSR 1 stands in for {}: {problem}.", state.settings.upscaler.selected().label);
+        ui.add(Label::new(theme::text(text, theme::XS, Weight::Medium)).wrap());
     }
 
     let is_searching = !state.search.trim().is_empty();

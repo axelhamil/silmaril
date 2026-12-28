@@ -49,7 +49,7 @@ pub enum Notice {
 }
 
 /// Where the installation of RTX Video stands.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Installation {
     #[default]
     Idle,
@@ -57,6 +57,8 @@ pub enum Installation {
     Asking,
     /// Holds the bytes received.
     Downloading(u64),
+    /// Holds the reason.
+    Failed(String),
 }
 
 /// What needs an answer before a user preset changes, if anything.
@@ -169,10 +171,7 @@ impl PanelState {
                     "RTX Video is installed. Choose it as the method of the Upscale step.".to_owned(),
                 ));
             }
-            Signal::RtxVideoFailed(problem) => {
-                self.rtx_video_install = Installation::Idle;
-                self.notice = Some(Notice::Problem(problem));
-            }
+            Signal::RtxVideoFailed(problem) => self.rtx_video_install = Installation::Failed(problem),
             Signal::PictureSaved(path) => self.notice = Some(Notice::Info(format!("Saved as {path}"))),
             Signal::GraphicsCards(cards) => self.machine.graphics_cards = cards,
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
