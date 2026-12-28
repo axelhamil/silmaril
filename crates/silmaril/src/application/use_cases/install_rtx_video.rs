@@ -7,7 +7,7 @@ use crate::application::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Installation {
+pub enum InstallOutcome {
     Done,
     AlreadyThere,
     /// The user did not agree to the licence: nothing was downloaded.
@@ -31,18 +31,18 @@ impl InstallRtxVideo {
         &self,
         agrees: impl FnOnce(&PackageOffer) -> bool,
         on_progress: &mut dyn FnMut(u64),
-    ) -> AppResult<Installation> {
+    ) -> AppResult<InstallOutcome> {
         let offer = self.package.offer()?;
         if self.package.is_installed() {
-            return Ok(Installation::AlreadyThere);
+            return Ok(InstallOutcome::AlreadyThere);
         }
         if !agrees(&offer) {
-            return Ok(Installation::Declined);
+            return Ok(InstallOutcome::Declined);
         }
 
         self.package.install(on_progress)?;
         self.session.reload_models()?;
 
-        Ok(Installation::Done)
+        Ok(InstallOutcome::Done)
     }
 }

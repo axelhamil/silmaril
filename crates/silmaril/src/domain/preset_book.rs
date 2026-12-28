@@ -91,7 +91,7 @@ impl PresetBook {
 
     /// The name of the preset these settings are, the built-in ones first. Two presets can hold the same settings:
     /// `preferred` wins then.
-    pub fn matching(&self, settings: &Settings, preferred: Option<&str>) -> Option<String> {
+    fn matching(&self, settings: &Settings, preferred: Option<&str>) -> Option<String> {
         let built_in = BuiltIn::ALL.into_iter().filter(|preset| preset.applied_to(settings) == *settings);
         let user = self.user.iter().filter(|preset| preset.applied_to(settings) == *settings);
         let mut names = built_in

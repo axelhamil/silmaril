@@ -9,8 +9,6 @@ use crate::application::{
     ports::ModelRepository,
 };
 
-const NETWORKS: [Network; 2] = [Network::Small, Network::Full];
-
 #[derive(Clone)]
 pub struct ModelFolder {
     path: PathBuf,
@@ -22,7 +20,7 @@ impl ModelFolder {
     }
 
     pub fn models(&self) -> Vec<Model> {
-        NETWORKS.into_iter().filter_map(|network| model::find(&self.path, network)).collect()
+        model::find_all(&self.path)
     }
 
     fn read(&self, dll: &Path) -> anyhow::Result<Vec<Model>> {

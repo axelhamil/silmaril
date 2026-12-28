@@ -12,9 +12,9 @@ use crate::{
         ports::{ModelRepository, VideoPackage},
         use_cases::{
             apply_preset::ApplyPreset,
-            diagnose::{Diagnose, Verdict},
+            diagnose::{Diagnose, Finding},
             import_model::ImportModel,
-            install_rtx_video::{InstallRtxVideo, Installation},
+            install_rtx_video::{InstallOutcome, InstallRtxVideo},
             list_windows::ListWindows,
             remove_rtx_video::RemoveRtxVideo,
             start_session::StartSession,
@@ -203,27 +203,27 @@ impl CliController {
         println!(
             "{}",
             match outcome {
-                Installation::Done => "\nRTX Video is installed. Use it with: silmaril set upscaler rtx-video",
-                Installation::AlreadyThere => "RTX Video is already installed",
-                Installation::Declined => "Nothing was downloaded",
+                InstallOutcome::Done => "\nRTX Video is installed. Use it with: silmaril set upscaler rtx-video",
+                InstallOutcome::AlreadyThere => "RTX Video is already installed",
+                InstallOutcome::Declined => "Nothing was downloaded",
             }
         );
-        Ok(outcome != Installation::Declined)
+        Ok(outcome != InstallOutcome::Declined)
     }
 
     fn show_diagnosis(&self) -> bool {
         let checks = self.diagnose.execute();
 
         for check in &checks {
-            let verdict = match check.verdict {
-                Verdict::Works => "ok",
-                Verdict::Optional => "optional",
-                Verdict::Blocks => "missing",
+            let finding = match check.finding {
+                Finding::Works => "ok",
+                Finding::Optional => "optional",
+                Finding::Blocks => "missing",
             };
-            println!("{verdict:<9} {:<9} {}", check.subject, check.detail);
+            println!("{finding:<9} {:<9} {}", check.subject, check.detail);
         }
 
-        checks.iter().all(|check| check.verdict != Verdict::Blocks)
+        checks.iter().all(|check| check.finding != Finding::Blocks)
     }
 }
 

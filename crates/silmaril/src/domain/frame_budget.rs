@@ -15,7 +15,7 @@ pub struct FrameBudget {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
+pub enum Pace {
     Comfortable,
     Tight,
     Over,
@@ -41,11 +41,11 @@ impl FrameBudget {
         (self.allowed_ms - self.spent_ms()).max(0.0)
     }
 
-    pub fn verdict(&self) -> Verdict {
+    pub fn pace(&self) -> Pace {
         match self.spent_ms() / self.allowed_ms {
-            share if share > 1.0 => Verdict::Over,
-            share if share > COMFORTABLE => Verdict::Tight,
-            _ => Verdict::Comfortable,
+            share if share > 1.0 => Pace::Over,
+            share if share > COMFORTABLE => Pace::Tight,
+            _ => Pace::Comfortable,
         }
     }
 }
@@ -58,7 +58,7 @@ mod tests {
     fn the_same_frame_fits_at_30_and_not_at_60() {
         let session = SessionStatus { neural_ms: 16.0, total_ms: 18.0, ..SessionStatus::default() };
 
-        assert_eq!(FrameBudget::new(&session, None).verdict(), Verdict::Over);
-        assert_eq!(FrameBudget::new(&session, Some(30)).verdict(), Verdict::Comfortable);
+        assert_eq!(FrameBudget::new(&session, None).pace(), Pace::Over);
+        assert_eq!(FrameBudget::new(&session, Some(30)).pace(), Pace::Comfortable);
     }
 }

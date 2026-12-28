@@ -27,7 +27,7 @@ pub enum SourceHeight {
 
 impl SourceHeight {
     /// The height of a video nothing is known about.
-    pub const FALLBACK: u32 = 1080;
+    const FALLBACK: u32 = 1080;
     /// What [`str::parse`] accepts.
     pub const EXPECTED: &str = "auto, auto-1080, none, or a whole number from 144 to 4320";
 

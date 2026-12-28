@@ -13,7 +13,7 @@ use anyhow::Context;
 use clap::Parser;
 use image::RgbaImage;
 use image::imageops::{self, FilterType};
-use silmaril_neural::model::{self, Network};
+use silmaril_neural::model;
 use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
 use silmaril_settings::Settings;
 
@@ -54,7 +54,7 @@ fn main() -> anyhow::Result<()> {
     let frame = upload(&gpu, &capture);
     let target = create_target(&gpu, width, height);
 
-    let models = arguments.models.as_deref().map(find_models).unwrap_or_default();
+    let models = arguments.models.as_deref().map(model::find_all).unwrap_or_default();
     let rtx_video = arguments.rtx_video.as_deref().and_then(silmaril_vsr::Package::find);
     let mut renderer = Renderer::new(&gpu, models, settings, FORMAT)?.with_rtx_video(&gpu, rtx_video);
     wait_for_upscaler(&mut renderer, &gpu, &frame, &target)?;
@@ -91,10 +91,6 @@ fn write_picture(picture: Picture, path: &Path) -> anyhow::Result<()> {
     let bytes = picture.pixels.into_flattened();
     let image = RgbaImage::from_raw(picture.width, picture.height, bytes).context("truncated picture")?;
     Ok(image.save(path)?)
-}
-
-fn find_models(root: &Path) -> Vec<model::Model> {
-    [Network::Small, Network::Full].into_iter().filter_map(|network| model::find(root, network)).collect()
 }
 
 fn wait_for_network(

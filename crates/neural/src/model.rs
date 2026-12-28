@@ -61,6 +61,11 @@ pub fn find(root: &Path, network: Network) -> Option<Model> {
     store::is_complete(&directory).then_some(Model { network, directory })
 }
 
+/// Every imported network under `root`.
+pub fn find_all(root: &Path) -> Vec<Model> {
+    NETWORKS.iter().filter_map(|source| find(root, source.network)).collect()
+}
+
 fn directory_name(network: Network) -> &'static str {
     match network {
         Network::Small => "small",

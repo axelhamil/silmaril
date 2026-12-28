@@ -7,10 +7,10 @@ use silmaril_settings::{Network, Order, OutputSize, Settings, SourceHeight};
 use super::{
     apply_preset::ApplyPreset,
     delete_preset::DeletePreset,
-    diagnose::{Diagnose, Verdict},
+    diagnose::{Diagnose, Finding},
     doubles::World,
     import_model::ImportModel,
-    install_rtx_video::{InstallRtxVideo, Installation},
+    install_rtx_video::{InstallOutcome, InstallRtxVideo},
     list_windows::ListWindows,
     preview_settings::PreviewSettings,
     remove_rtx_video::RemoveRtxVideo,
@@ -274,7 +274,7 @@ fn the_window_list_starts_with_the_focused_one_and_skips_the_panel() {
 
 #[test]
 fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
-    let verdicts = |world: World| -> Vec<(&'static str, Verdict)> {
+    let findings = |world: World| -> Vec<(&'static str, Finding)> {
         let world = Arc::new(world);
         let diagnose = Diagnose {
             windows: world.clone(),
@@ -285,16 +285,16 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
             presets: world.clone(),
             session: world,
         };
-        diagnose.execute().into_iter().map(|check| (check.subject, check.verdict)).collect()
+        diagnose.execute().into_iter().map(|check| (check.subject, check.finding)).collect()
     };
 
-    let without_model = verdicts(World::default());
-    let without_gpu = verdicts(World { gpu_error: Some("no driver"), ..World::default() });
+    let without_model = findings(World::default());
+    let without_gpu = findings(World { gpu_error: Some("no driver"), ..World::default() });
 
-    assert!(without_model.contains(&("Model", Verdict::Optional)));
-    assert!(without_model.contains(&("DLSS 5", Verdict::Optional)));
-    assert!(!without_model.iter().any(|(_, verdict)| *verdict == Verdict::Blocks));
-    assert!(without_gpu.contains(&("GPU", Verdict::Blocks)));
+    assert!(without_model.contains(&("Model", Finding::Optional)));
+    assert!(without_model.contains(&("DLSS 5", Finding::Optional)));
+    assert!(!without_model.iter().any(|(_, finding)| *finding == Finding::Blocks));
+    assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
 }
 
 #[test]
@@ -304,7 +304,7 @@ fn rtx_video_is_not_downloaded_without_an_agreement_to_its_licence() {
 
     let outcome = install.execute(|offer| offer.license_urls.is_empty(), &mut |_| panic!("nothing may be downloaded"));
 
-    assert_eq!(outcome.expect("a refusal is no failure"), Installation::Declined);
+    assert_eq!(outcome.expect("a refusal is no failure"), InstallOutcome::Declined);
     assert!(!world.is_installed());
 }
 
@@ -313,10 +313,10 @@ fn rtx_video_reaches_the_running_overlay_and_leaves_it() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
     let install = InstallRtxVideo::new(world.clone(), world.clone());
 
-    assert_eq!(install.execute(|_| true, &mut |_| ()).expect("installs"), Installation::Done);
+    assert_eq!(install.execute(|_| true, &mut |_| ()).expect("installs"), InstallOutcome::Done);
     assert!(world.overlay().is_some_and(|overlay| overlay.has_rtx_video));
     let again = install.execute(|_| panic!("already accepted"), &mut |_| ());
-    assert_eq!(again.expect("nothing to do"), Installation::AlreadyThere);
+    assert_eq!(again.expect("nothing to do"), InstallOutcome::AlreadyThere);
 
     assert!(RemoveRtxVideo::new(world.clone(), world.clone()).execute().expect("removes"));
     assert!(world.overlay().is_some_and(|overlay| !overlay.has_rtx_video));

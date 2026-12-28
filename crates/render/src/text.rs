@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use crate::renderer::Stats;
 
-pub(crate) const CAPACITY: usize = 64;
+const CAPACITY: usize = 64;
 
 /// One glyph per `u32`, laid out as the `array<vec4u, 16>` of the shader.
 pub(crate) type Glyphs = [[u32; 4]; CAPACITY / 4];

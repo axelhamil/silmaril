@@ -8,7 +8,7 @@ use crate::{
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
+pub enum Finding {
     Works,
     /// The application runs without it.
     Optional,
@@ -18,7 +18,7 @@ pub enum Verdict {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Check {
     pub subject: &'static str,
-    pub verdict: Verdict,
+    pub finding: Finding,
     pub detail: String,
 }
 
@@ -103,13 +103,13 @@ impl Diagnose {
 }
 
 fn works(subject: &'static str, detail: impl ToString) -> Check {
-    Check { subject, verdict: Verdict::Works, detail: detail.to_string() }
+    Check { subject, finding: Finding::Works, detail: detail.to_string() }
 }
 
 fn optional(subject: &'static str, detail: impl ToString) -> Check {
-    Check { subject, verdict: Verdict::Optional, detail: detail.to_string() }
+    Check { subject, finding: Finding::Optional, detail: detail.to_string() }
 }
 
 fn blocks(subject: &'static str, detail: impl ToString) -> Check {
-    Check { subject, verdict: Verdict::Blocks, detail: detail.to_string() }
+    Check { subject, finding: Finding::Blocks, detail: detail.to_string() }
 }

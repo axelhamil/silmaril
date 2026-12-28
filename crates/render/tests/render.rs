@@ -277,8 +277,8 @@ static NETWORK: Mutex<()> = Mutex::new(());
 fn open_network() -> Option<(MutexGuard<'static, ()>, Gpu, Vec<Model>)> {
     let root = std::env::var_os("SILMARIL_MODELS").map(PathBuf::from)?;
     let turn = NETWORK.lock().unwrap_or_else(PoisonError::into_inner);
-    let models = [Network::Small, Network::Full].into_iter().filter_map(|network| model::find(&root, network));
-    Some((turn, open_gpu()?, models.collect()))
+
+    Some((turn, open_gpu()?, model::find_all(&root)))
 }
 
 #[test]

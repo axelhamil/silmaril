@@ -15,7 +15,7 @@ use super::{
 };
 use crate::domain::{
     choice::Choice,
-    frame_budget::{FrameBudget, Verdict},
+    frame_budget::{FrameBudget, Pace},
     machine::NeuralStanding,
     session::{Phase, SessionStatus},
     setting_catalog::SettingKey,
@@ -187,21 +187,21 @@ fn budget(ui: &mut Ui, state: &PanelState) {
         part.tooltip_clear_of(place, time_help(&budget));
     }
 
-    let verdict = match session {
+    let pace = match session {
         None => "The figures come with the first frames.".to_owned(),
         Some(_) if fps < 1.0 => "No new frame: the video is paused.".to_owned(),
-        Some(_) => verdict(&budget),
+        Some(_) => pace(&budget),
     };
-    ui.label(theme::muted(verdict));
+    ui.label(theme::muted(pace));
 }
 
-fn verdict(budget: &FrameBudget) -> String {
+fn pace(budget: &FrameBudget) -> String {
     let rate = budget.rate;
 
-    match budget.verdict() {
-        Verdict::Comfortable => format!("Your graphics card keeps up with {rate} fps."),
-        Verdict::Tight => format!("Close to the limit for {rate} fps."),
-        Verdict::Over => format!("Too slow for {rate} fps. Try the Performance preset."),
+    match budget.pace() {
+        Pace::Comfortable => format!("Your graphics card keeps up with {rate} fps."),
+        Pace::Tight => format!("Close to the limit for {rate} fps."),
+        Pace::Over => format!("Too slow for {rate} fps. Try the Performance preset."),
     }
 }
 

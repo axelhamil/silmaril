@@ -155,7 +155,7 @@ impl Step {
         }
 
         match self {
-            Self::Source | Self::View => {
+            Self::Source => {
                 let limit = settings.frame_limit.map(|_| SettingKey::FrameLimit.shown_value(settings));
                 let height = SettingKey::SourceHeight.shown_value(settings);
                 let found = found.filter(|_| settings.source_height.is_automatic()).map(found_words);
@@ -175,6 +175,8 @@ impl Step {
                 let keys = [Some(SettingKey::Upscaler), quality, size];
                 keys.into_iter().flatten().map(|key| key.shown_value(settings)).collect::<Vec<_>>().join(", ")
             }
+            // Drawn apart, without a card.
+            Self::View => String::new(),
             Self::Order => SettingKey::Order.shown_value(settings),
             Self::Denoise => SettingKey::Denoise.shown_value(settings),
             Self::Restore => SettingKey::Restore.shown_value(settings),

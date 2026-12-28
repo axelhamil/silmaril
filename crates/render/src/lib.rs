@@ -22,6 +22,7 @@ mod picture_rows;
 mod plan;
 mod recorder;
 mod renderer;
+mod row_reader;
 mod stability;
 mod targets;
 mod text;
@@ -30,7 +31,8 @@ mod upscale;
 
 pub use gpu::Gpu;
 pub use neural::NeuralState;
-pub use picture_rows::{PictureRows, RowReader};
+pub use picture_rows::PictureRows;
 pub use renderer::{Renderer, Stats};
+pub use row_reader::RowReader;
 pub use timer::{Stage, Timing};
 pub use upscale::UpscalerState;

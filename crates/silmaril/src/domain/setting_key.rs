@@ -199,7 +199,7 @@ impl Scale {
 }
 
 /// In percent, with its sign when the range has a negative side.
-pub fn shown_share(value: f32, range: &RangeInclusive<f32>) -> String {
+fn shown_share(value: f32, range: &RangeInclusive<f32>) -> String {
     let percent = (value * 100.0).round() as i32;
     let sign = if *range.start() < 0.0 && percent > 0 { "+" } else { "" };
 
