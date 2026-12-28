@@ -16,3 +16,18 @@ log.workspace = true
 raw-window-handle.workspace = true
 wgpu.workspace = true
 wgpu-hal.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6.2"
+dispatch2 = "0.3.1"
+objc2 = "0.6.4"
+objc2-app-kit = "0.3.2"
+objc2-core-foundation = "0.3.2"
+objc2-core-graphics = "0.3.2"
+objc2-core-media = "0.3.2"
+objc2-core-video = { version = "0.3.2", features = ["objc2-io-surface"] }
+objc2-foundation = "0.3.2"
+# Not named in the code: its features make the IOSurface functions of the two crates above and below compile.
+objc2-io-surface = "0.3.2"
+objc2-metal = { version = "0.3.2", features = ["objc2-io-surface"] }
+objc2-screen-capture-kit = "0.3.2"
