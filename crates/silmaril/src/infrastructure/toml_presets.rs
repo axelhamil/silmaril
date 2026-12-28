@@ -1,0 +1,116 @@
+use std::path::PathBuf;
+
+use anyhow::Context;
+use serde::{Deserialize, Serialize};
+use toml::Table;
+
+use super::{atomic_file, settings_table};
+use crate::{
+    application::{
+        error::{AppError, AppResult},
+        ports::PresetRepository,
+    },
+    domain::{
+        preset::{Preset, PresetName},
+        preset_book::PresetBook,
+    },
+};
+
+#[derive(Default, Serialize, Deserialize)]
+struct PresetFile {
+    #[serde(default, rename = "preset")]
+    presets: Vec<PresetEntry>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct PresetEntry {
+    name: String,
+    #[serde(default)]
+    settings: Table,
+}
+
+pub struct TomlPresets {
+    path: PathBuf,
+}
+
+impl TomlPresets {
+    pub fn new(path: PathBuf) -> Self {
+        Self { path }
+    }
+
+    fn read(&self) -> anyhow::Result<PresetBook> {
+        let Some(text) = atomic_file::read(&self.path)? else {
+            return Ok(PresetBook::default());
+        };
+
+        to_book(&text).with_context(|| format!("{} is not valid", self.path.display()))
+    }
+
+    fn write(&self, book: &PresetBook) -> anyhow::Result<()> {
+        let presets = book.user().iter().map(to_entry).collect::<anyhow::Result<_>>()?;
+
+        atomic_file::write(&self.path, &toml::to_string(&PresetFile { presets })?)
+    }
+}
+
+impl PresetRepository for TomlPresets {
+    fn load(&self) -> AppResult<PresetBook> {
+        self.read().map_err(AppError::Storage)
+    }
+
+    fn save(&self, book: &PresetBook) -> AppResult<()> {
+        self.write(book).map_err(AppError::Storage)
+    }
+}
+
+fn to_book(text: &str) -> anyhow::Result<PresetBook> {
+    let file: PresetFile = toml::from_str(text)?;
+    let presets = file.presets.into_iter().map(to_preset).collect::<anyhow::Result<_>>()?;
+
+    Ok(PresetBook::from_stored(presets)?)
+}
+
+fn to_preset(entry: PresetEntry) -> anyhow::Result<Preset> {
+    Ok(Preset { name: PresetName::parse(&entry.name)?, settings: settings_table::into_settings(entry.settings)? })
+}
+
+fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
+    let settings = settings_table::from_settings(&preset.settings)?;
+
+    Ok(PresetEntry { name: preset.name.as_str().to_owned(), settings })
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use silmaril_settings::Settings;
+
+    use super::*;
+
+    #[test]
+    fn presets_come_back_in_order_with_their_settings() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let repository = TomlPresets::new(folder.path().join("presets.toml"));
+        let mut book = PresetBook::default();
+        for (name, height) in [("Été \"90\"", None), ("Streams", Some(720))] {
+            let name = PresetName::parse(name).expect("a valid name");
+            book.save(name, Settings { source_height: height, ..Settings::default() }).expect("a free name");
+        }
+
+        repository.save(&book).expect("saved");
+
+        assert_eq!(repository.load().expect("loaded"), book);
+    }
+
+    #[test]
+    fn a_file_that_shadows_a_built_in_preset_is_refused() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("presets.toml");
+        fs::write(&path, "[[preset]]\nname = \"natural\"\n").expect("written");
+
+        let error = TomlPresets::new(path).load().expect_err("refused").to_string();
+
+        assert!(error.contains("built-in"), "{error}");
+    }
+}

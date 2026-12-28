@@ -1,0 +1,246 @@
+//! One scenario per rule.
+
+use std::{path::Path, sync::Arc};
+
+use silmaril_settings::{Network, Settings};
+
+use super::{
+    apply_preset::ApplyPreset,
+    delete_preset::DeletePreset,
+    diagnose::{Diagnose, Verdict},
+    doubles::World,
+    import_model::ImportModel,
+    list_windows::ListWindows,
+    preview_settings::PreviewSettings,
+    rename_preset::RenamePreset,
+    save_preset::SavePreset,
+    toggle_compare::ToggleCompare,
+    toggle_session::ToggleSession,
+    update_setting::UpdateSetting,
+};
+use crate::{
+    application::{error::AppError, ports::Window},
+    domain::{preset::PresetError, session::WindowChoice, setting_key::SettingError},
+};
+
+fn sharpened(sharpness: f32) -> Settings {
+    let mut settings = Settings::default();
+    settings.detail.sharpness = sharpness;
+    settings
+}
+
+#[test]
+fn starting_replaces_the_running_overlay() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+
+    world.start().execute(Some("YouTube")).expect("the first overlay makes way");
+
+    let overlay = world.overlay().expect("an overlay runs");
+    assert_eq!(overlay.window, WindowChoice::Matching("YouTube".to_owned()));
+}
+
+#[test]
+fn starting_without_a_window_takes_the_focused_one_and_the_saved_settings() {
+    let world = Arc::new(World::default());
+    UpdateSetting::new(world.live_settings()).execute("sharpness", "0.25").expect("a valid setting");
+
+    world.start().execute(None).expect("starts");
+
+    let overlay = world.overlay().expect("an overlay runs");
+    assert_eq!(overlay.window, WindowChoice::Focused);
+    assert_eq!(overlay.settings.detail.sharpness, 0.25);
+}
+
+#[test]
+fn toggling_stops_a_running_overlay_then_starts_one() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let toggle = ToggleSession::new(world.start(), world.stop());
+
+    toggle.execute(None).expect("stops");
+    assert!(world.overlay().is_none());
+
+    toggle.execute(None).expect("starts");
+    assert!(world.overlay().is_some());
+}
+
+#[test]
+fn a_changed_setting_is_saved_and_shown_at_once() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+
+    let updated = UpdateSetting::new(world.live_settings()).execute("color.warmth", "-0.5").expect("a valid setting");
+
+    assert_eq!(updated.value, "-0.5");
+    assert_eq!(world.saved().color.warmth, -0.5);
+    assert_eq!(world.shown(), Some(world.saved()));
+}
+
+#[test]
+fn a_value_out_of_range_takes_the_nearest_accepted_one() {
+    let world = Arc::new(World::default());
+    let update = UpdateSetting::new(world.live_settings());
+
+    assert_eq!(update.execute("passes", "99").expect("a number").value, "4");
+    assert_eq!(update.execute("source-height", "none").expect("no height").value, "none");
+}
+
+#[test]
+fn a_setting_that_makes_no_sense_changes_nothing() {
+    let world = Arc::new(World::default());
+    let update = UpdateSetting::new(world.live_settings());
+
+    let unknown = update.execute("sharpnes", "1").err();
+    let not_a_number = update.execute("sharpness", "NaN").err();
+
+    assert!(matches!(unknown, Some(AppError::Setting(SettingError::UnknownKey(_)))));
+    assert!(matches!(not_a_number, Some(AppError::Setting(SettingError::InvalidValue { .. }))));
+    assert_eq!(world.saved(), Settings::default());
+}
+
+#[test]
+fn a_preview_reaches_the_overlay_but_is_not_saved() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+
+    PreviewSettings::new(world.clone()).execute(sharpened(0.1)).expect("shown");
+
+    assert_eq!(world.shown(), Some(sharpened(0.1)));
+    assert_eq!(world.saved(), Settings::default());
+}
+
+#[test]
+fn comparing_works_with_or_without_an_overlay() {
+    let world = Arc::new(World::default());
+    let compare = ToggleCompare::new(world.live_settings());
+
+    assert!(compare.execute().expect("on"));
+    assert!(world.saved().compare.enabled);
+    assert!(!compare.execute().expect("off"));
+}
+
+#[test]
+fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let update = UpdateSetting::new(world.live_settings());
+    for (key, value) in [("source-height", "480"), ("frame-limit", "30"), ("compare.enabled", "on"), ("grain", "1")] {
+        update.execute(key, value).expect("a valid setting");
+    }
+
+    ApplyPreset::new(world.clone(), world.live_settings()).execute("natural").expect("names ignore case");
+
+    let saved = world.saved();
+    assert_eq!((saved.source_height, saved.frame_limit), (Some(480), Some(30)));
+    assert!(saved.compare.enabled);
+    assert_eq!(saved.detail.grain, 0.0);
+    assert_eq!(world.shown(), Some(saved));
+}
+
+#[test]
+fn a_user_preset_restores_the_height_it_was_saved_with() {
+    let world = Arc::new(World::default());
+    let old_show = Settings { source_height: Some(360), show_stats: true, ..sharpened(0.2) };
+    SavePreset::new(world.clone()).execute(" Old show ", old_show).expect("a free name");
+
+    let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old show").expect("exists");
+
+    assert_eq!(applied, Settings { source_height: Some(360), ..sharpened(0.2) });
+}
+
+#[test]
+fn saving_under_the_name_of_a_user_preset_replaces_it() {
+    let world = Arc::new(World::default());
+    let save = SavePreset::new(world.clone());
+
+    save.execute("Films", sharpened(0.1)).expect("a free name");
+    let book = save.execute("films", sharpened(0.9)).expect("replaces");
+
+    assert_eq!(book.user().len(), 1);
+    assert_eq!(book.user()[0].settings, sharpened(0.9));
+}
+
+#[test]
+fn a_built_in_preset_cannot_be_replaced_renamed_or_deleted() {
+    let world = Arc::new(World::default());
+
+    let refusals = [
+        SavePreset::new(world.clone()).execute("cinema", Settings::default()).err(),
+        RenamePreset::new(world.clone()).execute("Cinema", "Mine").err(),
+        DeletePreset::new(world.clone()).execute("Cinema").err(),
+    ];
+
+    for refusal in refusals {
+        assert!(matches!(refusal, Some(AppError::Preset(PresetError::BuiltIn(_)))), "{refusal:?}");
+    }
+}
+
+#[test]
+fn renaming_refuses_a_name_already_used_but_accepts_a_change_of_case() {
+    let world = Arc::new(World::default());
+    let save = SavePreset::new(world.clone());
+    save.execute("Films", sharpened(0.1)).expect("a free name");
+    save.execute("Streams", sharpened(0.2)).expect("a free name");
+    let rename = RenamePreset::new(world.clone());
+
+    let taken = rename.execute("Films", "streams").err();
+    let book = rename.execute("Films", "FILMS").expect("the same preset");
+
+    assert!(matches!(taken, Some(AppError::Preset(PresetError::NameTaken(_)))));
+    assert_eq!(book.user()[0].name.as_str(), "FILMS");
+}
+
+#[test]
+fn a_deleted_preset_can_no_longer_be_applied() {
+    let world = Arc::new(World::default());
+    SavePreset::new(world.clone()).execute("Films", sharpened(0.1)).expect("a free name");
+
+    DeletePreset::new(world.clone()).execute("films").expect("exists");
+
+    let gone = ApplyPreset::new(world.clone(), world.live_settings()).execute("Films").err();
+    assert!(matches!(gone, Some(AppError::Preset(PresetError::NotFound(_)))));
+}
+
+#[test]
+fn an_imported_model_reaches_the_running_overlay() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+
+    ImportModel::new(world.clone(), world.clone()).execute(Path::new("nvngx_dlssnr.dll")).expect("imports");
+
+    let overlay = world.overlay().expect("still running");
+    assert_eq!(overlay.models, [Network::Small, Network::Full]);
+}
+
+#[test]
+fn the_window_list_starts_with_the_focused_one_and_skips_the_panel() {
+    let window = |app: &str, focused| Window { app: app.to_owned(), title: String::new(), focused };
+    let world = World {
+        windows: vec![window("mpv", false), window("silmaril", false), window("brave-browser", true)],
+        ..World::default()
+    };
+
+    let windows = ListWindows::new(Arc::new(world), "silmaril").execute().expect("listed");
+
+    let apps: Vec<&str> = windows.iter().map(|window| window.app.as_str()).collect();
+    assert_eq!(apps, ["brave-browser", "mpv"]);
+}
+
+#[test]
+fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
+    let verdicts = |world: World| -> Vec<(&'static str, Verdict)> {
+        let world = Arc::new(world);
+        let diagnose = Diagnose {
+            windows: world.clone(),
+            gpu: world.clone(),
+            models: world.clone(),
+            settings: world.clone(),
+            presets: world.clone(),
+            session: world,
+        };
+        diagnose.execute().into_iter().map(|check| (check.subject, check.verdict)).collect()
+    };
+
+    let without_model = verdicts(World::default());
+    let without_gpu = verdicts(World { gpu_error: Some("no driver"), ..World::default() });
+
+    assert!(without_model.contains(&("Model", Verdict::Optional)));
+    assert!(without_model.contains(&("DLSS 5", Verdict::Optional)));
+    assert!(!without_model.iter().any(|(_, verdict)| *verdict == Verdict::Blocks));
+    assert!(without_gpu.contains(&("GPU", Verdict::Blocks)));
+}

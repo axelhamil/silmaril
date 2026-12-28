@@ -12,6 +12,18 @@
 
 - The panel starts the overlay as a process of its own (`silmaril start`): its own GPU device, and the video does not hitch with the panel. The child reads the settings file, so save before starting.
 
+- `start` runs the overlay in the foreground and ends with it. One at a time: a new one asks the old one to stop through the socket, then takes its lock.
+
+## Frame loop
+
+- A paused video sends no frame: the loop keeps a copy of the last one and draws it again after a change, and for as long as the network loads.
+- The loop applies the frame limit. The renderer gets none, as it would draw its last picture again instead of skipping.
+
+## Panel
+
+- Silver is the original and what was left alone, gold is the result and what was changed.
+- The label, summary, cost and recommended mark of an option live beside its enum, in `crates/settings/src/choice.rs`. The command line and the panel both read them.
+
 ## What packaging depends on
 
 - `silmaril` without arguments opens the panel.

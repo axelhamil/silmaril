@@ -1,0 +1,59 @@
+use std::path::Path;
+
+use silmaril_settings::{Network, Settings};
+
+use super::error::AppResult;
+use crate::domain::{
+    preset_book::PresetBook,
+    session::{SessionStatus, WindowChoice},
+};
+
+pub trait SettingsRepository: Send + Sync {
+    /// The saved settings, every value in range. The defaults when nothing was saved.
+    fn load(&self) -> AppResult<Settings>;
+    fn save(&self, settings: &Settings) -> AppResult<()>;
+}
+
+pub trait PresetRepository: Send + Sync {
+    fn load(&self) -> AppResult<PresetBook>;
+    fn save(&self, book: &PresetBook) -> AppResult<()>;
+}
+
+pub trait ModelRepository: Send + Sync {
+    /// Reads the networks out of an NVIDIA DLL and stores them. Takes seconds.
+    fn import(&self, dll: &Path) -> AppResult<Vec<Network>>;
+    fn imported(&self) -> Vec<Network>;
+}
+
+/// The overlay that may be running, in this process or in another one. Nothing running is not a failure.
+pub trait SessionControl: Send + Sync {
+    fn status(&self) -> AppResult<Option<SessionStatus>>;
+    fn apply(&self, settings: &Settings) -> AppResult<()>;
+    fn reload_models(&self) -> AppResult<()>;
+    /// Returns once the overlay is gone, with whether there was one.
+    fn stop(&self) -> AppResult<bool>;
+}
+
+pub trait OverlayLauncher: Send + Sync {
+    fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Window {
+    pub app: String,
+    pub title: String,
+    pub focused: bool,
+}
+
+pub trait WindowCatalog: Send + Sync {
+    fn windows(&self) -> AppResult<Vec<Window>>;
+}
+
+pub struct GpuReport {
+    pub name: String,
+    pub neural_unavailable: Option<String>,
+}
+
+pub trait GpuProbe: Send + Sync {
+    fn probe(&self) -> AppResult<GpuReport>;
+}

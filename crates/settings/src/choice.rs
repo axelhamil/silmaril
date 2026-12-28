@@ -1,0 +1,113 @@
+//! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
+//! and the documentation all read them here.
+
+use crate::{Network, Upscaler};
+
+/// One option, as shown to the user.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChoiceOption {
+    /// As written in the settings file and on the command line.
+    pub name: &'static str,
+    pub label: &'static str,
+    /// What it is made for, in one short line.
+    pub summary: &'static str,
+    /// How it works and what it costs.
+    pub detail: &'static str,
+    pub recommended: bool,
+}
+
+/// A setting that takes one of a list of options.
+pub trait Choice {
+    fn options(&self) -> &'static [ChoiceOption];
+    fn selected(&self) -> &'static ChoiceOption;
+    /// `None`, and no change, when no option has that name.
+    fn select(&mut self, name: &str) -> Option<()>;
+}
+
+/// Lists the options of a type once. A variant without its words does not compile.
+macro_rules! choices {
+    ($type:ty { $($variant:ident => $option:expr,)+ }) => {
+        impl Choice for $type {
+            fn options(&self) -> &'static [ChoiceOption] {
+                const { &[$($option),+] }
+            }
+
+            fn selected(&self) -> &'static ChoiceOption {
+                match self {
+                    $(Self::$variant => const { &$option },)+
+                }
+            }
+
+            fn select(&mut self, name: &str) -> Option<()> {
+                $(if name == const { $option.name } {
+                    *self = Self::$variant;
+                    return Some(());
+                })+
+
+                None
+            }
+        }
+    };
+}
+
+choices!(Upscaler {
+    Fsr => ChoiceOption {
+        name: "fsr",
+        label: "FSR 1",
+        summary: "Best for films and live streams",
+        detail: "Rebuilds clean edges from the neighbouring pixels. Costs a fraction of a millisecond, on any GPU.",
+        recommended: true,
+    },
+    Bilinear => ChoiceOption {
+        name: "bilinear",
+        label: "Bilinear",
+        summary: "To compare, soft like the browser",
+        detail: "Averages the nearest pixels, as a browser does. Costs almost nothing and adds no sharpness.",
+        recommended: false,
+    },
+});
+
+choices!(Network {
+    Small => ChoiceOption {
+        name: "small",
+        label: "Small",
+        summary: "Best for smooth playback",
+        detail: "31 blocks, the default of NVIDIA. About 1.7 times faster than Full.",
+        recommended: true,
+    },
+    Full => ChoiceOption {
+        name: "full",
+        label: "Full",
+        summary: "Best for a stronger effect",
+        detail: "71 blocks, with more change to detail and light. Needs a fast GPU, or a smaller work size.",
+        recommended: false,
+    },
+});
+
+#[cfg(test)]
+mod tests {
+    use serde::{Deserialize, de::IntoDeserializer, de::value::Error};
+
+    use super::*;
+
+    /// The command line and the settings file must accept the same words.
+    fn assert_names_match_the_file<T>()
+    where
+        T: Choice + Default + PartialEq + std::fmt::Debug + for<'a> Deserialize<'a>,
+    {
+        for option in T::default().options() {
+            let mut selected = T::default();
+            selected.select(option.name).expect("its own name");
+
+            let read: Result<T, Error> = T::deserialize(option.name.into_deserializer());
+
+            assert_eq!(read, Ok(selected));
+        }
+    }
+
+    #[test]
+    fn options_have_the_name_used_in_the_file() {
+        assert_names_match_the_file::<Upscaler>();
+        assert_names_match_the_file::<Network>();
+    }
+}

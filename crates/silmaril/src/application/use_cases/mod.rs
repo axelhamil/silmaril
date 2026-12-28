@@ -1,0 +1,19 @@
+pub mod apply_preset;
+pub mod delete_preset;
+pub mod diagnose;
+pub mod import_model;
+pub mod list_windows;
+pub mod preview_settings;
+pub mod rename_preset;
+pub mod save_preset;
+pub mod save_settings;
+pub mod start_session;
+pub mod stop_session;
+pub mod toggle_compare;
+pub mod toggle_session;
+pub mod update_setting;
+
+#[cfg(test)]
+mod doubles;
+#[cfg(test)]
+mod tests;

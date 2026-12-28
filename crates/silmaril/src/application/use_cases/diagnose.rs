@@ -1,0 +1,104 @@
+use std::sync::Arc;
+
+use silmaril_settings::Choice;
+
+use crate::application::ports::{
+    GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, WindowCatalog,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verdict {
+    Works,
+    /// The application runs without it.
+    Optional,
+    Blocks,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Check {
+    pub subject: &'static str,
+    pub verdict: Verdict,
+    pub detail: String,
+}
+
+/// Says what works on this machine and what is missing.
+pub struct Diagnose {
+    pub windows: Arc<dyn WindowCatalog>,
+    pub gpu: Arc<dyn GpuProbe>,
+    pub models: Arc<dyn ModelRepository>,
+    pub settings: Arc<dyn SettingsRepository>,
+    pub presets: Arc<dyn PresetRepository>,
+    pub session: Arc<dyn SessionControl>,
+}
+
+impl Diagnose {
+    pub fn execute(&self) -> Vec<Check> {
+        let mut checks = vec![self.windows()];
+        checks.extend(self.gpu());
+        checks.push(self.model());
+        checks.push(self.files());
+        checks.push(self.session());
+
+        checks
+    }
+
+    fn windows(&self) -> Check {
+        match self.windows.windows() {
+            Ok(windows) => works("Windows", format!("{} can be enhanced", windows.len())),
+            Err(error) => blocks("Windows", error),
+        }
+    }
+
+    fn gpu(&self) -> Vec<Check> {
+        let report = match self.gpu.probe() {
+            Ok(report) => report,
+            Err(error) => return vec![blocks("GPU", error)],
+        };
+
+        let neural = match report.neural_unavailable {
+            None => works("DLSS 5", "this GPU can run it"),
+            Some(reason) => optional("DLSS 5", format!("{reason}. FSR 1 and the other passes still work")),
+        };
+
+        vec![works("GPU", report.name), neural]
+    }
+
+    fn model(&self) -> Check {
+        let imported = self.models.imported();
+        if imported.is_empty() {
+            return optional("Model", "not imported. Run: silmaril model import <nvngx_dlssnr.dll>");
+        }
+
+        let names: Vec<&str> = imported.iter().map(|network| network.selected().label).collect();
+        works("Model", format!("{} imported", names.join(" and ")))
+    }
+
+    fn files(&self) -> Check {
+        let files = self.settings.load().and_then(|_| self.presets.load());
+
+        match files {
+            Ok(book) => works("Settings", format!("readable, {} saved presets", book.user().len())),
+            Err(error) => blocks("Settings", error),
+        }
+    }
+
+    fn session(&self) -> Check {
+        match self.session.status() {
+            Ok(Some(status)) => works("Overlay", format!("running on {}", status.window)),
+            Ok(None) => works("Overlay", "not running"),
+            Err(error) => blocks("Overlay", error),
+        }
+    }
+}
+
+fn works(subject: &'static str, detail: impl ToString) -> Check {
+    Check { subject, verdict: Verdict::Works, detail: detail.to_string() }
+}
+
+fn optional(subject: &'static str, detail: impl ToString) -> Check {
+    Check { subject, verdict: Verdict::Optional, detail: detail.to_string() }
+}
+
+fn blocks(subject: &'static str, detail: impl ToString) -> Check {
+    Check { subject, verdict: Verdict::Blocks, detail: detail.to_string() }
+}

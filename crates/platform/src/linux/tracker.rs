@@ -32,19 +32,23 @@ enum Source {
     Generic,
 }
 
+impl Source {
+    fn generic(wayland: &mut Wayland, reason: &str) -> anyhow::Result<Self> {
+        let _: ZwlrForeignToplevelManagerV1 = wayland.require(3)?;
+        wayland.roundtrip()?;
+        wayland.roundtrip()?;
+        log::warn!("window positions are unknown, the overlay only shows over a fullscreen window: {reason}");
+
+        Ok(Self::Generic)
+    }
+}
+
 impl Tracker {
     pub fn new(wayland: &mut Wayland) -> anyhow::Result<Self> {
         let source = match Hyprland::connect() {
-            Some(hyprland) => Source::Hyprland(hyprland),
-            None => {
-                let _: ZwlrForeignToplevelManagerV1 = wayland.require(3)?;
-                wayland.roundtrip()?;
-                wayland.roundtrip()?;
-                log::warn!(
-                    "window positions are unknown on this compositor: the overlay only shows over a fullscreen window"
-                );
-                Source::Generic
-            }
+            Ok(Some(hyprland)) => Source::Hyprland(hyprland),
+            Ok(None) => Source::generic(wayland, "this compositor does not tell them")?,
+            Err(error) => Source::generic(wayland, &format!("{error:#}"))?,
         };
 
         Ok(Self { source, refreshed_at: Instant::now() })

@@ -1,0 +1,166 @@
+//! Ports in memory.
+
+use std::{
+    path::Path,
+    sync::{Arc, Mutex},
+};
+
+use silmaril_settings::{Network, Settings};
+
+use super::{start_session::StartSession, stop_session::StopSession};
+use crate::{
+    application::{
+        error::{AppError, AppResult},
+        ports::{
+            GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, SessionControl,
+            SettingsRepository, Window, WindowCatalog,
+        },
+        services::live_settings::LiveSettings,
+    },
+    domain::{
+        preset_book::PresetBook,
+        session::{SessionStatus, WindowChoice},
+    },
+};
+
+/// The whole outside world: the files, and the overlay with what it was told.
+#[derive(Default)]
+pub struct World {
+    pub settings: Mutex<Settings>,
+    pub presets: Mutex<PresetBook>,
+    pub models: Mutex<Vec<Network>>,
+    pub overlay: Mutex<Option<Overlay>>,
+    pub windows: Vec<Window>,
+    pub gpu_error: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Overlay {
+    pub window: WindowChoice,
+    pub settings: Settings,
+    pub models: Vec<Network>,
+}
+
+impl World {
+    pub fn with_overlay_on(self, window: &str) -> Self {
+        let overlay = Overlay {
+            window: WindowChoice::Matching(window.to_owned()),
+            settings: Settings::default(),
+            models: Vec::new(),
+        };
+        *lock(&self.overlay) = Some(overlay);
+        self
+    }
+
+    pub fn saved(&self) -> Settings {
+        lock(&self.settings).clone()
+    }
+
+    pub fn shown(&self) -> Option<Settings> {
+        lock(&self.overlay).as_ref().map(|overlay| overlay.settings.clone())
+    }
+
+    pub fn overlay(&self) -> Option<Overlay> {
+        lock(&self.overlay).clone()
+    }
+
+    pub fn live_settings(self: &Arc<Self>) -> LiveSettings {
+        LiveSettings::new(self.clone(), self.clone())
+    }
+
+    pub fn start(self: &Arc<Self>) -> StartSession {
+        StartSession::new(self.clone(), self.clone(), self.clone())
+    }
+
+    pub fn stop(self: &Arc<Self>) -> StopSession {
+        StopSession::new(self.clone())
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().expect("no test panics while holding the lock")
+}
+
+impl SettingsRepository for World {
+    fn load(&self) -> AppResult<Settings> {
+        Ok(self.saved())
+    }
+
+    fn save(&self, settings: &Settings) -> AppResult<()> {
+        *lock(&self.settings) = settings.clone();
+        Ok(())
+    }
+}
+
+impl PresetRepository for World {
+    fn load(&self) -> AppResult<PresetBook> {
+        Ok(lock(&self.presets).clone())
+    }
+
+    fn save(&self, book: &PresetBook) -> AppResult<()> {
+        *lock(&self.presets) = book.clone();
+        Ok(())
+    }
+}
+
+impl ModelRepository for World {
+    fn import(&self, _dll: &Path) -> AppResult<Vec<Network>> {
+        *lock(&self.models) = vec![Network::Small, Network::Full];
+        Ok(self.imported())
+    }
+
+    fn imported(&self) -> Vec<Network> {
+        lock(&self.models).clone()
+    }
+}
+
+impl SessionControl for World {
+    fn status(&self) -> AppResult<Option<SessionStatus>> {
+        Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
+    }
+
+    fn apply(&self, settings: &Settings) -> AppResult<()> {
+        if let Some(overlay) = lock(&self.overlay).as_mut() {
+            overlay.settings = settings.clone();
+        }
+        Ok(())
+    }
+
+    fn reload_models(&self) -> AppResult<()> {
+        if let Some(overlay) = lock(&self.overlay).as_mut() {
+            overlay.models = self.imported();
+        }
+        Ok(())
+    }
+
+    fn stop(&self) -> AppResult<bool> {
+        Ok(lock(&self.overlay).take().is_some())
+    }
+}
+
+impl OverlayLauncher for World {
+    fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()> {
+        let mut overlay = lock(&self.overlay);
+        if overlay.is_some() {
+            return Err(AppError::Session(anyhow::anyhow!("an overlay already runs")));
+        }
+
+        *overlay = Some(Overlay { window: window.clone(), settings, models: Vec::new() });
+        Ok(())
+    }
+}
+
+impl WindowCatalog for World {
+    fn windows(&self) -> AppResult<Vec<Window>> {
+        Ok(self.windows.clone())
+    }
+}
+
+impl GpuProbe for World {
+    fn probe(&self) -> AppResult<GpuReport> {
+        match self.gpu_error {
+            Some(error) => Err(AppError::Gpu(anyhow::anyhow!(error))),
+            None => Ok(GpuReport { name: "Test GPU".to_owned(), neural_unavailable: Some("no engine".to_owned()) }),
+        }
+    }
+}

@@ -1,0 +1,21 @@
+use crate::application::{error::AppResult, services::live_settings::LiveSettings};
+
+pub struct ToggleCompare {
+    settings: LiveSettings,
+}
+
+impl ToggleCompare {
+    pub fn new(settings: LiveSettings) -> Self {
+        Self { settings }
+    }
+
+    /// Whether the comparison is now shown.
+    pub fn execute(&self) -> AppResult<bool> {
+        let mut settings = self.settings.current()?;
+        settings.compare.enabled = !settings.compare.enabled;
+
+        let settings = self.settings.replace(settings)?;
+
+        Ok(settings.compare.enabled)
+    }
+}

@@ -1,0 +1,182 @@
+use std::fmt;
+
+use silmaril_settings::{ChoiceOption, Color, Detail, Network, Neural, Settings, Upscaler};
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum PresetError {
+    #[error("a preset needs a name")]
+    EmptyName,
+    #[error("a preset name has at most {} characters", PresetName::MAX_LENGTH)]
+    NameTooLong,
+    #[error("a preset name cannot contain line breaks or control characters")]
+    InvalidName,
+    #[error("\"{0}\" is a built-in preset: pick another name")]
+    BuiltIn(PresetName),
+    #[error("a preset named \"{0}\" already exists")]
+    NameTaken(PresetName),
+    #[error("no preset is named \"{0}\"")]
+    NotFound(PresetName),
+}
+
+/// Two names that only differ by case are the same name.
+#[derive(Debug, Clone)]
+pub struct PresetName(String);
+
+impl PresetName {
+    const MAX_LENGTH: usize = 40;
+
+    pub fn parse(text: &str) -> Result<Self, PresetError> {
+        let name = text.trim();
+
+        if name.is_empty() {
+            return Err(PresetError::EmptyName);
+        }
+        if name.chars().count() > Self::MAX_LENGTH {
+            return Err(PresetError::NameTooLong);
+        }
+        if name.chars().any(char::is_control) {
+            return Err(PresetError::InvalidName);
+        }
+
+        Ok(Self(name.to_owned()))
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl PartialEq for PresetName {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.to_lowercase() == other.0.to_lowercase()
+    }
+}
+
+impl Eq for PresetName {}
+
+impl fmt::Display for PresetName {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.0)
+    }
+}
+
+/// Settings saved by the user under a name.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Preset {
+    pub name: PresetName,
+    pub settings: Settings,
+}
+
+impl Preset {
+    /// The current settings with this preset on top. What belongs to the moment (on or off, comparison, statistics)
+    /// stays as it is.
+    pub fn applied_to(&self, current: &Settings) -> Settings {
+        Settings {
+            enabled: current.enabled,
+            compare: current.compare.clone(),
+            show_stats: current.show_stats,
+            ..self.settings.clone()
+        }
+    }
+}
+
+/// A look shipped with the application. It keeps the video height and the frame limit, which depend on the video and
+/// on the machine, not on taste.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuiltIn {
+    Natural,
+    Sharp,
+    Cinema,
+    Animation,
+    OldVideo,
+    Performance,
+}
+
+impl BuiltIn {
+    pub const ALL: [Self; 6] =
+        [Self::Natural, Self::Sharp, Self::Cinema, Self::Animation, Self::OldVideo, Self::Performance];
+
+    pub fn words(self) -> ChoiceOption {
+        match self {
+            Self::Natural => ChoiceOption {
+                name: "natural",
+                label: "Natural",
+                summary: "Best for most videos",
+                detail: "Cleaner detail and light, with the colors of the source. One pass of the Small network.",
+                recommended: true,
+            },
+            Self::Sharp => ChoiceOption {
+                name: "sharp",
+                label: "Sharp",
+                summary: "Best for sport and gameplay",
+                detail: "More network, more sharpening and slightly livelier colors. Costs the same as Natural.",
+                recommended: false,
+            },
+            Self::Cinema => ChoiceOption {
+                name: "cinema",
+                label: "Cinema",
+                summary: "Best for films and series",
+                detail: "The Full network, softer edges, warm tones and a little grain. The most expensive preset.",
+                recommended: false,
+            },
+            Self::Animation => ChoiceOption {
+                name: "animation",
+                label: "Animation",
+                summary: "Best for cartoons and anime",
+                detail: "Little network, clean lines and smooth flat areas. Costs the same as Natural.",
+                recommended: false,
+            },
+            Self::OldVideo => ChoiceOption {
+                name: "old video",
+                label: "Old video",
+                summary: "Best for low quality uploads",
+                detail: "Removes compression noise, staircases and banding first. Set the video height to match.",
+                recommended: false,
+            },
+            Self::Performance => ChoiceOption {
+                name: "performance",
+                label: "Performance",
+                summary: "Best for a modest GPU",
+                detail: "The network works at half the size, about 4 times less to compute, then FSR 1 sharpens more.",
+                recommended: false,
+            },
+        }
+    }
+
+    pub fn applied_to(self, current: &Settings) -> Settings {
+        let (neural, detail, color) = self.look();
+
+        Settings { upscaler: Upscaler::Fsr, neural, detail, color, ..current.clone() }
+    }
+
+    fn look(self) -> (Neural, Detail, Color) {
+        match self {
+            Self::Natural => (Neural::default(), Detail::default(), Color::default()),
+            Self::Sharp => (
+                Neural { intensity: 0.85, ..Neural::default() },
+                Detail { sharpness: 0.9, edge_smoothing: 0.2, ..Detail::default() },
+                Color { contrast: 0.05, vibrance: 0.1, ..Color::default() },
+            ),
+            Self::Cinema => (
+                Neural { network: Network::Full, intensity: 0.6, keep_colors: 0.8, ..Neural::default() },
+                Detail { sharpness: 0.4, deband: 0.4, grain: 0.15, ..Detail::default() },
+                Color { contrast: 0.08, saturation: -0.05, warmth: 0.08, shadows: -0.05, ..Color::default() },
+            ),
+            Self::Animation => (
+                Neural { intensity: 0.3, ..Neural::default() },
+                Detail { sharpness: 0.6, edge_smoothing: 0.2, deband: 0.5, ..Detail::default() },
+                Color::default(),
+            ),
+            Self::Performance => (
+                Neural { work_scale: 0.5, ..Neural::default() },
+                Detail { sharpness: 0.7, ..Detail::default() },
+                Color::default(),
+            ),
+            Self::OldVideo => (
+                Neural { intensity: 0.9, ..Neural::default() },
+                Detail { sharpness: 0.5, denoise: 0.6, edge_smoothing: 0.5, deband: 0.6, grain: 0.05 },
+                Color { contrast: 0.05, vibrance: 0.15, ..Color::default() },
+            ),
+        }
+    }
+}

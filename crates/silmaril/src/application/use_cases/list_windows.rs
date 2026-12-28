@@ -1,0 +1,27 @@
+use std::sync::Arc;
+
+use crate::application::{
+    error::AppResult,
+    ports::{Window, WindowCatalog},
+};
+
+pub struct ListWindows {
+    catalog: Arc<dyn WindowCatalog>,
+    own_app: &'static str,
+}
+
+impl ListWindows {
+    pub fn new(catalog: Arc<dyn WindowCatalog>, own_app: &'static str) -> Self {
+        Self { catalog, own_app }
+    }
+
+    /// The windows worth enhancing: never our own, the focused one first.
+    pub fn execute(&self) -> AppResult<Vec<Window>> {
+        let mut windows = self.catalog.windows()?;
+
+        windows.retain(|window| !window.app.eq_ignore_ascii_case(self.own_app));
+        windows.sort_by_key(|window| !window.focused);
+
+        Ok(windows)
+    }
+}

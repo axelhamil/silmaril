@@ -1,6 +1,10 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
+mod choice;
+
 use serde::{Deserialize, Serialize};
+
+pub use choice::{Choice, ChoiceOption};
 
 /// Which of the two DLSS 5 networks to run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]

@@ -57,15 +57,21 @@ struct WorkspaceContent {
 const FULLSCREEN: u8 = 2;
 
 impl Hyprland {
-    /// `None` when the compositor is not Hyprland.
-    pub fn connect() -> Option<Self> {
-        let signature = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE")?;
-        let runtime = std::env::var_os("XDG_RUNTIME_DIR")?;
-        let directory = PathBuf::from(runtime).join("hypr").join(signature);
-        let events = UnixStream::connect(directory.join(".socket2.sock")).ok()?;
-        events.set_nonblocking(true).ok()?;
+    /// `None` when the compositor is not Hyprland, an error when it is but cannot be reached.
+    pub fn connect() -> anyhow::Result<Option<Self>> {
+        let Some(signature) = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE") else { return Ok(None) };
+        let runtime = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
 
-        Some(Self { directory, events })
+        Self::open(PathBuf::from(runtime).join("hypr").join(signature)).map(Some)
+    }
+
+    fn open(directory: PathBuf) -> anyhow::Result<Self> {
+        let path = directory.join(".socket2.sock");
+        let events =
+            UnixStream::connect(&path).with_context(|| format!("cannot reach Hyprland at {}", path.display()))?;
+        events.set_nonblocking(true)?;
+
+        Ok(Self { directory, events })
     }
 
     /// Empties the event socket and tells whether something other than a title or a capture changed.
@@ -182,6 +188,15 @@ mod tests {
         let workspaces = json!([{ "name": "2", "lastwindow": "c" }, { "name": "1", "lastwindow": last }]);
         let answer = format!("{clients}\n\n{monitors}\n\n{workspaces}");
         view(&answer, |client| client.address == "a").unwrap_or(View::HIDDEN)
+    }
+
+    #[test]
+    fn a_socket_path_that_is_too_long_is_named_as_the_cause() {
+        let directory = PathBuf::from("/run").join("x".repeat(120));
+
+        let error = Hyprland::open(directory).err().map(|error| format!("{error:#}")).unwrap_or_default();
+
+        assert!(error.contains("cannot reach Hyprland at /run/xxx") && error.contains("SUN_LEN"), "{error}");
     }
 
     #[test]

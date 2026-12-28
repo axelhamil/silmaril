@@ -1,0 +1,33 @@
+use silmaril_render::Gpu;
+
+use crate::application::{
+    error::{AppError, AppResult},
+    ports::{GpuProbe, GpuReport, Window, WindowCatalog},
+};
+
+/// The windows and the GPU of this machine.
+pub struct Desktop;
+
+impl WindowCatalog for Desktop {
+    fn windows(&self) -> AppResult<Vec<Window>> {
+        let windows = silmaril_platform::windows().map_err(AppError::Windows)?;
+
+        Ok(windows
+            .into_iter()
+            .map(|window| Window { app: window.app, title: window.title, focused: window.focused })
+            .collect())
+    }
+}
+
+impl GpuProbe for Desktop {
+    fn probe(&self) -> AppResult<GpuReport> {
+        let gpu = Gpu::new(None).map_err(AppError::Gpu)?;
+        let neural_unavailable = if silmaril_neural::SUPPORTED {
+            gpu.neural_unavailable
+        } else {
+            Some("this system has no DLSS 5 engine".to_owned())
+        };
+
+        Ok(GpuReport { name: gpu.adapter.get_info().name, neural_unavailable })
+    }
+}

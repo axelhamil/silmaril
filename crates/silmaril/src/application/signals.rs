@@ -1,0 +1,22 @@
+use std::sync::Arc;
+
+use silmaril_settings::Network;
+
+use crate::domain::session::SessionStatus;
+
+/// What happens on its own while the panel is open.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Signal {
+    /// The state of the running overlay, `None` when there is none.
+    Session(Option<SessionStatus>),
+    /// The overlay the panel launched is over, with what went wrong if something did.
+    OverlayEnded(Option<String>),
+    /// Something the user asked for could not be done.
+    Failed(String),
+    SettingsChanged,
+    PresetsChanged,
+    ImportCancelled,
+    Imported(Vec<Network>),
+}
+
+pub type Emit = Arc<dyn Fn(Signal) + Send + Sync>;

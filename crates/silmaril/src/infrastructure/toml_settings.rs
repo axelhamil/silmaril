@@ -1,0 +1,90 @@
+use std::path::PathBuf;
+
+use anyhow::Context;
+use silmaril_settings::Settings;
+
+use super::{atomic_file, settings_table};
+use crate::application::{
+    error::{AppError, AppResult},
+    ports::SettingsRepository,
+};
+
+pub struct TomlSettings {
+    path: PathBuf,
+}
+
+impl TomlSettings {
+    pub fn new(path: PathBuf) -> Self {
+        Self { path }
+    }
+
+    fn read(&self) -> anyhow::Result<Settings> {
+        let Some(text) = atomic_file::read(&self.path)? else {
+            return Ok(Settings::default());
+        };
+
+        text.parse()
+            .map_err(anyhow::Error::from)
+            .and_then(settings_table::into_settings)
+            .with_context(|| format!("{} is not valid", self.path.display()))
+    }
+
+    fn write(&self, settings: &Settings) -> anyhow::Result<()> {
+        let table = settings_table::from_settings(settings)?;
+
+        atomic_file::write(&self.path, &toml::to_string(&table)?)
+    }
+}
+
+impl SettingsRepository for TomlSettings {
+    fn load(&self) -> AppResult<Settings> {
+        self.read().map_err(AppError::Storage)
+    }
+
+    fn save(&self, settings: &Settings) -> AppResult<()> {
+        self.write(settings).map_err(AppError::Storage)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use super::*;
+
+    #[test]
+    fn what_is_saved_comes_back() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let repository = TomlSettings::new(folder.path().join("new/settings.toml"));
+        let mut settings = Settings { source_height: None, frame_limit: Some(30), ..Settings::default() };
+        settings.color.warmth = -0.35;
+
+        repository.save(&settings).expect("saved");
+
+        assert_eq!(repository.load().expect("loaded"), settings);
+    }
+
+    #[test]
+    fn a_file_written_by_hand_is_completed_and_brought_back_in_range() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        fs::write(&path, "[detail]\nsharpness = 12.0\n").expect("written");
+
+        let settings = TomlSettings::new(path).load().expect("loaded");
+
+        let mut expected = Settings::default();
+        expected.detail.sharpness = 1.0;
+        assert_eq!(settings, expected);
+    }
+
+    #[test]
+    fn a_broken_file_is_reported_with_its_path() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        fs::write(&path, "sharpness = = 1").expect("written");
+
+        let error = TomlSettings::new(path).load().expect_err("not TOML").to_string();
+
+        assert!(error.contains("settings.toml is not valid"), "{error}");
+    }
+}
