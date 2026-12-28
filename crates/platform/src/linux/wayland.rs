@@ -61,7 +61,8 @@ pub struct State {
     window: WindowState,
     pub session: SessionState,
     pub frame: FrameState,
-    pub import: Option<Option<WlBuffer>>,
+    /// The answer about the last image offered: its buffer, or `None` when it is refused.
+    import: Option<Option<WlBuffer>>,
 }
 
 pub struct Output {

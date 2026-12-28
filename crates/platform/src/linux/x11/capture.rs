@@ -161,7 +161,7 @@ impl Images {
         let border = u32::from(picture.border);
         let (width, height) = (u32::from(geometry.width), u32::from(geometry.height));
         let part = Part { left: border, top: border, width, height };
-        match &picture.pixels {
+        match &mut picture.pixels {
             Pixels::Shared(texture, file) => {
                 dmabuf::wait_for_writes(file.as_fd())?;
                 self.copies.copy(&Picture::Lent(texture), part, FORMAT)
@@ -254,12 +254,14 @@ impl Memory {
         Ok(memory)
     }
 
-    fn read(&self, pixmap: Pixmap, (width, height): (u16, u16)) -> anyhow::Result<&[u8]> {
+    /// Borrows the memory for as long as the result lives: the next image overwrites it.
+    fn read(&mut self, pixmap: Pixmap, (width, height): (u16, u16)) -> anyhow::Result<&[u8]> {
         let everything = u32::MAX;
         let format = ImageFormat::Z_PIXMAP.into();
         self.x11.connection.shm_get_image(pixmap, 0, 0, width, height, everything, format, self.segment, 0)?.reply()?;
 
-        // SAFETY: the mapping is `length` bytes long, and the server only writes to it for the request above, answered.
+        // SAFETY: the mapping is `length` bytes long, and the server only writes to it for the request above. It
+        // answered, and `self` stays borrowed until the result goes, so no other request is made meanwhile.
         Ok(unsafe { std::slice::from_raw_parts(self.address.as_ptr(), self.length) })
     }
 }

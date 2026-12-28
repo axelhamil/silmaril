@@ -92,7 +92,7 @@ fn without_title(frame: Rect, (width, height): (u32, u32)) -> Rect {
 }
 
 impl CosmicWindow {
-    /// Where it shows the most.
+    /// On the screen that holds its left edge, or the one it sticks out of the least on that side.
     fn main_place(&self) -> Option<(&WlOutput, Rect)> {
         let (screen, area) = self.places.iter().max_by_key(|(_, area)| area.x.min(0))?;
         Some((screen, *area))

@@ -280,26 +280,40 @@ impl Copies {
     }
 
     fn apply_constraints(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
-        if let Some(constraints) = wayland.state.session.constraints.take()
-            && constraints != self.constraints
-        {
-            self.constraints = constraints;
-            self.resizing_since = (!self.slots.is_empty()).then(Instant::now);
-        }
-
-        if let Some(since) = self.resizing_since {
-            if since.elapsed() < SETTLED {
-                return Ok(());
-            }
-            self.resizing_since = None;
-            self.discard_slots();
+        self.note_constraints(wayland);
+        if !self.has_settled() {
+            return Ok(());
         }
 
         let is_empty = self.constraints.width == 0 || self.constraints.height == 0;
         if !self.slots.is_empty() || is_empty {
             return Ok(());
         }
+        self.fill(wayland)
+    }
 
+    fn note_constraints(&mut self, wayland: &mut Wayland) {
+        if let Some(constraints) = wayland.state.session.constraints.take()
+            && constraints != self.constraints
+        {
+            self.constraints = constraints;
+            self.resizing_since = (!self.slots.is_empty()).then(Instant::now);
+        }
+    }
+
+    /// Drops the images of the previous size once the new one holds.
+    fn has_settled(&mut self) -> bool {
+        let Some(since) = self.resizing_since else { return true };
+        if since.elapsed() < SETTLED {
+            return false;
+        }
+
+        self.resizing_since = None;
+        self.discard_slots();
+        true
+    }
+
+    fn fill(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
         if !self.use_shm
             && let Err(error) = self.fill_with_dmabufs(wayland)
         {

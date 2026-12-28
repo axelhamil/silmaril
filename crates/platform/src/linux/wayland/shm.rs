@@ -6,7 +6,10 @@ use std::ptr::NonNull;
 use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
 use rustix::mm::{MapFlags, ProtFlags, mmap, munmap};
 use wayland_client::WEnum;
-use wayland_client::protocol::{wl_buffer::WlBuffer, wl_shm::WlShm};
+use wayland_client::protocol::{
+    wl_buffer::WlBuffer,
+    wl_shm::{Format, WlShm},
+};
 
 use super::Wayland;
 
@@ -19,9 +22,8 @@ pub struct ShmImage {
 
 impl ShmImage {
     pub fn new(wayland: &Wayland, format: u32, width: u32, height: u32) -> anyhow::Result<Self> {
-        let format = WEnum::<wayland_client::protocol::wl_shm::Format>::from(format)
-            .into_result()
-            .map_err(|_| anyhow::anyhow!("unknown shared memory format"))?;
+        let format =
+            WEnum::<Format>::from(format).into_result().map_err(|_| anyhow::anyhow!("unknown shared memory format"))?;
         let shm: WlShm = wayland.require(1)?;
         let stride = width * 4;
         let length = stride as usize * height as usize;
@@ -33,8 +35,15 @@ impl ShmImage {
         let pixels = NonNull::new(pixels.cast()).ok_or(rustix::io::Errno::NOMEM)?;
 
         let pool = shm.create_pool(file.as_fd(), i32::try_from(length)?, &wayland.handle, ());
-        let (width, height, stride_) = (width.cast_signed(), height.cast_signed(), stride.cast_signed());
-        let buffer = pool.create_buffer(0, width, height, stride_, format, &wayland.handle, ());
+        let buffer = pool.create_buffer(
+            0,
+            width.cast_signed(),
+            height.cast_signed(),
+            stride.cast_signed(),
+            format,
+            &wayland.handle,
+            (),
+        );
         pool.destroy();
 
         Ok(Self { buffer, pixels, length, stride })

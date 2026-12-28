@@ -156,37 +156,47 @@ impl PictureWindow {
         anyhow::bail!("the desktop did not open the window of the result")
     }
 
+    /// Applies what the desktop asked for; returns the new size of the picture, in physical pixels, when it changed.
     fn apply(&mut self, wayland: &mut Wayland) -> Option<(u32, u32)> {
-        let window = &mut wayland.state.window;
-        let configured = window.ready.take();
-        if let Some(serial) = configured {
-            self.role.ack_configure(serial);
-            window.size = match window.asked {
-                (0, _) | (_, 0) if window.size == (0, 0) => FIRST_SIZE,
-                (0, _) | (_, 0) => window.size,
-                asked => asked,
-            };
-        }
-        if window.size == (0, 0) {
+        let is_configured = self.acknowledge(&mut wayland.state.window);
+        let size = wayland.state.window.size;
+        if size == (0, 0) {
             return None;
         }
 
-        let (width, height) = window.size;
-        let fitted = fit(self.content, window.size);
-        if configured.is_some() || fitted != self.fitted {
-            self.fitted = fitted;
-            self.subsurface.set_position(fitted.x.cast_signed(), fitted.y.cast_signed());
-            self.picture_viewport.set_destination(fitted.width.cast_signed(), fitted.height.cast_signed());
-            self.back_viewport.set_destination(width.cast_signed(), height.cast_signed());
-            self.back.attach(Some(&self.black), 0, 0);
-            self.back.damage_buffer(0, 0, 1, 1);
-            self.picture.surface.commit();
-            self.back.commit();
+        let fitted = fit(self.content, size);
+        if is_configured || fitted != self.fitted {
+            self.arrange(fitted, size);
         }
 
         let scale = wayland.state.layer.scale_120.unwrap_or(120);
         let physical = (to_physical(fitted.width, scale), to_physical(fitted.height, scale));
         (std::mem::replace(&mut self.physical, physical) != physical).then_some(physical)
+    }
+
+    /// Takes the size the desktop asked for. Zero leaves the choice to us. Tells whether it asked for anything.
+    fn acknowledge(&self, window: &mut WindowState) -> bool {
+        let Some(serial) = window.ready.take() else { return false };
+
+        self.role.ack_configure(serial);
+        window.size = match window.asked {
+            (0, _) | (_, 0) if window.size == (0, 0) => FIRST_SIZE,
+            (0, _) | (_, 0) => window.size,
+            asked => asked,
+        };
+        true
+    }
+
+    fn arrange(&mut self, fitted: Fitted, (width, height): (u32, u32)) {
+        self.fitted = fitted;
+        self.subsurface.set_position(fitted.x.cast_signed(), fitted.y.cast_signed());
+        self.picture_viewport.set_destination(fitted.width.cast_signed(), fitted.height.cast_signed());
+        self.back_viewport.set_destination(width.cast_signed(), height.cast_signed());
+
+        self.back.attach(Some(&self.black), 0, 0);
+        self.back.damage_buffer(0, 0, 1, 1);
+        self.picture.surface.commit();
+        self.back.commit();
     }
 }
 

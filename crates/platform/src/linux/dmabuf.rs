@@ -268,8 +268,8 @@ fn vulkan_format(format: wgpu::TextureFormat) -> anyhow::Result<vk::Format> {
     })
 }
 
-/// Modifiers that the device can sample, and share in the direction of `feature`. Layouts with an auxiliary plane are left out: one
-/// plane is one file descriptor, one offset and one stride.
+/// Modifiers that the device can sample, and share in the direction of `feature`. Layouts with an auxiliary plane are
+/// left out: one plane is one file descriptor, one offset and one stride.
 fn usable_modifiers(device: &HalDevice, format: vk::Format, feature: vk::ExternalMemoryFeatureFlags) -> Vec<u64> {
     let instance = device.shared_instance().raw_instance();
     let physical = device.raw_physical_device();
