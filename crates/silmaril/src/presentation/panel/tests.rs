@@ -1,6 +1,6 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
-use egui::{Key, Modifiers, accesskit::Role};
+use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use silmaril_settings::{Block, Network, Order, Settings, Upscaler, VideoQuality};
 
@@ -37,7 +37,7 @@ pub struct Screen {
 
 fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
     let screen = Screen { state, intents: Vec::new() };
-    let mut harness = Harness::builder().with_size([width, 7000.0]).with_context_setup(theme::install).build_ui_state(
+    let mut harness = Harness::builder().with_size([width, 9000.0]).with_context_setup(theme::install).build_ui_state(
         |ui, screen: &mut Screen| {
             let intents = view::show(ui, &mut screen.state, KeyBindings::HyprlandLua);
             screen.intents.extend(intents);
@@ -110,7 +110,7 @@ fn a_step_is_reset_as_a_whole_and_undo_brings_it_back() {
 fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
     let mut harness = open(420.0, PanelState { search: "stripes".to_owned(), ..ready() });
     assert!(harness.query_by_role_and_label(Role::Slider, "Deband").is_some());
-    assert!(harness.query_by_role_and_label(Role::Slider, "Denoise").is_none());
+    assert!(harness.query_by_role_and_label(Role::Slider, "Edge smoothing").is_none());
 
     harness.state_mut().state.search = "cheese".to_owned();
     harness.run();
@@ -125,7 +125,7 @@ fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
 
     harness.get_by_label("Show every step").click();
     harness.run();
-    assert!(harness.query_by_role_and_label(Role::Slider, "Denoise").is_some());
+    assert!(harness.query_by_role_and_label(Role::Slider, "Edge smoothing").is_some());
 }
 
 /// A disabled control that does not say why is a dead end.
@@ -193,12 +193,55 @@ fn every_control_has_a_tooltip() {
 
 #[test]
 fn every_setting_is_within_reach() {
-    let harness = open(700.0, ready());
+    let mut harness = open(700.0, ready());
+    let keys = SettingKey::ALL.iter().filter(|key| ![Step::View, Step::Order].contains(&key.definition().step));
 
-    for key in SettingKey::ALL.iter().filter(|key| ![Step::View, Step::Order].contains(&key.definition().step)) {
-        let label = key.definition().label;
-        assert!(harness.query_all_by_label(label).next().is_some(), "{label}");
+    for setting in keys.map(|key| key.definition()) {
+        // What is folded is found by the search.
+        let search = if setting.fold.is_some() || setting.step == Step::Shortcuts { setting.label } else { "" };
+        if harness.state().state.search != search {
+            harness.state_mut().state.search = search.to_owned();
+            harness.run();
+        }
+
+        assert!(harness.query_all_by_label(setting.label).next().is_some(), "{}", setting.label);
     }
+}
+
+#[test]
+fn a_typed_key_goes_into_the_line_to_copy() {
+    let mut harness = open(420.0, ready());
+    harness.get_by_label("Keyboard shortcuts").click();
+    harness.run();
+    assert!(harness.query_by_label("hl.bind(\"SUPER + F8\", hl.dsp.exec_cmd(\"silmaril screenshot\"))").is_some());
+
+    let field = harness.get_by_role_and_label(Role::TextInput, "Save a picture");
+    assert!(field.accesskit_node().description().is_some());
+    field.focus();
+    harness.run();
+    harness.get_by_role_and_label(Role::TextInput, "Save a picture").type_text(",\"X");
+    harness.run();
+
+    assert_eq!(harness.state().state.settings.shortcuts.screenshot, "SUPER + F8X", "only what can be a key is kept");
+    assert!(harness.query_by_label_contains("SUPER + F8X").is_some());
+}
+
+#[test]
+fn a_graphics_card_is_picked_among_those_of_the_computer() {
+    let mut state = ready();
+    state.search = SettingKey::GraphicsCard.definition().label.to_owned();
+    state.settings.graphics_card = "Old card".to_owned();
+    state.receive(Signal::GraphicsCards(vec!["Intel Arc".to_owned(), "NVIDIA GeForce RTX 5070 Ti".to_owned()]));
+    let mut harness = open(420.0, state);
+    let choice = harness.get_by_role_and_label(Role::ComboBox, "Graphics card");
+    assert_eq!(choice.accesskit_node().value(), Some("Old card, not on this computer".to_owned()));
+
+    choice.click();
+    harness.run();
+    harness.get_by_label("Intel Arc").click();
+    harness.run();
+
+    assert_eq!(harness.state().state.settings.graphics_card, "Intel Arc");
 }
 
 #[test]
@@ -267,7 +310,7 @@ fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
     assert!(node.is_disabled());
     assert!(node.description().is_some_and(|text| text.contains("needs a package from NVIDIA")));
 
-    harness.get_by_label("Install RTX Video").click();
+    harness.get_by_label("Install").click();
     harness.run();
     assert!(harness.query_by_label_contains("under NVIDIA's own licence").is_some());
     harness.get_by_label("Do not install").click();
@@ -275,7 +318,7 @@ fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
     assert!(harness.query_by_label("I agree, download").is_none());
     assert!(harness.state().intents.is_empty());
 
-    harness.get_by_label("Install RTX Video").click();
+    harness.get_by_label("Install").click();
     harness.run();
     harness.get_by_label("I agree, download").click();
     harness.run();
@@ -291,8 +334,8 @@ fn a_failed_download_can_be_tried_again() {
     let mut state = offered();
     state.receive(Signal::RtxVideoFailed("the download was cut".to_owned()));
     let harness = open(420.0, state);
-    assert!(harness.query_by_label("the download was cut").is_some());
-    assert!(harness.query_by_label("Install RTX Video").is_some());
+    assert!(harness.query_by_label("Not installed: the download was cut.").is_some());
+    assert!(harness.query_by_label("Try again").is_some());
 }
 
 #[test]
@@ -451,13 +494,46 @@ fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
     harness.run();
     assert_eq!(
         order(&harness),
-        [Block::Denoise, Block::Restore, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color,]
+        [Block::Edges, Block::Restore, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color,]
     );
     assert!(harness.query_by_label("DLSS 5 will exaggerate sharpened edges.").is_some());
 
     harness.get_by_label("Undo").click();
     harness.run();
     assert_eq!(order(&harness), Block::ALL);
+}
+
+#[test]
+fn a_point_is_added_dragged_and_removed_on_a_curve() {
+    let mut harness = open(420.0, ready());
+    harness.get_by_label("Curves").click();
+    harness.run();
+    let graph = harness.get_by_role_and_label(Role::Canvas, "Curve of light").rect();
+    let at = |from: f32, to: f32| graph.lerp_inside(egui::vec2(from, 1.0 - to));
+    let points = |harness: &Harness<'_, Screen>| harness.state().state.settings.curves.luma.points().to_vec();
+
+    harness.drag_at(at(0.5, 0.4));
+    harness.run();
+    harness.hover_at(at(0.5, 0.8));
+    harness.run();
+    harness.drop_at(at(0.5, 0.8));
+    harness.run();
+    let [first, middle, last] = points(&harness)[..] else { panic!("{:?}", points(&harness)) };
+    assert_eq!((first, last), ([0.0; 2], [1.0; 2]));
+    assert!((middle[0] - 0.5).abs() < 0.02 && middle[1] > 0.75, "{middle:?}");
+
+    // In one frame: each event sent apart takes a quarter of a second.
+    let press = |pressed| Event::PointerButton {
+        pos: at(0.5, 0.8),
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    harness.hover_at(at(0.5, 0.8));
+    harness.run();
+    harness.input_mut().events.extend([true, false, true, false].map(press));
+    harness.run();
+    assert!(harness.state().state.settings.curves.luma.is_neutral());
 }
 
 #[test]
@@ -501,7 +577,7 @@ fn the_arrows_move_a_step_which_keeps_the_focus() {
 fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
     let mut harness = open(420.0, ready());
     assert!(harness.query_by_label("Reset order").is_none());
-    assert!(harness.get_by_label("Move Denoise up").accesskit_node().is_disabled());
+    assert!(harness.get_by_label("Move Smooth edges up").accesskit_node().is_disabled());
 
     harness.get_by_label("Move Color up").click();
     harness.run();

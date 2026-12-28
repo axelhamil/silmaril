@@ -6,6 +6,7 @@ pub mod badge;
 pub mod brand;
 pub mod button;
 pub mod collapsible;
+pub mod curve;
 pub mod field;
 pub mod icon;
 pub mod input;

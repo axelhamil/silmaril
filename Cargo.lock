@@ -3760,6 +3760,7 @@ dependencies = [
  "env_logger",
  "log",
  "notify",
+ "png",
  "pollster 0.4.0",
  "rfd",
  "rustix 1.1.7",

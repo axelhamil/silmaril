@@ -4,13 +4,16 @@ use super::{
     chain_advice::is_neural_unlimited, choice::Choice, cost::Cost, setting_catalog::SettingKey, setting_key::Slot,
 };
 
+/// Values written on the card of a step.
+const MOST_IN_SUMMARY: usize = 3;
+
 /// A stage in the life of a picture, with the settings that act there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Step {
     /// The order of the others, not a stage itself.
     Order,
     Source,
-    Denoise,
+    Edges,
     Restore,
     Neural,
     Deband,
@@ -20,6 +23,8 @@ pub enum Step {
     Output,
     /// What is looked at, not a change of the picture.
     View,
+    /// The keys written in the lines to copy.
+    Shortcuts,
 }
 
 pub struct StepWords {
@@ -39,7 +44,7 @@ impl Step {
 
     pub fn of(block: Block) -> Self {
         match block {
-            Block::Denoise => Self::Denoise,
+            Block::Edges => Self::Edges,
             Block::Restore => Self::Restore,
             Block::Neural => Self::Neural,
             Block::Deband => Self::Deband,
@@ -67,16 +72,16 @@ impl Step {
                 detail: "The browser stretches the video to fill the screen. This step undoes it, so that the next ones \
                          work on real pixels.",
             },
-            Self::Denoise => StepWords {
-                title: "Denoise",
-                hint: "Removes the noise of the video. Leave it off on a clean one.",
-                detail: "It belongs before DLSS 5, which would sharpen the noise.",
+            Self::Edges => StepWords {
+                title: "Smooth edges",
+                hint: "Smooths the stairs of slanted lines, as in games.",
+                detail: "It belongs before DLSS 5, which would sharpen the stairs.",
             },
             Self::Restore => StepWords {
                 title: "Restore lines",
-                hint: "Redraws the soft lines of animation. Best on 720p shown larger.",
-                detail: "A small network taught on animation. It belongs before DLSS 5 and Upscale, on the picture as it \
-                         came. On a video that is already sharp, it does harm.",
+                hint: "Firms up soft lines, before DLSS 5 and Upscale work on them.",
+                detail: "A small network made for drawings, that suits films too. On a video that is already sharp, it \
+                         moves a little away from the source: turn it off if lines look overdrawn.",
             },
             Self::Neural => StepWords {
                 title: "DLSS 5",
@@ -113,7 +118,17 @@ impl Step {
                 hint: "What you look at: the result, the original, or both.",
                 detail: "None of this changes the enhanced picture.",
             },
+            Self::Shortcuts => StepWords {
+                title: "Keyboard shortcuts",
+                hint: "Keys that work everywhere, even with the video in full screen.",
+                detail: "Your desktop listens to the keys, not Silmaril: each line goes in its settings.",
+            },
         }
+    }
+
+    /// Whether it changes the picture. The others are drawn elsewhere than in the chain.
+    pub fn is_of_the_chain(self) -> bool {
+        !matches!(self, Self::View | Self::Shortcuts)
     }
 
     pub fn keys(self) -> impl Iterator<Item = SettingKey> {
@@ -138,12 +153,14 @@ impl Step {
 
     pub fn is_on(self, settings: &Settings) -> bool {
         match self {
-            Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View => true,
+            Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View | Self::Shortcuts => true,
             Self::Neural => settings.neural.enabled,
             Self::Restore => settings.detail.restore,
-            Self::Denoise | Self::Deband | Self::Sharpness | Self::Color => {
-                self.keys().any(|key| !key.is_neutral(settings))
-            }
+            Self::Edges => settings.detail.edge_smoothing > 0.0,
+            Self::Deband => settings.detail.deband > 0.0,
+            Self::Sharpness => settings.detail.sharpness > 0.0,
+            // Neutral by default, whatever the number of its default values.
+            Self::Color => self.changed(settings) > 0,
         }
     }
 
@@ -176,26 +193,30 @@ impl Step {
                 keys.into_iter().flatten().map(|key| key.shown_value(settings)).collect::<Vec<_>>().join(", ")
             }
             // Drawn apart, without a card.
-            Self::View => String::new(),
+            Self::View | Self::Shortcuts => String::new(),
             Self::Order => SettingKey::Order.shown_value(settings),
-            Self::Denoise => SettingKey::Denoise.shown_value(settings),
             Self::Restore => SettingKey::Restore.shown_value(settings),
             Self::Deband => SettingKey::Deband.shown_value(settings),
             Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
+            Self::Edges => SettingKey::EdgeSmoothing.shown_value(settings),
             Self::Color | Self::Output => self.active_amounts(settings),
         }
     }
 
     fn active_amounts(self, settings: &Settings) -> String {
-        let is_active =
-            |key: &SettingKey| matches!(key.slot(&mut settings.clone()), Slot::Amount(..)) && !key.is_neutral(settings);
-        let active: Vec<String> = self
-            .keys()
-            .filter(is_active)
-            .map(|key| format!("{} {}", key.definition().label, key.shown_value(settings)))
-            .collect();
+        let is_active = |key: &SettingKey| {
+            let is_number = matches!(key.slot(&mut settings.clone()), Slot::Amount(..) | Slot::Measure(..));
+            is_number && !key.is_neutral(settings) && !key.is_default(settings)
+        };
+        let words = |key: SettingKey| format!("{} {}", key.definition().label, key.shown_value(settings));
+        let active: Vec<String> = self.keys().filter(is_active).map(words).collect();
 
-        if active.is_empty() { "Nothing added".to_owned() } else { active.join(", ") }
+        match active.as_slice() {
+            [] if self.changed(settings) > 0 => format!("{} changed", self.changed(settings)),
+            [] => "Nothing added".to_owned(),
+            all if all.len() <= MOST_IN_SUMMARY => all.join(", "),
+            all => format!("{} and {} more", all[..MOST_IN_SUMMARY].join(", "), all.len() - MOST_IN_SUMMARY),
+        }
     }
 
     pub fn cost(self, settings: &Settings) -> Cost {
@@ -207,7 +228,7 @@ impl Step {
             Self::Neural if is_neural_unlimited(settings) => Cost::Heavy,
             Self::Neural => Cost::of_neural(&settings.neural),
             Self::Upscale if settings.upscaler == Upscaler::RtxVideo => Cost::Varies,
-            Self::Order | Self::View => Cost::None,
+            Self::Order | Self::View | Self::Shortcuts => Cost::None,
             _ => Cost::Light,
         }
     }

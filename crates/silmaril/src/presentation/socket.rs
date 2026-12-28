@@ -8,7 +8,7 @@ use std::{
         net::{UnixListener, UnixStream},
     },
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, mpsc::channel},
     thread,
     time::{Duration, Instant},
 };
@@ -121,13 +121,30 @@ fn converse(mut stream: UnixStream, live: &LiveSession) -> anyhow::Result<()> {
 
 fn answer(request: Request, live: &LiveSession) -> Reply {
     match request {
-        Request::Apply(settings) => live.send(Command::Apply(settings.sanitized())),
+        Request::Apply(settings) => live.send(Command::Apply(Box::new(settings.sanitized()))),
         Request::ReloadModels => live.send(Command::ReloadModels),
+        Request::SavePicture(path) => return save_picture(path, live),
         Request::Stop => live.send(Command::Stop),
         Request::Status | Request::Watch => return Reply::Status(live.status()),
     }
 
     Reply::Done
+}
+
+/// The loop drops the way back when it leaves first.
+fn save_picture(path: PathBuf, live: &LiveSession) -> Reply {
+    if !path.is_absolute() {
+        return Reply::Refused("the path of a picture must be a full one".to_owned());
+    }
+
+    let (done, outcome) = channel();
+    live.send(Command::SavePicture { path, done });
+
+    match outcome.recv() {
+        Ok(Ok(())) => Reply::Done,
+        Ok(Err(reason)) => Reply::Refused(reason),
+        Err(_) => Reply::Refused("the overlay is leaving".to_owned()),
+    }
 }
 
 fn watch(stream: &mut UnixStream, live: &LiveSession) -> anyhow::Result<()> {
@@ -196,8 +213,25 @@ mod tests {
         running.client.apply(&settings).expect("delivered");
         let received = running.commands.recv_timeout(Duration::from_secs(1)).expect("received");
 
-        assert!(matches!(received, Command::Apply(received) if received == settings));
+        assert!(matches!(received, Command::Apply(received) if *received == settings));
         assert_eq!(running.client.status().expect("answers").map(|status| status.window), Some("Twitch".to_owned()));
+    }
+
+    #[test]
+    fn a_picture_that_cannot_be_written_says_why() {
+        let running = running();
+        let commands = running.commands;
+        let overlay = thread::spawn(move || match commands.recv_timeout(Duration::from_secs(1)) {
+            Ok(Command::SavePicture { path, done }) => done.send(Err(format!("no room for {}", path.display()))),
+            _ => Ok(()),
+        });
+
+        let refusal = running.client.save_picture(Path::new("/full/disk.png")).expect_err("refused");
+
+        assert_eq!(refusal.to_string(), "no room for /full/disk.png");
+        overlay.join().expect("ends").expect("heard");
+        let relative = running.client.save_picture(Path::new("here.png")).expect_err("whose folder would it be?");
+        assert!(relative.to_string().contains("full"));
     }
 
     #[test]

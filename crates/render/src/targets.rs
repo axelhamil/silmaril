@@ -6,7 +6,7 @@ pub(crate) const WORKING_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba
 #[derive(Clone, Copy)]
 pub(crate) enum Slot {
     Source,
-    Denoised,
+    Smoothed,
     Work,
     Blended,
     Debanded,

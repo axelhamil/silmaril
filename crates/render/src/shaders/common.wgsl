@@ -5,21 +5,13 @@ struct Params {
   rect_origin: vec2f,
   rect_size: vec2f,
   sharpness: f32,
-  denoise: f32,
   deband: f32,
   grain: f32,
   intensity: f32,
   keep_colors: f32,
   split: f32,
-  brightness: f32,
-  contrast: f32,
-  saturation: f32,
-  vibrance: f32,
-  warmth: f32,
-  shadows: f32,
   // Whether the final draw does it, which saves a pass.
   sharpened: u32,
-  graded: u32,
   seed: u32,
   divider: f32,
   linear_target: u32,
@@ -27,6 +19,19 @@ struct Params {
   text_scale: f32,
   text_length: f32,
   stability: f32,
+  lighten: f32,
+  darken: f32,
+  chroma: f32,
+  // Whether the source has black at 16 and white at 235.
+  limited: u32,
+  edge_smoothing: f32,
+  edge_threshold: f32,
+  deband_range: f32,
+  grain_size: f32,
+  grain_color: f32,
+  vignette: f32,
+  unused_1: f32,
+  unused_2: f32,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }
@@ -49,6 +54,7 @@ fn load(image: texture_2d<f32>, at: vec2i) -> vec3f {
   return textureLoad(image, clamp(at, vec2i(0), last), 0).rgb;
 }
 
+// PCG RXS-M-XS, as recommended by Jarzynski and Olano (2020), Hash Functions for GPU Rendering.
 fn hash(at: vec2u, seed: u32) -> f32 {
   var state = at.x * 1973u + at.y * 9277u + seed * 26699u;
   state = state * 747796405u + 2891336453u;
@@ -82,6 +88,10 @@ fn resample(image: texture_2d<f32>, at: vec2f, output_size: vec2f) -> vec3f {
     return area(image, at, output_size);
   }
   return textureSampleLevel(image, linear_sampler, (at + 0.5) / output_size, 0.0).rgb;
+}
+
+fn to_srgb(color: vec3f) -> vec3f {
+  return select(1.055 * pow(color, vec3f(1.0 / 2.4)) - 0.055, color * 12.92, color <= vec3f(0.0031308));
 }
 
 fn to_linear(color: vec3f) -> vec3f {

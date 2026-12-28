@@ -18,7 +18,7 @@ pub fn create_target(gpu: &Gpu, width: u32, height: u32) -> wgpu::Texture {
 }
 
 pub fn upload(gpu: &Gpu, picture: &Picture) -> wgpu::Texture {
-    let usage = wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST;
+    let usage = wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC;
     let texture = create_texture(gpu, picture.width, picture.height, usage);
     gpu.queue.write_texture(
         texture.as_image_copy(),

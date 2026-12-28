@@ -6,18 +6,19 @@ use silmaril_settings::Network;
 use super::{
     kit::{
         button::{Button, Variant},
+        collapsible::Collapsible,
         input::search_input,
         step_card::{StepCard, StepSwitch},
         tooltip::{Help, WithTooltip},
     },
     order_view::{self, Movable},
-    rtx_video_view, setting_help, setting_row,
+    setting_help, setting_row,
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
 use crate::domain::{
-    chain_advice, choice::Choice, cost::Cost, session::StepTime, setting_catalog::SettingKey, setting_search::search,
-    step::Step,
+    chain_advice, choice::Choice, cost::Cost, fold::Fold, session::StepTime, setting_catalog::SettingKey,
+    setting_search::search, step::Step,
 };
 
 /// Between two settings of the same step.
@@ -42,7 +43,11 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         nothing_found(ui, &query, state);
     }
     if found.contains(&SettingKey::Order) {
-        setting_row::show(ui, SettingKey::Order, state);
+        setting_row::show(ui, SettingKey::Order, state, intents);
+        ui.add_space(theme::GAP);
+    }
+    for key in found.iter().filter(|key| key.definition().step == Step::Shortcuts) {
+        setting_row::show(ui, *key, state, intents);
         ui.add_space(theme::GAP);
     }
     for step in steps {
@@ -208,22 +213,45 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
     if step == Step::Neural {
         model(ui, state, intents);
     }
-    if step == Step::Upscale {
-        if let Some(problem) = state.upscaler_problem() {
-            let text = format!("FSR 1 stands in for {}: {problem}.", state.settings.upscaler.selected().label);
-            ui.add(Label::new(theme::text(text, theme::XS, Weight::Medium)).wrap());
-        }
-        rtx_video_view::show(ui, state, intents);
+    if let Some(problem) = state.upscaler_problem().filter(|_| step == Step::Upscale) {
+        let text = format!("FSR 1 stands in for {}: {problem}.", state.settings.upscaler.selected().label);
+        ui.add(Label::new(theme::text(text, theme::XS, Weight::Medium)).wrap());
     }
 
+    let is_searching = !state.search.trim().is_empty();
     // The switch of a step is in its title.
     for key in keys.iter().filter(|key| step.switch() != Some(**key)) {
-        ui.add_space(ROW_GAP - theme::GAP);
-        setting_row::show(ui, *key, state);
+        if is_searching || key.definition().fold.is_none() {
+            ui.add_space(ROW_GAP - theme::GAP);
+            setting_row::show(ui, *key, state, intents);
+        }
+    }
+    if !is_searching {
+        folds(ui, keys, state, intents);
     }
 
     ui.add_space(theme::GAP);
     reset_row(ui, step, state);
+}
+
+/// What few people need, under one title for each purpose.
+fn folds(ui: &mut Ui, keys: &[SettingKey], state: &mut PanelState, intents: &mut Vec<Intent>) {
+    for fold in Fold::ALL {
+        let keys: Vec<SettingKey> = keys.iter().copied().filter(|key| key.definition().fold == Some(fold)).collect();
+        if keys.is_empty() {
+            continue;
+        }
+
+        let changed = keys.iter().filter(|key| !key.is_default(&state.settings)).count();
+        let note = if changed > 0 { format!("{changed} changed") } else { String::new() };
+        let fold = Collapsible { title: fold.title(), note: &note, is_open_at_first: false, help: fold.hint() };
+        fold.show(ui, |ui| {
+            for key in keys {
+                setting_row::show(ui, key, state, intents);
+                ui.add_space(ROW_GAP - theme::GAP);
+            }
+        });
+    }
 }
 
 fn reset_row(ui: &mut Ui, step: Step, state: &mut PanelState) {
