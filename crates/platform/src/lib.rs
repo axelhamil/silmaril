@@ -43,6 +43,18 @@ pub enum Event<'a> {
     Idle,
 }
 
+/// How this desktop lets a window be captured and the result shown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mechanism {
+    pub name: &'static str,
+    /// What the user must know because the result cannot always follow the video, in full sentences.
+    pub limit: Option<String>,
+}
+
+pub fn mechanism() -> anyhow::Result<Mechanism> {
+    imp::mechanism()
+}
+
 /// Lists the windows that can be enhanced.
 pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
     imp::windows()

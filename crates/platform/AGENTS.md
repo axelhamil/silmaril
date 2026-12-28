@@ -4,8 +4,19 @@ The overlay must be transparent while hidden, and let every input through.
 
 `Event::Idle` only comes after 50 ms of silence: callers read their commands on every event.
 
-## Linux (Wayland)
+## Linux
 
+`linux/ports.rs` holds what a session needs from a desktop: `Compositor` (which windows, and where), `Source` and `Capture` (their images), `Screen` (where the result shows), `Display` (the connection). One adapter per mechanism, chosen by what the desktop offers, never by its name.
+
+- `ChosenByUser` is the last resort, for a desktop that tells nothing or has no layer: the portal asks for the window, PipeWire brings its images, `PictureWindow` shows them. No restore token is kept.
+- KWin has a protocol that records a window without a question, reserved to the parts of the desktop: do not use it. It draws the title bar and the menus of a window into its images, so `kwin.rs` cuts the content out.
+- The portal of KDE does not tell which window was picked: only the `media.name` of the node (its application) and the size of the images do.
+- KWin may give the same number to two scripts: run them with `Scripting.start`, never by number.
+- On X11 nothing is transparent without a compositing manager: the overlay is unmapped while hidden, through `Screen::show`. It is a sibling of the frame that the window manager puts around the target, not of the target.
+- libxcb is opened at run time (`dl-libxcb`), for the same reason as libpipewire.
+- `pipewire/library.rs` copies the C headers by hand, so that libpipewire stays optional. PipeWire reads as many callbacks as the announced version has: one field missing at the end is a crash, not an error.
+- A buffer of PipeWire is only valid under `Stream::lock`: copy the image out, never keep it.
+- `PictureWindow` must never declare itself opaque: a compositor may stop drawing the video it covers, which freezes it.
 - Under an opaque overlay, Hyprland 0.57.2 keeps the window playing and leaves the overlay out of its capture: no alpha trick needed.
 - The compositor copies the window at every screen refresh, changed or not, and presenting the overlay causes one more. Identical frames must be dropped before `Event::Frame`, or a paused video is processed for ever.
 - Hyprland 0.57.2 draws tiled, then fullscreen, floating, special workspace and pinned windows. Inside each of these, `j/clients` goes from back to front. `focusHistoryID` does not tell the stacking: a floating window can have the focus and stay below.

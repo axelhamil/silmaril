@@ -53,12 +53,20 @@ pub trait OverlayLauncher: Send + Sync {
 
 pub trait WindowCatalog: Send + Sync {
     fn windows(&self) -> AppResult<Vec<Window>>;
+    fn desktop(&self) -> AppResult<DesktopReport>;
 }
 
 /// Whether the first steps were explained already.
 pub trait GuideRepository: Send + Sync {
     fn is_done(&self) -> bool;
     fn finish(&self) -> AppResult<()>;
+}
+
+/// How this desktop shows the effect.
+pub struct DesktopReport {
+    pub name: String,
+    /// What the user must know when the effect cannot always follow the video, in full sentences.
+    pub limit: Option<String>,
 }
 
 pub struct GpuReport {

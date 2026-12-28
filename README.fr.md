@@ -185,7 +185,7 @@ Toutes tiennent 60 images par seconde, sur la même carte. Mesuré dans un Hyprl
 | | FSR 1, Anime4K, netteté, couleurs | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
-| Linux x86_64, autres bureaux | [en cours](#la-suite) | en cours | en cours |
+| Linux x86_64, [autres bureaux](docs/desktops.fr.md) | surcouche sur KDE, Sway, COSMIC et X11, en plein écran ou dans une fenêtre à part ailleurs. Essayé en session de test seulement | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
 | macOS 14 ou plus récent | compile en CI, jamais essayé sur un vrai Mac | non | non |
 | Windows | [prévu](#la-suite) | prévu | prévu |
 
@@ -194,7 +194,6 @@ La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé
 ## La suite
 
 - **0.1.0**
-  - Les bureaux Linux autres que Hyprland : Sway, niri, KDE Plasma, GNOME et les sessions X11. Là où une appli ne peut pas se dessiner sur une autre, le résultat s'affichera dans sa propre fenêtre.
   - Plus de réglages, avec des bornes plus larges, et des préréglages par usage : YouTube, Twitch, films, sport, animation.
 - **0.2**
   - La génération d'images, pour un mouvement plus fluide.

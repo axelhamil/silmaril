@@ -24,4 +24,9 @@ impl ListWindows {
 
         Ok(windows)
     }
+
+    /// What the user must know before starting, when the effect cannot follow the video everywhere.
+    pub fn limit(&self) -> Option<String> {
+        self.catalog.desktop().ok()?.limit
+    }
 }

@@ -185,7 +185,7 @@ All of them hold 60 fps, on the same card. Measured in a nested Hyprland with a 
 | | FSR 1, Anime4K, sharpening, colours | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | yes, developed on 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 or newer |
-| Linux x86_64, other desktops | [in progress](#what-comes-next) | in progress | in progress |
+| Linux x86_64, [other desktops](docs/desktops.md) | overlay on KDE, Sway, COSMIC and X11, in fullscreen or in a separate window elsewhere. Tried in test sessions only | NVIDIA RTX | NVIDIA RTX 40 or newer |
 | macOS 14 or newer | builds in CI, never tried on a real Mac | no | no |
 | Windows | [planned](#what-comes-next) | planned | planned |
 
@@ -194,7 +194,6 @@ The only NVIDIA card tried is an RTX 5070 Ti. Firefox is untested.
 ## What comes next
 
 - **0.1.0**
-  - Linux desktops other than Hyprland: Sway, niri, KDE Plasma, GNOME and X11 sessions. Where an app cannot draw over another one, the result will show in a window of its own.
   - More settings with wider ranges, and presets by use: YouTube, Twitch, films, sport, animation.
 - **0.2**
   - Frame generation, for smoother motion.

@@ -20,7 +20,7 @@
 
 `<text>` is part of the title or of the application name, `<name>` a preset (`silmaril preset "old cgi"`). Without `<text>`, the focused window is taken: from a terminal, that is the terminal, so name the window there and keep the short form for key bindings.
 
-There is one overlay at a time: starting again replaces it. The effect stays on while you work in another window. The overlay only turns transparent when its window is covered, even partly, or is not on screen. On other Wayland compositors than Hyprland (none tried), the overlay needs a fullscreen window, and turns transparent when another window of that screen takes the focus.
+There is one overlay at a time: starting again replaces it. The effect stays on while you work in another window. The overlay only turns transparent when its window is covered, even partly, or is not on screen. Outside Hyprland, it may need a fullscreen window or show the result in a separate one: see [Linux desktops](desktops.md).
 
 ### Key bindings
 
