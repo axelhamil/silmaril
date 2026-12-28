@@ -18,6 +18,8 @@ pub type DevicePointer = u64;
 
 /// A stream that waits for the default one, on which the effect does part of its work.
 const STREAM_DEFAULT: c_uint = 0;
+/// The thread sleeps while the GPU works. By default CUDA keeps a core busy until the effect is done.
+const BLOCKING_SYNC: c_uint = 4;
 const OPAQUE_FD: c_int = 1;
 const DEDICATED: c_uint = 1;
 
@@ -67,6 +69,7 @@ driver! {
     device_count = b"cuDeviceGetCount\0" (*mut c_int);
     device = b"cuDeviceGet\0" (*mut c_int, c_int);
     device_uuid = b"cuDeviceGetUuid_v2\0" (*mut [u8; 16], c_int);
+    set_context_flags = b"cuDevicePrimaryCtxSetFlags_v2\0" (c_int, c_uint);
     retain_context = b"cuDevicePrimaryCtxRetain\0" (*mut RawContext, c_int);
     release_context = b"cuDevicePrimaryCtxRelease_v2\0" (c_int);
     memory = b"cuMemGetInfo_v2\0" (*mut usize, *mut usize);
@@ -140,6 +143,9 @@ impl Context {
         // SAFETY: no requirement.
         driver.check("start", unsafe { (driver.init)(0) })?;
         let device = driver.find_device(uuid)?;
+
+        // SAFETY: no requirement.
+        driver.check("set how to wait", unsafe { (driver.set_context_flags)(device, BLOCKING_SYNC) })?;
 
         let mut raw = ptr::null_mut();
         // SAFETY: `raw` is live. The drop releases what is retained here.
