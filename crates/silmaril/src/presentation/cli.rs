@@ -12,7 +12,7 @@ use crate::{
         ports::{ModelRepository, VideoPackage},
         use_cases::{
             apply_preset::ApplyPreset,
-            diagnose::{Diagnose, Finding},
+            diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
             import_model::ImportModel,
             install_rtx_video::{InstallOutcome, InstallRtxVideo},
             list_windows::ListWindows,
@@ -203,7 +203,7 @@ impl CliController {
     fn show_models(&self) -> bool {
         let imported = self.models.imported();
         if imported.is_empty() {
-            println!("No model imported. Run: silmaril model import <nvngx_dlssnr.dll>");
+            println!("The model is {NOT_IMPORTED}");
         }
 
         let mut is_sound = true;
@@ -222,17 +222,17 @@ impl CliController {
     }
 
     fn rtx_video(&self, command: &RtxVideoCommand) -> AppResult<bool> {
-        let text = match command {
+        let standing = match command {
             RtxVideoCommand::Install { accept_license } => return self.install_rtx_video(*accept_license),
-            RtxVideoCommand::Remove if self.remove_rtx_video.execute()? => "RTX Video is removed",
-            RtxVideoCommand::Remove => "RTX Video was not installed",
+            RtxVideoCommand::Remove if self.remove_rtx_video.execute()? => "removed",
+            RtxVideoCommand::Remove => "not installed: there is nothing to remove",
             RtxVideoCommand::Status if self.rtx_video.is_installed() => {
                 self.rtx_video.check()?;
-                "RTX Video is installed"
+                "installed"
             }
-            RtxVideoCommand::Status => "RTX Video is not installed. Run: silmaril rtx-video install",
+            RtxVideoCommand::Status => NOT_INSTALLED,
         };
-        println!("{text}");
+        println!("RTX Video is {standing}");
 
         Ok(true)
     }
