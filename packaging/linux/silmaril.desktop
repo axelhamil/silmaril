@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Silmaril
+GenericName=Video Enhancer
+Comment=Upscale and sharpen the video playing in a window
+Exec=silmaril
+Icon=silmaril
+Terminal=false
+Categories=AudioVideo;Video;
+Keywords=upscaling;FSR;DLSS;sharpen;video;
+StartupWMClass=silmaril

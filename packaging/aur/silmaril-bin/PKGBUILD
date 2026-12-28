@@ -1,0 +1,24 @@
+# Maintainer: Axel Hamil <https://github.com/axelhamil>
+# The version and the checksum are written by tooling/ci/update-packages.sh after each release.
+
+pkgname=silmaril-bin
+pkgver=0.0.0
+pkgrel=1
+pkgdesc='Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen'
+arch=('x86_64')
+url='https://github.com/axelhamil/silmaril'
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
+optdepends=('nvidia-utils: neural pass on a GeForce RTX card'
+            'xdg-desktop-portal: file dialogs of the control panel')
+provides=("silmaril=$pkgver")
+conflicts=('silmaril')
+options=('!strip' '!debug')
+source=("silmaril-$pkgver-linux-x86_64.tar.gz::$url/releases/download/v$pkgver/silmaril-linux-x86_64.tar.gz")
+sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+
+package() {
+  install -d "$pkgdir/usr"
+  cp -r --no-preserve=ownership silmaril-linux-x86_64/{bin,share} "$pkgdir/usr/"
+  mv "$pkgdir/usr/share/licenses/silmaril" "$pkgdir/usr/share/licenses/$pkgname"
+}

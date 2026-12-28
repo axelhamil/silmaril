@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Silmaril</title>
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2140"/>
+      <stop offset="1" stop-color="#0a0d1c"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="27" fill="url(#night)"/>
+  <path fill="#ffffff" d="M64 22 48 50h32z"/>
+  <path fill="#bfe6ff" d="M64 22 30 50h18z"/>
+  <path fill="#8fc7ff" d="M64 22 98 50H80z"/>
+  <path fill="#dff3ff" d="M48 50h32L64 106z"/>
+  <path fill="#7fb2f5" d="M30 50h18l16 56z"/>
+  <path fill="#5b7fe0" d="M98 50H80l-16 56z"/>
+</svg>

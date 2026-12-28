@@ -1,0 +1,10 @@
+{
+  "name": "silmaril-commitlint",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@12.31.0",
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0"
+  }
+}

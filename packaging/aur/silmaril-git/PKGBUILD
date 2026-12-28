@@ -1,0 +1,40 @@
+# Maintainer: Axel Hamil <https://github.com/axelhamil>
+
+pkgname=silmaril-git
+pkgver=0.0.0.r0.g0000000
+pkgrel=1
+pkgdesc='Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen (development version)'
+arch=('x86_64')
+url='https://github.com/axelhamil/silmaril'
+license=('MIT')
+depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
+makedepends=('cargo' 'git')
+optdepends=('nvidia-utils: neural pass on a GeForce RTX card'
+            'xdg-desktop-portal: file dialogs of the control panel')
+provides=("silmaril=${pkgver%%.r*}")
+conflicts=('silmaril')
+# The vendored C++ would become GCC bitcode that the Rust linker cannot read.
+options=('!lto')
+source=("silmaril::git+$url.git#branch=develop")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd silmaril
+  printf '%s.r%s.g%s' "$(packaging/version.sh)" "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+}
+
+prepare() {
+  cd silmaril
+  cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+  cd silmaril
+  CARGO_TARGET_DIR=target cargo build --frozen --release --package silmaril
+}
+
+package() {
+  cd silmaril
+  packaging/linux/install-files.sh target/release/silmaril "$pkgdir/usr"
+  mv "$pkgdir/usr/share/licenses/silmaril" "$pkgdir/usr/share/licenses/$pkgname"
+}

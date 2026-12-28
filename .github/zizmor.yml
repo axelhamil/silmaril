@@ -1,0 +1,8 @@
+rules:
+  github-app:
+    ignore:
+      - release.yml
+      - sync-develop.yml
+  # actionlint 1.7.12 rejects the $/ syntax this rule asks for.
+  self-repository:
+    disable: true

@@ -1,0 +1,63 @@
+name: build
+
+# The archives of a release. CI calls it too, so that a release never discovers a broken build.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit, branch or tag to build
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # The oldest supported Ubuntu, for its glibc: a binary linked against 2.35 runs on every newer distribution.
+    container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - run: tooling/ci/install-linux-deps.sh
+      - run: tooling/ci/install-rust.sh
+      - run: cargo build --release --locked --package silmaril
+      - run: tooling/ci/package.sh linux-x86_64 target/release/silmaril
+      - run: tooling/ci/test-install.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: silmaril-linux-x86_64
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - run: tooling/ci/install-rust.sh aarch64-apple-darwin x86_64-apple-darwin
+      - run: cargo build --release --locked --package silmaril --target aarch64-apple-darwin --target x86_64-apple-darwin
+      - run: >-
+          lipo -create -output target/silmaril
+          target/aarch64-apple-darwin/release/silmaril target/x86_64-apple-darwin/release/silmaril
+      - run: tooling/ci/package.sh macos-universal target/silmaril
+      - run: tooling/ci/test-install.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: silmaril-macos-universal
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0

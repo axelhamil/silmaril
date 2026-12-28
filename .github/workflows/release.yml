@@ -1,0 +1,96 @@
+name: release
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and publish again (for example v0.2.0)
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.repository == 'axelhamil/silmaril' && github.event_name == 'push' && vars.BOT_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: bot
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ steps.bot.outputs.token }}
+          target-branch: develop
+      - if: steps.release.outputs.release_created
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag_name }}
+          token: ${{ steps.bot.outputs.token }}
+          fetch-depth: 0
+          persist-credentials: true
+      - if: steps.release.outputs.release_created
+        run: git push origin HEAD:refs/heads/main
+
+  build:
+    needs: release
+    if: >-
+      !cancelled() && github.repository == 'axelhamil/silmaril'
+      && (github.event_name == 'workflow_dispatch' || needs.release.outputs.release_created == 'true')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: refs/tags/${{ inputs.tag || needs.release.outputs.tag_name }}
+
+  publish:
+    needs: [release, build]
+    if: '!cancelled() && needs.build.result == ''success'''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      TAG: ${{ inputs.tag || needs.release.outputs.tag_name }}
+    steps:
+      - id: bot
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.BOT_CLIENT_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+          permission-contents: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.bot.outputs.token }}
+          persist-credentials: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: tooling/ci/checksums.sh dist
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+      - env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+        run: tooling/ci/publish.sh "$TAG" dist

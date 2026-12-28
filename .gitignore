@@ -2,3 +2,4 @@
 /result
 *.dll
 .env
+/dist

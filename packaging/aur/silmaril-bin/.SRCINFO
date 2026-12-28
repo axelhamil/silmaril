@@ -1,0 +1,24 @@
+pkgbase = silmaril-bin
+	pkgdesc = Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen
+	pkgver = 0.0.0
+	pkgrel = 1
+	url = https://github.com/axelhamil/silmaril
+	arch = x86_64
+	license = MIT
+	depends = gcc-libs
+	depends = glibc
+	depends = hicolor-icon-theme
+	depends = libglvnd
+	depends = libxkbcommon
+	depends = vulkan-icd-loader
+	depends = wayland
+	optdepends = nvidia-utils: neural pass on a GeForce RTX card
+	optdepends = xdg-desktop-portal: file dialogs of the control panel
+	provides = silmaril=0.0.0
+	conflicts = silmaril
+	options = !strip
+	options = !debug
+	source = silmaril-0.0.0-linux-x86_64.tar.gz::https://github.com/axelhamil/silmaril/releases/download/v0.0.0/silmaril-linux-x86_64.tar.gz
+	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
+
+pkgname = silmaril-bin
