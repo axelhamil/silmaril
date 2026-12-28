@@ -1,6 +1,6 @@
 # Third-party notices
 
-Silmaril is under the [MIT License](LICENSE). It builds on the work below. Rust crates keep their own licences, listed in `Cargo.lock` with their source.
+Silmaril is under the [MIT License](LICENSE). It builds on the work below. The Rust crates keep their own licences: `Cargo.lock` lists them, and `RUST-CRATES.txt` in every package holds the texts.
 
 Silmaril is not affiliated with, endorsed by, or supported by NVIDIA Corporation or Advanced Micro Devices, Inc. DLSS is a trademark of NVIDIA Corporation, RTX is another, FidelityFX a trademark of AMD, all named only to say what the software is compatible with. This repository and its releases contain no NVIDIA software or weights. RTX Video is downloaded from NVIDIA by the user, under NVIDIA's licence.
 
@@ -71,7 +71,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Images
 
-The before and after pictures in `assets/` are frames of the films below, shown to compare the picture before and after processing. They are not covered by the MIT license of this project, and a picture is removed on request of its rights holder. Changes made: frames cropped, enlarged and placed side by side, or animated with a moving bar, the right side processed by Silmaril.
+The before and after pictures in `assets/` are frames of the films below. They belong to the studios named here and are shown to compare the picture before and after processing. They are not covered by the MIT licence of this project, and a picture is removed on request of its rights holder. Changes made: frames cropped, enlarged and placed side by side, or animated with a moving bar, the right side processed by Silmaril.
 
 - *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions.
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.

@@ -9,6 +9,9 @@
 `tooling/ci/publish.sh` writes the version and the checksums of `silmaril-bin` and of the formula after each release, in
 a commit on `main` that `sync-develop` brings back into `develop`. Never edit them by hand.
 
+Every package carries the licences of what is in the binary, gathered by `install-licenses.sh`. Those of the Rust crates
+come from `cargo-about` at each build, as `licenses/about.toml` says: building a package needs it installed.
+
 ## Publishing on the AUR
 
 Needs an AUR account with an SSH key. Both names were free on 2026-12-28. Wait for the first release before

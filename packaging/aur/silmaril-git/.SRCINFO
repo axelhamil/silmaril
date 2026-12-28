@@ -6,6 +6,7 @@ pkgbase = silmaril-git
 	arch = x86_64
 	license = MIT
 	makedepends = cargo
+	makedepends = cargo-about
 	makedepends = git
 	depends = gcc-libs
 	depends = glibc

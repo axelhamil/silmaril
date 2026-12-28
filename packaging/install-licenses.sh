@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Copies the licence of Silmaril and those of the vendored code, which must follow the binary.
+# Gathers the licences that must follow the binary: Silmaril, the vendored code, the fonts and the Rust crates.
+# Needs cargo-about, and the crates already downloaded.
 set -euo pipefail
 
 destination=${1:?usage: install-licenses.sh <directory>}
@@ -18,5 +19,15 @@ find "$root/crates" -path '*/vendor/*' -type f \( -iname 'LICENSE*' -o -iname 'N
     name=${file#*/vendor/}
     cp "$file" "$destination/${name//\//-}"
   done
+
+fonts=$root/crates/silmaril/assets/fonts
+cp "$fonts/OFL.txt" "$destination/geist-OFL.txt"
+cp "$fonts/LUCIDE-LICENSE.txt" "$destination/lucide-LICENSE.txt"
+
+cargo-about generate --frozen --fail \
+  --manifest-path "$root/crates/silmaril/Cargo.toml" \
+  --config "$root/packaging/licenses/about.toml" \
+  --output-file "$destination/RUST-CRATES.txt" \
+  "$root/packaging/licenses/crates.hbs"
 
 chmod -R u=rwX,go=rX "$destination"

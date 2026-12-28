@@ -10,6 +10,9 @@ mkdir -p dist
 tree=$(mktemp -d)
 trap 'rm -rf "$tree"' EXIT
 
+# The licences cover both systems, so they need the crates of both.
+cargo fetch --locked
+
 case $platform in
   linux-*) packaging/linux/install-files.sh "$binary" "$tree/$name" ;;
   macos-*)

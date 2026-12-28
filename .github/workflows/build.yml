@@ -28,6 +28,7 @@ jobs:
           persist-credentials: false
       - run: tooling/ci/install-linux-deps.sh
       - run: tooling/ci/install-rust.sh
+      - run: tooling/ci/install-cargo-about.sh
       - run: cargo build --release --locked --package silmaril
       - run: tooling/ci/package.sh linux-x86_64 target/release/silmaril
       - run: tooling/ci/test-install.sh
@@ -49,6 +50,7 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
       - run: tooling/ci/install-rust.sh aarch64-apple-darwin x86_64-apple-darwin
+      - run: tooling/ci/install-cargo-about.sh
       - run: cargo build --release --locked --package silmaril --target aarch64-apple-darwin --target x86_64-apple-darwin
       - run: >-
           lipo -create -output target/silmaril

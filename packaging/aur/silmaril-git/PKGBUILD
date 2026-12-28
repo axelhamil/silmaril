@@ -8,7 +8,7 @@ arch=('x86_64')
 url='https://github.com/axelhamil/silmaril'
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
-makedepends=('cargo' 'git')
+makedepends=('cargo' 'cargo-about' 'git')
 optdepends=('nvidia-utils: neural pass on a GeForce RTX card'
             'xdg-desktop-portal: file dialogs of the control panel')
 provides=("silmaril=${pkgver%%.r*}")
@@ -25,7 +25,8 @@ pkgver() {
 
 prepare() {
   cd silmaril
-  cargo fetch --locked --target "$(rustc --print host-tuple)"
+  # Every platform: the list of licences covers them all.
+  cargo fetch --locked
 }
 
 build() {

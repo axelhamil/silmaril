@@ -1,6 +1,7 @@
 {
   lib,
   stdenv,
+  cargo-about,
   rustPlatform,
   makeWrapper,
   pkg-config,
@@ -40,7 +41,10 @@ rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = root + "/Cargo.lock";
 
-  nativeBuildInputs = lib.optionals stdenv.hostPlatform.isLinux [
+  nativeBuildInputs = [
+    cargo-about
+  ]
+  ++ lib.optionals stdenv.hostPlatform.isLinux [
     makeWrapper
     pkg-config
   ];

@@ -1,0 +1,13 @@
+Licences of the Rust crates built into Silmaril, on Linux or macOS.
+{{#each licenses}}
+
+================================================================================
+{{{name}}}, for:
+{{#each used_by}}
+{{#if crate.source}}
+  {{{crate.name}}} {{{crate.version}}}{{#if crate.repository}}, {{{crate.repository}}}{{/if}}{{#if crate.authors}}, by {{#each crate.authors}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}{{/if}}
+{{/if}}
+{{/each}}
+
+{{{text}}}
+{{/each}}
