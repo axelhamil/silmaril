@@ -1,24 +1,18 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
-mod amounts;
-mod change;
-mod curve;
-mod grade;
-mod order;
-mod shortcuts;
-mod source_height;
+mod domain;
 
 use std::ops::RangeInclusive;
 
-use amounts::amounts;
+use domain::amounts::amounts;
 use serde::{Deserialize, Serialize};
 
-pub use change::Change;
-pub use curve::{Curve, Spline};
-pub use grade::{Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
-pub use order::{Block, Order};
-pub use shortcuts::Shortcuts;
-pub use source_height::SourceHeight;
+pub use domain::change::Change;
+pub use domain::curve::{Curve, Spline};
+pub use domain::grade::{Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
+pub use domain::order::{Block, Order};
+pub use domain::shortcuts::Shortcuts;
+pub use domain::source_height::SourceHeight;
 
 /// The look the network was taught to give.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
