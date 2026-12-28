@@ -15,5 +15,5 @@ The overlay must be transparent while hidden, and let every input through.
 - A still video sends no new frame: keep the last one to redraw after a resize or a return to the front.
 - `Idle` only comes after 50 ms of silence: callers read their commands on every event.
 - Never run on a real Mac. CI only builds and tests it. From Linux: `cargo clippy -p silmaril-platform --all-targets --target aarch64-apple-darwin -- -D warnings`.
-- Release builds target macOS 13, but `capture.rs` calls `SCStreamConfiguration` setters introduced in macOS 14.
+- macOS 14 is the minimum: `capture.rs` calls `SCStreamConfiguration` setters that do not exist before.
 - `stack.rs` stays free of Apple types, so that the visibility rule is testable.

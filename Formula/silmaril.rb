@@ -9,7 +9,7 @@ class Silmaril < Formula
     url "https://github.com/axelhamil/silmaril/releases/download/v0.0.0/silmaril-macos-universal.tar.gz"
     sha256 "0000000000000000000000000000000000000000000000000000000000000000"
 
-    depends_on macos: :ventura
+    depends_on macos: :sonoma
   end
 
   on_linux do
