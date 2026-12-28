@@ -2,6 +2,8 @@ use crate::application::error::AppResult;
 
 pub struct GpuReport {
     pub name: String,
+    /// With its version.
+    pub driver: String,
     pub neural_unavailable: Option<String>,
     pub has_optical_flow: bool,
 }

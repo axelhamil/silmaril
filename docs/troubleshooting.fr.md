@@ -37,4 +37,4 @@ FSR 1 le remplace, et le panneau donne la raison. `silmaril rtx-video status` di
 
 ## Toujours bloqué
 
-[Ouvrez une issue](https://github.com/axelhamil/silmaril/issues) avec votre système, votre compositeur, la version du pilote, la sortie de `silmaril doctor` et le journal. Ne joignez jamais la DLL ni ce qui en est extrait.
+[Ouvrez une issue](https://github.com/axelhamil/silmaril/issues) avec votre système, votre bureau, la sortie de `silmaril doctor` et le journal. Ne joignez jamais la DLL ni ce qui en est extrait.

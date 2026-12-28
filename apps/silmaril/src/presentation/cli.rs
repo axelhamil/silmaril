@@ -1,6 +1,7 @@
 use std::{
+    env,
     io::{self, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
 };
 
@@ -254,10 +255,18 @@ impl CliController {
                 Finding::Optional => "optional",
                 Finding::Blocks => "missing",
             };
-            println!("{finding:<9} {:<9} {}", check.subject, check.detail);
+            println!("{finding:<9} {:<9} {}", check.subject, without_user_name(&check.detail));
         }
 
         checks.iter().all(|check| check.finding != Finding::Blocks)
+    }
+}
+
+/// What the diagnosis prints is pasted in public.
+fn without_user_name(text: &str) -> String {
+    match env::home_dir().as_deref().and_then(Path::to_str) {
+        Some(home) if home.len() > 1 => text.replace(home, "~"),
+        _ => text.to_owned(),
     }
 }
 

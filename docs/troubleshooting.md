@@ -37,4 +37,4 @@ FSR 1 stands in, and the panel gives the reason. `silmaril rtx-video status` say
 
 ## Still stuck
 
-[Open an issue](https://github.com/axelhamil/silmaril/issues) with your system, compositor, driver version, the output of `silmaril doctor` and the log. Never attach the DLL or anything extracted from it.
+[Open an issue](https://github.com/axelhamil/silmaril/issues) with your system, your desktop, the output of `silmaril doctor` and the log. Never attach the DLL or anything extracted from it.

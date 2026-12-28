@@ -21,6 +21,13 @@ impl GpuProbe for GraphicsCards {
             Some("this system has no DLSS 5 engine".to_owned())
         };
 
-        Ok(GpuReport { name: gpu.adapter.get_info().name, neural_unavailable, has_optical_flow: gpu.has_optical_flow })
+        let card = gpu.adapter.get_info();
+
+        Ok(GpuReport {
+            name: card.name,
+            driver: format!("{} {}", card.driver, card.driver_info).trim().to_owned(),
+            neural_unavailable,
+            has_optical_flow: gpu.has_optical_flow,
+        })
     }
 }

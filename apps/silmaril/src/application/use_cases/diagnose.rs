@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{env, sync::Arc};
 
 use silmaril_neural::ModelRepository;
 use silmaril_platform::{Mechanism, WindowCatalog};
@@ -26,7 +26,7 @@ pub struct Check {
 pub const NOT_IMPORTED: &str = "not imported. Run: silmaril model import <nvngx_dlssnr.dll>";
 pub const NOT_INSTALLED: &str = "not installed. Run: silmaril rtx-video install";
 
-/// Says what works on this machine and what is missing.
+/// Says what works on this machine and what is missing. It ends up in public bug reports: no window title.
 pub struct Diagnose {
     pub windows: Arc<dyn WindowCatalog>,
     pub gpu: Arc<dyn GpuProbe>,
@@ -39,7 +39,7 @@ pub struct Diagnose {
 
 impl Diagnose {
     pub fn execute(&self) -> Vec<Check> {
-        let mut checks = vec![self.desktop(), self.windows()];
+        let mut checks = vec![version(), self.desktop(), self.windows()];
         checks.extend(self.gpu());
         checks.push(self.model());
         checks.push(self.rtx_video());
@@ -75,7 +75,7 @@ impl Diagnose {
             Some(reason) => optional("DLSS 5", format!("{reason}. FSR 1 and the other passes still work")),
         };
 
-        vec![works("GPU", report.name), neural]
+        vec![works("GPU", format!("{}, driver {}", report.name, report.driver)), neural]
     }
 
     /// Settings that cannot be read are told by `files`.
@@ -119,11 +119,15 @@ impl Diagnose {
 
     fn session(&self) -> Check {
         match self.session.status() {
-            Ok(Some(status)) => works("Overlay", format!("running on {}", status.window)),
+            Ok(Some(_)) => works("Overlay", "running"),
             Ok(None) => works("Overlay", "not running"),
             Err(error) => blocks("Overlay", error),
         }
     }
+}
+
+fn version() -> Check {
+    works("Silmaril", format!("{} on {} {}", env!("CARGO_PKG_VERSION"), env::consts::OS, env::consts::ARCH))
 }
 
 fn works(subject: &'static str, detail: impl ToString) -> Check {

@@ -18,8 +18,8 @@ body:
   - type: input
     id: system
     attributes:
-      label: System, desktop and GPU driver
-      placeholder: Arch, Hyprland 0.57, NVIDIA 620.85
+      label: System and desktop, with their versions
+      placeholder: Fedora 43, KDE Plasma 6.5
     validations:
       required: true
   - type: textarea
@@ -27,8 +27,7 @@ body:
     attributes:
       label: Output of `silmaril doctor`
       description: >-
-        Read it before you paste it. The `Overlay` line names the window being enhanced (a page or video title), and
-        an error can show a path with your user name or a line of your settings. Remove what you want to keep private.
+        It names neither you nor what you watch. When `settings.toml` cannot be read, it quotes the line at fault.
       render: text
     validations:
       required: true

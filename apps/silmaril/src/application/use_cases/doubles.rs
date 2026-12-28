@@ -233,6 +233,7 @@ impl GpuProbe for World {
             Some(error) => Err(AppError::Gpu(anyhow::anyhow!(error))),
             None => Ok(GpuReport {
                 name: "Test GPU".to_owned(),
+                driver: "1.0".to_owned(),
                 neural_unavailable: Some("no engine".to_owned()),
                 has_optical_flow: false,
             }),
