@@ -31,6 +31,8 @@ tooling/ci/check-forbidden-files.sh
 ## Code
 
 - Each crate's `lib.rs` is its public contract.
+- Silmaril orchestrates, it does not invent image processing. Before writing an algorithm or a shader, look for the brick that already does it: NVIDIA (driver, hardware, network), AMD FidelityFX, an MIT compatible library. Plug it in behind its port, in the crate that owns the job.
+- Home made processing needs a reason written in the commit: no usable brick, or a measured gain. It stays replaceable behind the same port, and goes away when a brick does as well.
 - The workspace builds on Linux and macOS: the neural engine is Linux only, behind stubs, so callers need no `cfg`.
 - Docs follow the code in the same PR, in English and French where the page has both.
 - No em dash or en dash anywhere.
