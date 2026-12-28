@@ -1,9 +1,10 @@
 //! Finer grading than [`crate::Color`]. Every group is neutral by default.
 
+pub mod curve;
+
 use serde::{Deserialize, Serialize};
 
-use super::amounts::amounts;
-use crate::domain::curve::Curve;
+use crate::domain::{grade::curve::Curve, settings::amounts::amounts};
 
 amounts! {
     /// Light, tint and the parts of the tone curve.
@@ -133,6 +134,6 @@ impl Lut {
     pub const STRENGTH: std::ops::RangeInclusive<f32> = 0.0..=1.0;
 
     pub(crate) fn sanitize(&mut self) {
-        crate::domain::values::fix(&mut self.strength, Self::STRENGTH, 1.0);
+        crate::domain::settings::fix(&mut self.strength, Self::STRENGTH, 1.0);
     }
 }

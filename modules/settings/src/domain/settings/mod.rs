@@ -1,14 +1,17 @@
+pub mod amounts;
+pub mod change;
+pub mod history;
+pub mod shortcuts;
+pub mod source_height;
+
 use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
-use super::amounts::amounts;
 use crate::domain::{
-    change::Change,
+    chain::order::Order,
     grade::{Curves, Lut, Mixer, Primaries, Tone, Wheels},
-    order::Order,
-    shortcuts::Shortcuts,
-    source_height::SourceHeight,
+    settings::{amounts::amounts, change::Change, shortcuts::Shortcuts, source_height::SourceHeight},
 };
 
 /// The look the network was taught to give.

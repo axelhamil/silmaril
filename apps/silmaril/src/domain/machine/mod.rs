@@ -1,6 +1,10 @@
+pub mod neural_standing;
+pub mod rtx_video;
+
 use silmaril_settings::{Choice, Network, SettingKey, Settings, StabilityMethod, Step, Upscaler};
 
-use super::session::SessionStatus;
+use self::{neural_standing::NeuralStanding, rtx_video::RtxVideoPackage};
+use crate::domain::session::SessionStatus;
 
 /// What this computer brings to the steps that need NVIDIA.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -16,51 +20,12 @@ pub struct Machine {
     pub rtx_video: RtxVideoPackage,
 }
 
-/// NVIDIA's package for RTX Video.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum RtxVideoPackage {
-    /// It has no use on this system.
-    Unsupported,
-    #[default]
-    Missing,
-    Installed,
-}
-
 /// Why an option cannot be picked.
 pub struct OptionObstacle {
     /// In the place of its summary.
     pub short: &'static str,
     /// With what to do about it.
     pub detail: &'static str,
-}
-
-/// Where DLSS 5 stands, from what prevents it for good to what works.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum NeuralStanding {
-    Unsupported(String),
-    NoModel,
-    SwitchedOff,
-    /// The chosen network is not in the imported model. Holds one that is.
-    MissingNetwork(Network),
-    /// It was asked for and does not run.
-    Stopped(String),
-    Loading,
-    Running,
-    /// Nothing prevents it from running.
-    Ready,
-}
-
-impl NeuralStanding {
-    /// What prevents DLSS 5 from running, in a few words.
-    pub fn obstacle(&self) -> Option<&'static str> {
-        match self {
-            Self::Unsupported(_) => Some("Not on this computer"),
-            Self::NoModel => Some("Import the model first"),
-            Self::MissingNetwork(_) => Some("This network is not in your model"),
-            Self::Stopped(_) => Some("Stopped"),
-            Self::SwitchedOff | Self::Loading | Self::Running | Self::Ready => None,
-        }
-    }
 }
 
 impl Machine {
@@ -160,22 +125,6 @@ impl Machine {
             short: "Not in your model",
             detail: "Your model does not hold this network. Import another copy of the file.",
         })
-    }
-}
-
-impl RtxVideoPackage {
-    fn obstacle(self) -> Option<OptionObstacle> {
-        match self {
-            Self::Installed => None,
-            Self::Missing => Some(OptionObstacle {
-                short: "Not installed yet",
-                detail: "RTX Video needs a package from NVIDIA. Install it from the status card, at the top of the panel.",
-            }),
-            Self::Unsupported => Some(OptionObstacle {
-                short: "Not on this computer",
-                detail: "RTX Video needs Linux and an NVIDIA RTX card.",
-            }),
-        }
     }
 }
 

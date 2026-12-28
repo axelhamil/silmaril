@@ -1,4 +1,4 @@
-use crate::domain::values::{Network, Neural};
+use crate::domain::settings::{Network, Neural};
 
 /// How much of the time of a frame something takes, before any measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,7 +64,7 @@ fn neural_ms(neural: &Neural) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{catalog::step::Step, preset::BuiltIn, values::Settings};
+    use crate::domain::{catalog::step::Step, preset::BuiltIn, settings::Settings};
 
     #[test]
     fn the_network_its_passes_and_its_work_scale_all_count_and_a_preset_costs_what_its_step_says() {

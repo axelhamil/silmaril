@@ -29,19 +29,23 @@ pub use domain::{
         step::{Step, StepWords, changed_words, found_words},
         view_mode::ViewMode,
     },
-    chain_advice,
-    change::Change,
-    cost::Cost,
-    curve::{Curve, Spline},
-    grade::{Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels},
-    history::{History, picture_changes},
-    order::{Block, Order},
+    chain::{
+        advice as chain_advice,
+        cost::Cost,
+        order::{Block, Order},
+    },
+    grade::{
+        Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels,
+        curve::{Curve, Spline},
+    },
     preset::{BuiltIn, Preset, PresetError, PresetGroup, PresetName, book::PresetBook},
-    shortcuts::Shortcuts,
-    source_height::SourceHeight,
-    values::{
+    settings::{
         Color, Compare, Detail, MotionSearch, Network, Neural, OutputSize, Repeat, Settings, SizeLimit, SourceRange,
         StabilityMethod, Style, Upscaler, VideoQuality,
+        change::Change,
+        history::{History, picture_changes},
+        shortcuts::Shortcuts,
+        source_height::SourceHeight,
     },
 };
 pub use infrastructure::toml::{presets::TomlPresets, settings::TomlSettings};

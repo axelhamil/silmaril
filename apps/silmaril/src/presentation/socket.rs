@@ -16,8 +16,8 @@ use std::{
 use anyhow::Context;
 
 use crate::application::{
-    live_session::{Command, LiveSession},
     messages::{Reply, Request},
+    services::live_session::{Command, LiveSession},
 };
 
 const LONGEST_REQUEST: u64 = 64 * 1024;

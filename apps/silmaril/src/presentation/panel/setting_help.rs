@@ -3,7 +3,7 @@
 use silmaril_settings::{ChoiceOption, Cost, SettingKey, Settings, Slot, Step};
 
 use super::{kit::tooltip::Help, state::PanelState};
-use crate::domain::session::StepTime;
+use crate::domain::session::step_times::StepTime;
 
 pub fn of_setting(key: SettingKey, state: &PanelState) -> Help {
     let setting = key.definition();

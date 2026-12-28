@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     application::package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-    domain::machine::RtxVideoPackage,
+    domain::machine::rtx_video::RtxVideoPackage,
 };
 
 /// Under the line of RTX Video in the status card.

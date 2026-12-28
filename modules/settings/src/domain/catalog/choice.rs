@@ -1,6 +1,6 @@
 use crate::domain::{
     grade::LutInput,
-    values::{
+    settings::{
         MotionSearch, Network, OutputSize, SizeLimit, SourceRange, StabilityMethod, Style, Upscaler, VideoQuality,
     },
 };
@@ -348,7 +348,10 @@ choices!(LutInput {
 
 #[cfg(test)]
 mod tests {
-    use serde::{Deserialize, de::IntoDeserializer, de::value::Error};
+    use serde::{
+        Deserialize,
+        de::{IntoDeserializer, value::Error},
+    };
 
     use super::*;
 

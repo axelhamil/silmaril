@@ -7,7 +7,7 @@ use std::{
 use silmaril_platform::Browser;
 use silmaril_render::{Gpu, PictureRows, RowReader};
 
-use crate::domain::video_height::{Verdict, VideoHeight, VideoHeightTracker, judge};
+use crate::domain::video_height::{Verdict, VideoHeight, judge, tracker::VideoHeightTracker};
 
 const CALM: Duration = Duration::from_secs(1);
 /// While a change is being confirmed.

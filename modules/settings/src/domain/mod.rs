@@ -1,13 +1,5 @@
-pub mod amounts;
 pub mod catalog;
-pub mod chain_advice;
-pub mod change;
-pub mod cost;
-pub mod curve;
+pub mod chain;
 pub mod grade;
-pub mod history;
-pub mod order;
 pub mod preset;
-pub mod shortcuts;
-pub mod source_height;
-pub mod values;
+pub mod settings;

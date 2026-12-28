@@ -27,7 +27,7 @@ use crate::{
     },
     domain::{
         session::{SessionStatus, WindowChoice},
-        update::{UpdateRecord, Version},
+        update::{record::UpdateRecord, version::Version},
         window::Window,
     },
 };

@@ -12,7 +12,7 @@ use crate::{
         error::{AppError, AppResult},
         ports::update_record_repository::UpdateRecordRepository,
     },
-    domain::update::UpdateRecord,
+    domain::update::record::UpdateRecord,
 };
 
 #[derive(Default, Serialize, Deserialize)]

@@ -1,5 +1,7 @@
 //! What the height of the video is, from what the browser and the picture tell.
 
+pub mod tracker;
+
 type Size = (u32, u32);
 
 /// The sizes video sites offer, as the box each video is fitted in.
@@ -26,11 +28,6 @@ const CLEARLY_BETTER: f32 = 1.5;
 /// more lines than that, the finer one always fits at least as well.
 const FINER: f32 = 1.1;
 const WORSE_WHEN_FINER: f32 = 1.07;
-
-/// Verdicts in a row that change the height.
-const AGREEING: u32 = 3;
-/// More to leave a known height for none: a menu open over the video hides it for a moment.
-const AGREEING_ON_NONE: u32 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct VideoHeight {
@@ -155,51 +152,6 @@ fn quality((width, height): Size) -> u32 {
     of_box.map_or(short, |(_, height)| height)
 }
 
-/// Follows the verdicts without ever flicking: only several in a row change the height, and the unsure ones count for
-/// nothing.
-#[derive(Debug, Default)]
-pub struct VideoHeightTracker {
-    current: Option<VideoHeight>,
-    /// Another answer, with the verdicts that gave it in a row.
-    pending: Option<(Option<VideoHeight>, u32)>,
-}
-
-impl VideoHeightTracker {
-    pub fn current(&self) -> Option<VideoHeight> {
-        self.current
-    }
-
-    /// Whether a change is about to be decided: the next verdict should come soon.
-    pub fn is_settling(&self) -> bool {
-        self.pending.is_some()
-    }
-
-    /// Whether the height changed.
-    pub fn follow(&mut self, verdict: Verdict) -> bool {
-        let answer = match verdict {
-            Verdict::Found(height) => Some(height),
-            Verdict::NoneFills => None,
-            Verdict::Unsure => return false,
-        };
-        if answer == self.current {
-            self.pending = None;
-            return false;
-        }
-
-        let before = self.pending.filter(|(pending, _)| *pending == answer).map_or(0, |(_, count)| count);
-        let count = before + 1;
-        let needed = if answer.is_some() { AGREEING } else { AGREEING_ON_NONE };
-        if count < needed {
-            self.pending = Some((answer, count));
-            return false;
-        }
-
-        self.current = answer;
-        self.pending = None;
-        true
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,23 +251,5 @@ mod tests {
         assert_eq!(VideoHeight::shown((1920, 800), (3440, 1440)), VideoHeight { quality: 1080, lines: 804 });
         assert_eq!(VideoHeight::shown((1920, 1080), (2560, 1600)), VideoHeight { quality: 1080, lines: 1200 });
         assert_eq!(VideoHeight::shown((3840, 2160), (1920, 1080)), VideoHeight { quality: 2160, lines: 1080 });
-    }
-
-    #[test]
-    fn the_height_changes_after_several_verdicts_that_agree() {
-        let mut tracker = VideoHeightTracker::default();
-        let mut follow = |verdicts: &[Verdict]| {
-            for verdict in verdicts {
-                tracker.follow(*verdict);
-            }
-            tracker.current().map(|height| height.quality)
-        };
-
-        assert_eq!(follow(&[found(720), found(720)]), None);
-        assert_eq!(follow(&[Verdict::Unsure, found(720)]), Some(720), "an unsure one neither counts nor forgets");
-        assert_eq!(follow(&[found(1080), found(1080), found(720), found(1080), found(1080)]), Some(720));
-        assert_eq!(follow(&[Verdict::Unsure; 50]), Some(720), "the last sure height stays");
-        assert_eq!(follow(&[Verdict::NoneFills; 7]), Some(720), "a menu over the video");
-        assert_eq!(follow(&[Verdict::NoneFills]), None);
     }
 }

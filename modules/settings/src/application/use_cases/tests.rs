@@ -15,10 +15,9 @@ use crate::{
     application::error::SettingsError,
     domain::{
         catalog::{SettingKey, key::SettingError},
-        order::Order,
+        chain::order::Order,
         preset::{BuiltIn, PresetError},
-        source_height::SourceHeight,
-        values::{OutputSize, Settings},
+        settings::{OutputSize, Settings, source_height::SourceHeight},
     },
 };
 

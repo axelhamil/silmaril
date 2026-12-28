@@ -1,6 +1,6 @@
 use crate::domain::{
     catalog::{SettingKey, key::Slot},
-    values::Settings,
+    settings::Settings,
 };
 
 /// The settings whose words hold every word of `query`, in the order of the chain.

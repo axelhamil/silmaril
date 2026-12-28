@@ -4,10 +4,8 @@ use std::fmt;
 
 use crate::domain::{
     catalog::choice::ChoiceOption,
-    change::Change,
-    cost::Cost,
-    source_height::SourceHeight,
-    values::{Color, Detail, Network, Neural, Repeat, Settings},
+    chain::cost::Cost,
+    settings::{Color, Detail, Network, Neural, Repeat, Settings, change::Change, source_height::SourceHeight},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

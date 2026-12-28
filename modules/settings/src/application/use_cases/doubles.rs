@@ -11,7 +11,7 @@ use crate::{
         },
         services::live_settings::LiveSettings,
     },
-    domain::{preset::book::PresetBook, values::Settings},
+    domain::{preset::book::PresetBook, settings::Settings},
 };
 
 /// The files, and what the overlay was told to show when one runs.

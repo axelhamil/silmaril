@@ -1,5 +1,11 @@
+pub mod frame_budget;
+pub mod no_effect;
+pub mod step_times;
+
 use serde::{Deserialize, Serialize};
-use silmaril_settings::{Block, Step, Upscaler};
+use silmaril_settings::Upscaler;
+
+use self::step_times::StepTimes;
 
 /// The window to enhance.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -28,38 +34,6 @@ pub enum Phase {
     Running,
     /// The enhanced window is covered or not on screen: the overlay is transparent.
     Hidden,
-}
-
-/// Where the time of a block goes.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum StepTime {
-    /// In milliseconds.
-    Own(f32),
-    /// Done on the way by the last pass, whose time holds it.
-    WithOutput,
-}
-
-/// Time of each step of the last frame, engines included.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub struct StepTimes {
-    pub source_ms: f32,
-    pub blocks: Vec<(Block, StepTime)>,
-    pub output_ms: f32,
-}
-
-impl StepTimes {
-    pub fn of(&self, step: Step) -> StepTime {
-        match (step, step.block()) {
-            (_, Some(block)) => {
-                let found = self.blocks.iter().find(|(other, _)| *other == block);
-                found.map_or(StepTime::Own(0.0), |(_, time)| *time)
-            }
-            (Step::Source, _) => StepTime::Own(self.source_ms),
-            _ => StepTime::Own(self.output_ms),
-        }
-    }
 }
 
 /// What a running overlay says about itself.

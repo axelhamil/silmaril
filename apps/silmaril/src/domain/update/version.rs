@@ -1,13 +1,9 @@
 use std::{
     fmt::{self, Display, Formatter},
     str::FromStr,
-    time::{Duration, SystemTime},
 };
 
 const REPOSITORY: &str = "https://github.com/axelhamil/silmaril";
-/// Between two requests, at least.
-const CHECK_PERIOD: Duration = Duration::from_secs(24 * 60 * 60);
-
 /// The version of a release meant for everyone: three numbers, nothing else.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Version([u32; 3]);
@@ -47,29 +43,6 @@ impl Display for Version {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> fmt::Result {
         let Self([major, minor, patch]) = self;
         write!(formatter, "{major}.{minor}.{patch}")
-    }
-}
-
-/// What is remembered from one opening of the panel to the next.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct UpdateRecord {
-    pub checked_at: Option<SystemTime>,
-    /// The latest release at the last check that had an answer.
-    pub latest: Option<Version>,
-    pub dismissed: Option<Version>,
-}
-
-impl UpdateRecord {
-    /// A clock that was ahead must not stop the checks until it is caught up: a check in the future is an old one.
-    pub fn is_check_due(&self, now: SystemTime) -> bool {
-        let elapsed = self.checked_at.and_then(|checked_at| now.duration_since(checked_at).ok());
-
-        elapsed.is_none_or(|elapsed| elapsed >= CHECK_PERIOD)
-    }
-
-    /// The release to announce to someone who runs `running`.
-    pub fn news_for(&self, running: Version) -> Option<Version> {
-        self.latest.filter(|latest| *latest > running && Some(*latest) > self.dismissed)
     }
 }
 

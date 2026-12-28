@@ -16,9 +16,11 @@ use super::{
     theme::{self, Weight, color, height, radius},
 };
 use crate::domain::{
-    frame_budget::{FrameBudget, Pace},
-    machine::{NeuralStanding, RtxVideoPackage},
-    session::{Phase, SessionStatus},
+    machine::{neural_standing::NeuralStanding, rtx_video::RtxVideoPackage},
+    session::{
+        Phase, SessionStatus,
+        frame_budget::{FrameBudget, Pace},
+    },
 };
 
 /// Under that width, some messages take two lines: the height is kept for all, so that nothing moves.

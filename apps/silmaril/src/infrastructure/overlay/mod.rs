@@ -1,8 +1,6 @@
 //! The overlay itself, in this process: capture, enhance, show.
 
-mod fps_meter;
 mod frame_loop;
-mod frame_pacer;
 mod height_finder;
 mod held_frame;
 #[cfg(target_os = "linux")]
@@ -27,8 +25,8 @@ use super::{desktop::to_target, model_folder::ModelFolder, rtx_video_folder::Rtx
 use crate::{
     application::{
         error::{AppError, AppResult},
-        live_session::LiveSession,
         ports::overlay_launcher::OverlayLauncher,
+        services::live_session::LiveSession,
     },
     domain::session::{SessionStatus, WindowChoice},
 };

@@ -6,7 +6,7 @@ use crate::{
     },
     domain::{
         preset::{BuiltIn, Neighbor, PresetName, book::PresetBook},
-        values::Settings,
+        settings::Settings,
     },
 };
 

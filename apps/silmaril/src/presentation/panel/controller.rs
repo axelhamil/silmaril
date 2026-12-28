@@ -35,9 +35,9 @@ use crate::{
         },
     },
     domain::{
-        machine::{Machine, RtxVideoPackage},
+        machine::{Machine, rtx_video::RtxVideoPackage},
         session::Phase,
-        update::Version,
+        update::version::Version,
     },
 };
 

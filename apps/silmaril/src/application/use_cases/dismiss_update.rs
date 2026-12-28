@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::{
     application::{error::AppResult, ports::update_record_repository::UpdateRecordRepository},
-    domain::update::{UpdateRecord, Version},
+    domain::update::{record::UpdateRecord, version::Version},
 };
 
 /// This release is known: only a later one is announced.

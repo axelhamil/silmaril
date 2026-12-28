@@ -1,6 +1,6 @@
 use silmaril_settings::{Block, SettingKey, Settings, SizeLimit, StabilityMethod, Step};
 
-use super::session::SessionStatus;
+use super::SessionStatus;
 
 /// Why moving this setting changes nothing now, though nothing prevents it. `session` is the running overlay, whose
 /// video tells more.

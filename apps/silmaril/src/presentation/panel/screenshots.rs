@@ -14,8 +14,11 @@ use super::{
     theme, view,
 };
 use crate::domain::{
-    machine::{Machine, RtxVideoPackage},
-    session::{Phase, SessionStatus, StepTime, StepTimes},
+    machine::{Machine, rtx_video::RtxVideoPackage},
+    session::{
+        Phase, SessionStatus,
+        step_times::{StepTime, StepTimes},
+    },
 };
 
 const SIZES: [Vec2; 3] = [vec2(360.0, 800.0), vec2(708.0, 900.0), vec2(1100.0, 860.0)];

@@ -1,4 +1,4 @@
-use super::session::SessionStatus;
+use super::SessionStatus;
 
 /// The rate most videos stay under, when no limit says otherwise.
 const USUAL_RATE: u32 = 60;

@@ -23,7 +23,7 @@ use super::{
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
-use crate::domain::no_effect;
+use crate::domain::session::no_effect;
 
 const PERCENT_WIDTH: f32 = 56.0;
 const UNIT_WIDTH: f32 = 72.0;

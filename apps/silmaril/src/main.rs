@@ -23,11 +23,11 @@ use silmaril_settings::{
 
 use crate::{
     application::{
-        live_session::{Command as LiveCommand, LiveSession},
         ports::{
             model_repository::ModelRepository, overlay_launcher::OverlayLauncher, session_control::SessionControl,
             video_package::VideoPackage,
         },
+        services::live_session::{Command as LiveCommand, LiveSession},
         signals::Emit,
         use_cases::{
             diagnose::Diagnose, dismiss_update::DismissUpdate, import_model::ImportModel,

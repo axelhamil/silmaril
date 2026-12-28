@@ -5,9 +5,9 @@ use silmaril_settings::{History, PresetBook, SettingKey, Settings, Step};
 use crate::{
     application::{package_offer::PackageOffer, signals::Signal},
     domain::{
-        machine::{Machine, NeuralStanding, RtxVideoPackage},
+        machine::{Machine, neural_standing::NeuralStanding, rtx_video::RtxVideoPackage},
         session::SessionStatus,
-        update::Version,
+        update::version::Version,
         window::Window,
     },
 };

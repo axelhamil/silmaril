@@ -9,14 +9,15 @@ use silmaril_platform::Event;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
 use silmaril_settings::{Block, Settings, SourceHeight};
 
-use super::{
-    fps_meter::FpsMeter, frame_pacer::FramePacer, height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen,
-    snapshot,
-};
+use super::{height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen, snapshot};
 use crate::{
-    application::live_session::{Command, LiveSession},
+    application::services::live_session::{Command, LiveSession},
     domain::{
-        session::{Phase, SessionStatus, StepTime, StepTimes},
+        pacing::{fps_meter::FpsMeter, frame_pacer::FramePacer},
+        session::{
+            Phase, SessionStatus,
+            step_times::{StepTime, StepTimes},
+        },
         video_height::VideoHeight,
     },
     infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},

@@ -1,4 +1,4 @@
-use crate::domain::values::Settings;
+use crate::domain::settings::Settings;
 
 /// What is looked at while the overlay runs. Two settings make it, which would contradict each other if shown apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

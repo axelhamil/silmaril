@@ -2,11 +2,9 @@ use std::{ops::RangeInclusive, path::Path};
 
 use crate::domain::{
     catalog::{SettingKey, choice::Choice, step::Step},
-    curve::Curve,
-    order::{Block, Order},
-    shortcuts::Shortcuts,
-    source_height::SourceHeight,
-    values::Settings,
+    chain::order::{Block, Order},
+    grade::curve::Curve,
+    settings::{Settings, shortcuts::Shortcuts, source_height::SourceHeight},
 };
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]

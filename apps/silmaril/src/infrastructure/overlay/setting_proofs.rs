@@ -18,8 +18,8 @@ use silmaril_settings::{
     picture_changes,
 };
 
-use super::{frame_pacer::FramePacer, snapshot};
-use crate::domain::{machine::Machine, no_effect};
+use super::snapshot;
+use crate::domain::{machine::Machine, pacing::frame_pacer::FramePacer, session::no_effect};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// What an eye can tell from nothing, in levels out of 255 on the pixel that changes the most.
@@ -207,7 +207,7 @@ fn machine() -> Machine {
 
     Machine {
         imported: vec![Network::Small, Network::Full],
-        rtx_video: crate::domain::machine::RtxVideoPackage::Installed,
+        rtx_video: crate::domain::machine::rtx_video::RtxVideoPackage::Installed,
         ..Machine::default()
     }
 }

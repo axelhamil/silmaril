@@ -1,4 +1,4 @@
-use crate::{application::error::AppResult, domain::update::Version};
+use crate::{application::error::AppResult, domain::update::version::Version};
 
 /// Where the releases of Silmaril are published.
 pub trait ReleaseFeed: Send + Sync {

@@ -16,7 +16,7 @@ use super::{
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
-use crate::domain::session::StepTime;
+use crate::domain::session::step_times::StepTime;
 
 /// Between two settings of the same step.
 const ROW_GAP: f32 = 16.0;

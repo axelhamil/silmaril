@@ -1,4 +1,4 @@
-use super::amounts::amounts;
+use crate::domain::settings::amounts::amounts;
 
 amounts! {
     /// What becomes of the change of the network, its picture minus the source, before it is put back. Each factor

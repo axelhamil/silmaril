@@ -17,7 +17,7 @@ use super::{
 use crate::{
     application::{package_offer::PackageOffer, signals::Signal},
     domain::{
-        machine::{Machine, RtxVideoPackage},
+        machine::{Machine, rtx_video::RtxVideoPackage},
         session::{Phase, SessionStatus},
         window::Window,
     },

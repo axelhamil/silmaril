@@ -5,7 +5,7 @@ use crate::{
         error::SettingsResult,
         ports::{running_overlay::RunningOverlay, settings_repository::SettingsRepository},
     },
-    domain::values::Settings,
+    domain::settings::Settings,
 };
 
 /// The saved settings and those of the running overlay, changed together.

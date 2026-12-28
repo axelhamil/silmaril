@@ -7,7 +7,7 @@ use crate::{
         error::AppResult,
         ports::{release_feed::ReleaseFeed, update_record_repository::UpdateRecordRepository},
     },
-    domain::update::Version,
+    domain::update::version::Version,
 };
 
 /// Finds the release to announce, if there is one, and asks for it once a day at most.

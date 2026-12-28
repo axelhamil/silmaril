@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use silmaril_settings::Network;
 
-use crate::domain::{session::SessionStatus, update::Version, window::Window};
+use crate::domain::{session::SessionStatus, update::version::Version, window::Window};
 
 /// What happens on its own while the panel is open.
 #[derive(Debug, Clone, PartialEq)]
