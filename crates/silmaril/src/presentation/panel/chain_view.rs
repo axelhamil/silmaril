@@ -8,7 +8,7 @@ use super::{
         button::{Button, Variant},
         input::search_input,
         step_card::{StepCard, StepSwitch},
-        tooltip::WithTooltip,
+        tooltip::{Help, WithTooltip},
     },
     order_view::{self, Movable},
     rtx_video_view, setting_help, setting_row,
@@ -16,8 +16,8 @@ use super::{
     theme::{self, Weight},
 };
 use crate::domain::{
-    chain_advice, choice::Choice, cost::Cost, machine::NeuralStanding, session::StepTime, setting_catalog::SettingKey,
-    setting_key::Slot, setting_search::search, step::Step,
+    chain_advice, choice::Choice, cost::Cost, session::StepTime, setting_catalog::SettingKey, setting_search::search,
+    step::Step,
 };
 
 /// Between two settings of the same step.
@@ -103,6 +103,56 @@ fn nothing_found(ui: &mut Ui, query: &str, state: &mut PanelState) {
     }
 }
 
+/// What the card of a step says, open or not.
+struct CardWords {
+    summary: String,
+    cost: String,
+    changes: Option<String>,
+    warning: Option<&'static str>,
+    help: Help,
+    /// Something prevents the step from running, whatever its settings.
+    is_idle: bool,
+}
+
+impl CardWords {
+    fn of(step: Step, state: &PanelState) -> Self {
+        let settings = &state.settings;
+        let idle = if step == Step::Neural { state.standing().obstacle() } else { None };
+        let is_idle = idle.is_some();
+        let cost = if is_idle { Cost::None } else { step.cost(settings) };
+        let time = state.session.as_ref().and_then(|session| session.times.as_ref()).map(|times| times.of(step));
+        let changed = step.changed(settings);
+        let block = step.block().filter(|_| !is_idle);
+
+        Self {
+            summary: idle.map_or_else(|| summary(step, state), str::to_owned),
+            cost: cost_words(cost, time),
+            changes: (changed > 0).then(|| format!("{changed} changed")),
+            warning: block.and_then(|block| chain_advice::warning(block, settings, state.found_height())),
+            help: setting_help::of_step(step, cost, time),
+            is_idle,
+        }
+    }
+}
+
+fn summary(step: Step, state: &PanelState) -> String {
+    if step == Step::Upscale && state.upscaler_problem().is_some() {
+        return "FSR 1 stands in".to_owned();
+    }
+
+    step.summary(&state.settings, state.found_height())
+}
+
+/// The time once measured, or what to expect.
+fn cost_words(cost: Cost, time: Option<StepTime>) -> String {
+    match (cost, time) {
+        (Cost::None, _) => String::new(),
+        (_, Some(StepTime::Own(ms))) => format!("{ms:.1} ms"),
+        (_, Some(StepTime::WithOutput)) => "in Output".to_owned(),
+        (_, None) => cost.label().to_owned(),
+    }
+}
+
 /// Returns the step when it can be moved.
 fn card(
     ui: &mut Ui,
@@ -112,53 +162,33 @@ fn card(
     intents: &mut Vec<Intent>,
 ) -> Option<Movable> {
     let is_searching = !state.search.trim().is_empty();
-    let mut settings = state.settings.clone();
-    // What prevents DLSS 5 from running, if anything.
-    let standing = state.standing();
-    let idle = (step == Step::Neural).then(|| idle_words(&standing)).flatten();
-    let cost = if idle.is_some() { Cost::None } else { step.cost(&settings) };
-    let changed = step.changed(&settings);
-    let time = state.session.as_ref().and_then(|session| session.times.as_ref()).map(|times| times.of(step));
-    let cost_text = time.filter(|_| cost != Cost::None).map_or_else(|| cost_words(cost).to_owned(), time_words);
-    let stands_in = (step == Step::Upscale && state.upscaler_problem().is_some()).then_some("FSR 1 stands in");
-    let summary = idle.or(stands_in).map_or_else(|| step.summary(&settings, state.found_height()), str::to_owned);
-    let switch = step.switch().and_then(|key| {
-        let Slot::Toggle(value) = key.slot(&mut settings) else {
-            return None;
-        };
-        let help = setting_help::of_setting(key, state);
-        Some(StepSwitch { value, label: key.definition().label, is_enabled: help.obstacle.is_none(), help })
-    });
-
+    let words = CardWords::of(step, state);
     let order = state.settings.order;
-    let block = step.block().filter(|_| !is_searching);
     let position = Step::in_order(order).position(|other| other == step).unwrap_or_default();
+    let block = step.block().filter(|_| !is_searching);
+    let was_on = step.is_on(&state.settings);
+    let mut is_on = was_on;
+
     let card = StepCard {
         number: position + 1,
         title: step.words().title,
-        summary: &summary,
-        cost: &cost_text,
-        changes: (changed > 0).then(|| format!("{changed} changed")),
-        is_on: step.is_on(&state.settings) && idle.is_none(),
+        summary: &words.summary,
+        cost: &words.cost,
+        changes: words.changes,
+        is_on: was_on && !words.is_idle,
         is_open: is_searching || state.open_steps.contains(&step),
         is_last: is_searching || step == Step::Output,
         is_in_movable_list: !is_searching,
         grip: block.map(|block| order_view::grip(block, order)),
-        warning: step
-            .block()
-            .filter(|_| idle.is_none())
-            .and_then(|block| chain_advice::warning(block, &state.settings, state.found_height())),
-        help: setting_help::of_step(step, cost, time),
-        switch,
+        warning: words.warning,
+        help: words.help,
+        switch: step.switch().map(|key| step_switch(key, &mut is_on, state)),
     };
-    // The switch works on a copy, given back before the rows change anything.
-    let switched = step.switch();
-    let before = state.settings.clone();
     let shown = card.show(ui, |ui| body(ui, step, keys, state, intents));
-    if let Some(key) = switched.filter(|key| key.value_text(&settings) != key.value_text(&before)) {
-        let _ = key.write_text(&mut state.settings, &key.value_text(&settings));
-    }
 
+    if is_on != was_on {
+        step.turn(&mut state.settings, is_on);
+    }
     if shown.is_toggled && !is_searching && !state.open_steps.remove(&step) {
         state.open_steps.insert(step);
     }
@@ -167,25 +197,10 @@ fn card(
     Some(Movable { block, place: shown.place, grip })
 }
 
-fn idle_words(standing: &NeuralStanding) -> Option<&'static str> {
-    match standing {
-        NeuralStanding::Unsupported(_) => Some("Not on this computer"),
-        NeuralStanding::NoModel => Some("Import the model first"),
-        NeuralStanding::MissingNetwork(_) => Some("This network is not in your model"),
-        NeuralStanding::Stopped(_) => Some("Stopped"),
-        _ => None,
-    }
-}
+fn step_switch<'a>(key: SettingKey, value: &'a mut bool, state: &PanelState) -> StepSwitch<'a> {
+    let help = setting_help::of_setting(key, state);
 
-fn time_words(time: StepTime) -> String {
-    match time {
-        StepTime::Own(ms) => format!("{ms:.1} ms"),
-        StepTime::WithOutput => "in Output".to_owned(),
-    }
-}
-
-fn cost_words(cost: Cost) -> &'static str {
-    if cost == Cost::None { "" } else { cost.label() }
+    StepSwitch { value, label: key.definition().label, is_enabled: help.obstacle.is_none(), help }
 }
 
 fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, intents: &mut Vec<Intent>) {

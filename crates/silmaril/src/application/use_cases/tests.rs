@@ -21,11 +21,11 @@ use super::{
     update_setting::UpdateSetting,
 };
 use crate::{
-    application::{
-        error::AppError,
-        ports::{VideoPackage, Window},
+    application::{error::AppError, ports::VideoPackage},
+    domain::{
+        preset::PresetError, session::WindowChoice, setting_catalog::SettingKey, setting_key::SettingError,
+        window::Window,
     },
-    domain::{preset::PresetError, session::WindowChoice, setting_catalog::SettingKey, setting_key::SettingError},
 };
 
 fn sharpened(sharpness: f32) -> Settings {

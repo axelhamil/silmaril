@@ -6,6 +6,7 @@ use super::{error::AppResult, package_offer::PackageOffer};
 use crate::domain::{
     preset_book::PresetBook,
     session::{SessionStatus, WindowChoice},
+    window::Window,
 };
 
 pub trait SettingsRepository: Send + Sync {
@@ -48,13 +49,6 @@ pub trait SessionControl: Send + Sync {
 
 pub trait OverlayLauncher: Send + Sync {
     fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()>;
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Window {
-    pub app: String,
-    pub title: String,
-    pub focused: bool,
 }
 
 pub trait WindowCatalog: Send + Sync {

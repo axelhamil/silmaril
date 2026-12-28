@@ -46,6 +46,19 @@ pub enum NeuralStanding {
     Ready,
 }
 
+impl NeuralStanding {
+    /// What prevents DLSS 5 from running, in a few words.
+    pub fn obstacle(&self) -> Option<&'static str> {
+        match self {
+            Self::Unsupported(_) => Some("Not on this computer"),
+            Self::NoModel => Some("Import the model first"),
+            Self::MissingNetwork(_) => Some("This network is not in your model"),
+            Self::Stopped(_) => Some("Stopped"),
+            Self::SwitchedOff | Self::Loading | Self::Running | Self::Ready => None,
+        }
+    }
+}
+
 impl Machine {
     pub fn standing(&self, settings: &Settings, session: Option<&SessionStatus>) -> NeuralStanding {
         if let Some(obstacle) = &self.neural_obstacle {

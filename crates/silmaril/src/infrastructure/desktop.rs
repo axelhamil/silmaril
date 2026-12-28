@@ -1,8 +1,11 @@
 use silmaril_render::Gpu;
 
-use crate::application::{
-    error::{AppError, AppResult},
-    ports::{GpuProbe, GpuReport, Window, WindowCatalog},
+use crate::{
+    application::{
+        error::{AppError, AppResult},
+        ports::{GpuProbe, GpuReport, WindowCatalog},
+    },
+    domain::window::Window,
 };
 
 /// The windows and the GPU of this machine.

@@ -15,3 +15,4 @@ pub mod setting_search;
 pub mod step;
 pub mod video_height;
 pub mod view_mode;
+pub mod window;

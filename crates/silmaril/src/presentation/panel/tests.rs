@@ -10,7 +10,7 @@ use super::{
     theme, view,
 };
 use crate::{
-    application::{package_offer::PackageOffer, ports::Window, signals::Signal},
+    application::{package_offer::PackageOffer, signals::Signal},
     domain::{
         history::History,
         machine::{Machine, RtxVideoPackage},
@@ -18,6 +18,7 @@ use crate::{
         session::{Phase, SessionStatus},
         setting_catalog::SettingKey,
         step::Step,
+        window::Window,
     },
 };
 

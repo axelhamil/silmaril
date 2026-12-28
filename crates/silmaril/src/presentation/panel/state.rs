@@ -1,17 +1,17 @@
 use std::collections::HashSet;
 
-use silmaril_settings::{Settings, Upscaler};
+use silmaril_settings::Settings;
 
 use crate::{
-    application::{package_offer::PackageOffer, ports::Window, signals::Signal},
+    application::{package_offer::PackageOffer, signals::Signal},
     domain::{
-        history::{History, picture_changes},
+        history::History,
         machine::{Machine, NeuralStanding, RtxVideoPackage},
-        preset::PresetName,
         preset_book::PresetBook,
         session::SessionStatus,
         setting_catalog::SettingKey,
         step::Step,
+        window::Window,
     },
 };
 
@@ -102,9 +102,7 @@ impl PanelState {
 
     /// Why FSR 1 stands in for the chosen upscaler, when it does.
     pub fn upscaler_problem(&self) -> Option<&str> {
-        let can_be_replaced = matches!(self.settings.upscaler, Upscaler::RtxVideo | Upscaler::Anime4k);
-        let session = self.session.as_ref().filter(|_| can_be_replaced)?;
-        session.upscaler_off.as_deref()
+        self.session.as_ref()?.upscaler_problem(self.settings.upscaler)
     }
 
     /// Takes settings that come from elsewhere, as a change of its own.
@@ -120,22 +118,14 @@ impl PanelState {
 
     /// Remembers which preset the settings are, so that a later change can be told from it.
     pub fn recognize_preset(&mut self) {
-        let matching = self.presets.matching(&self.settings, self.preset.as_deref());
-        let is_known =
-            |name: &String| PresetName::parse(name).is_ok_and(|name| self.presets.apply(&name, &self.settings).is_ok());
-
-        self.preset = matching.or_else(|| self.preset.take().filter(is_known));
+        self.preset = self.presets.recognize(&self.settings, self.preset.as_deref());
     }
 
     /// The settings of the picture that are no longer those of the preset.
     pub fn changes_to_preset(&self) -> Vec<SettingKey> {
-        let original = self
-            .preset
-            .as_deref()
-            .and_then(|name| PresetName::parse(name).ok())
-            .and_then(|name| self.presets.apply(&name, &self.settings).ok());
+        let preset = self.preset.as_deref();
 
-        original.map(|original| picture_changes(&original, &self.settings)).unwrap_or_default()
+        preset.map(|name| self.presets.changes_to(name, &self.settings)).unwrap_or_default()
     }
 
     /// Takes in what concerns the state alone.
@@ -181,20 +171,11 @@ impl PanelState {
 
     /// Keeps the chosen window while it is open. Otherwise takes the first of the list.
     pub fn show_windows(&mut self, windows: Vec<Window>) {
-        let is_open = |chosen: &Window| windows.iter().any(|window| is_same(window, chosen));
+        let is_open = |chosen: &Window| windows.iter().any(|window| window.is_same(chosen));
 
         if !self.window.as_ref().is_some_and(is_open) {
             self.window = windows.first().cloned();
         }
         self.windows = windows;
     }
-}
-
-pub fn is_same(one: &Window, other: &Window) -> bool {
-    one.app == other.app && one.title == other.title
-}
-
-/// The text that finds this window again.
-pub fn window_text(window: &Window) -> &str {
-    if window.title.trim().is_empty() { &window.app } else { &window.title }
 }

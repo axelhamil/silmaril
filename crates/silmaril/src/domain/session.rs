@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use silmaril_settings::Block;
+use silmaril_settings::{Block, Upscaler};
 
 use super::step::Step;
 
@@ -90,4 +90,13 @@ pub struct SessionStatus {
     /// `None` when the graphics card cannot measure them.
     #[serde(default)]
     pub times: Option<StepTimes>,
+}
+
+impl SessionStatus {
+    /// Why FSR 1 stands in for `chosen`, when it does. The status may be older than the choice.
+    pub fn upscaler_problem(&self, chosen: Upscaler) -> Option<&str> {
+        let can_be_replaced = matches!(chosen, Upscaler::RtxVideo | Upscaler::Anime4k);
+
+        self.upscaler_off.as_deref().filter(|_| can_be_replaced)
+    }
 }

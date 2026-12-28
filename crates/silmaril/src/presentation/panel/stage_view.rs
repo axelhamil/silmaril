@@ -12,7 +12,7 @@ use super::{
         tooltip::{Help, WithTooltip},
     },
     setting_row,
-    state::{Intent, PanelState, is_same, window_text},
+    state::{Intent, PanelState},
     status_card,
     theme::{self, Weight},
 };
@@ -81,9 +81,9 @@ fn power_button(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) 
 }
 
 fn window_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
-    let titles: Vec<String> = state.windows.iter().map(|window| window_text(window).to_owned()).collect();
+    let titles: Vec<String> = state.windows.iter().map(|window| window.text().to_owned()).collect();
     let chosen = state.window.as_ref();
-    let selected = chosen.and_then(|chosen| state.windows.iter().position(|window| is_same(window, chosen)));
+    let selected = chosen.and_then(|chosen| state.windows.iter().position(|window| window.is_same(chosen)));
     let select = Select {
         label: "Window",
         placeholder: "No window found",

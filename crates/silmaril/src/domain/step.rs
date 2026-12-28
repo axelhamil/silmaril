@@ -129,6 +129,13 @@ impl Step {
         }
     }
 
+    /// Turns the whole step on or off. Nothing happens to a step without a switch.
+    pub fn turn(self, settings: &mut Settings, is_on: bool) {
+        if let Some(Slot::Toggle(value)) = self.switch().map(|key| key.slot(settings)) {
+            *value = is_on;
+        }
+    }
+
     pub fn is_on(self, settings: &Settings) -> bool {
         match self {
             Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View => true,

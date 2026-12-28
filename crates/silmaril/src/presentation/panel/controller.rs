@@ -11,7 +11,7 @@ use std::{
 
 use super::{
     shortcuts_view::KeyBindings,
-    state::{Installation, Intent, Notice, PanelState, window_text},
+    state::{Installation, Intent, Notice, PanelState},
     view,
 };
 use crate::{
@@ -212,7 +212,7 @@ impl PanelController {
 
     fn start(&mut self) {
         self.save_now();
-        let Some(window) = self.state.window.as_ref().map(|window| window_text(window).to_owned()) else {
+        let Some(window) = self.state.window.as_ref().map(|window| window.text().to_owned()) else {
             return;
         };
 

@@ -1,6 +1,10 @@
 use silmaril_settings::Settings;
 
-use super::preset::{BuiltIn, Preset, PresetError, PresetName};
+use super::{
+    history::picture_changes,
+    preset::{BuiltIn, Preset, PresetError, PresetName},
+    setting_catalog::SettingKey,
+};
 
 /// Every preset the user can pick. Built-in ones cannot be changed, and a name is never used twice.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -70,6 +74,21 @@ impl PresetBook {
         Ok(self.user[index].applied_to(current))
     }
 
+    /// The name of the preset these settings are, or come from: a changed one is still told from `last`, the one they
+    /// were before.
+    pub fn recognize(&self, settings: &Settings, last: Option<&str>) -> Option<String> {
+        let origin = || last.filter(|name| self.has(name)).map(str::to_owned);
+
+        self.matching(settings, last).or_else(origin)
+    }
+
+    /// The settings of the picture that are no longer those of the preset.
+    pub fn changes_to(&self, name: &str, settings: &Settings) -> Vec<SettingKey> {
+        let original = PresetName::parse(name).and_then(|name| self.apply(&name, settings));
+
+        original.map(|original| picture_changes(&original, settings)).unwrap_or_default()
+    }
+
     /// The name of the preset these settings are, the built-in ones first. Two presets can hold the same settings:
     /// `preferred` wins then.
     pub fn matching(&self, settings: &Settings, preferred: Option<&str>) -> Option<String> {
@@ -82,6 +101,10 @@ impl PresetBook {
         let first = names.next()?;
         let is_preferred = |name: &String| Some(name.as_str()) == preferred;
         Some(if is_preferred(&first) { first } else { names.find(is_preferred).unwrap_or(first) })
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.has_user(name) || BuiltIn::named(name.trim()).is_some()
     }
 
     pub fn has_user(&self, name: &str) -> bool {

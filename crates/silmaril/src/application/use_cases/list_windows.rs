@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use crate::application::{
-    error::AppResult,
-    ports::{Window, WindowCatalog},
+use crate::{
+    application::{error::AppResult, ports::WindowCatalog},
+    domain::window::Window,
 };
 
 pub struct ListWindows {

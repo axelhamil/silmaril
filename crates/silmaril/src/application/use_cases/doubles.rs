@@ -14,13 +14,14 @@ use crate::{
         package_offer::PackageOffer,
         ports::{
             GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, SessionControl,
-            SettingsRepository, VideoPackage, Window, WindowCatalog,
+            SettingsRepository, VideoPackage, WindowCatalog,
         },
         services::live_settings::LiveSettings,
     },
     domain::{
         preset_book::PresetBook,
         session::{SessionStatus, WindowChoice},
+        window::Window,
     },
 };
 
