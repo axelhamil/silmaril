@@ -1,6 +1,9 @@
 //! One scenario per rule.
 
-use std::{path::Path, sync::Arc};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
 use silmaril_settings::{Network, Order, OutputSize, Settings, SourceHeight};
 
@@ -72,10 +75,10 @@ fn toggling_stops_a_running_overlay_then_starts_one() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
     let toggle = ToggleSession::new(world.start(), world.stop());
 
-    toggle.execute(None).expect("stops");
+    assert!(toggle.execute(None).expect("stops"), "it says that it stopped one");
     assert!(world.overlay().is_none());
 
-    toggle.execute(None).expect("starts");
+    assert!(!toggle.execute(None).expect("starts"));
     assert!(world.overlay().is_some());
 }
 
@@ -309,6 +312,18 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     assert!(without_model.contains(&("Desktop", Finding::Works)));
     assert!(in_a_window.contains(&("Desktop", Finding::Optional)));
     assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
+
+    let installed = |damage| World {
+        models: Mutex::new(vec![Network::Small]),
+        has_rtx_video: Mutex::new(true),
+        damage,
+        ..World::default()
+    };
+    let (sound, damaged) = (findings(installed(None)), findings(installed(Some("cut"))));
+    for subject in ["Model", "RTX Video"] {
+        assert!(sound.contains(&(subject, Finding::Works)));
+        assert!(damaged.contains(&(subject, Finding::Optional)), "the overlay runs without it");
+    }
 }
 
 #[test]

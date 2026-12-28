@@ -151,6 +151,10 @@ fn a_network_with_short_tensors_is_neither_imported_nor_loaded() {
     let [model] = write(&networks, &root).expect("writable").try_into().expect("one network");
     let refusal = model.check().expect_err("its tensors are short");
     assert!(refusal.to_string().contains("import nvngx_dlssnr.dll again"));
+
+    fs::write(model.directory.join("model/s.bin"), [0; 35]).expect("writable");
+    let refusal = model.check().expect_err("its weights are cut");
+    assert!(format!("{refusal:#}").contains("holds 35 bytes instead of 36"), "{refusal:#}");
 }
 
 #[test]

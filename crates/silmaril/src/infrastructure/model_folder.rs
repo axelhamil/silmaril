@@ -45,4 +45,10 @@ impl ModelRepository for ModelFolder {
     fn imported(&self) -> Vec<Network> {
         self.models().into_iter().map(|model| model.network).collect()
     }
+
+    fn check(&self, network: Network) -> AppResult<()> {
+        let model = model::find(&self.path, network);
+
+        model.map_or(Ok(()), |model| model.check()).map_err(AppError::Model)
+    }
 }

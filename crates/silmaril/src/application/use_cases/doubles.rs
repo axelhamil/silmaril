@@ -34,6 +34,8 @@ pub struct World {
     pub has_rtx_video: Mutex<bool>,
     pub overlay: Mutex<Option<Overlay>>,
     pub windows: Vec<Window>,
+    /// What is wrong with the files of the networks and of RTX Video.
+    pub damage: Option<&'static str>,
     pub gpu_error: Option<&'static str>,
     pub desktop_limit: Option<&'static str>,
 }
@@ -118,6 +120,10 @@ impl ModelRepository for World {
     fn imported(&self) -> Vec<Network> {
         lock(&self.models).clone()
     }
+
+    fn check(&self, _network: Network) -> AppResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(AppError::Model(anyhow::anyhow!(damage))))
+    }
 }
 
 impl VideoPackage for World {
@@ -127,6 +133,10 @@ impl VideoPackage for World {
 
     fn is_installed(&self) -> bool {
         *lock(&self.has_rtx_video)
+    }
+
+    fn check(&self) -> AppResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(AppError::Package(anyhow::anyhow!(damage))))
     }
 
     fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {

@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use anyhow::Context;
+use anyhow::{Context, ensure};
 use serde::Deserialize;
 
 use super::weights::{Tensor, Weights};
@@ -35,6 +35,7 @@ struct Totals {
 #[serde(rename_all = "camelCase")]
 struct Entry {
     name: String,
+    stage_offset: u64,
     byte_length: u32,
 }
 
@@ -54,6 +55,17 @@ pub fn read_manifest(directory: &Path) -> anyhow::Result<Manifest> {
     let text = fs::read_to_string(&path).with_context(unreadable)?;
 
     serde_json::from_str(&text).with_context(unreadable)
+}
+
+/// Refuses weights that end before the last tensor does.
+pub fn check_length(directory: &Path, manifest: &Manifest) -> anyhow::Result<()> {
+    let path = directory.join(BLOB);
+    let found = fs::metadata(&path).with_context(|| format!("cannot read {}", path.display()))?.len();
+    let ends = manifest.tensors.iter().map(|tensor| tensor.stage_offset + u64::from(tensor.byte_length));
+    let expected = ends.max().unwrap_or_default();
+
+    ensure!(found >= expected, "{} holds {found} bytes instead of {expected}", path.display());
+    Ok(())
 }
 
 pub fn is_complete(directory: &Path) -> bool {

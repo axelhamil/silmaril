@@ -97,6 +97,8 @@ pub enum RtxVideoCommand {
     Status,
 }
 
+const STOPPED: &str = "Stopped";
+
 /// What the commands call.
 pub struct CliController {
     pub start: StartSession,
@@ -120,7 +122,11 @@ impl CliController {
         match command {
             Command::Start(argument) => self.start.execute(argument.window.as_deref())?,
             Command::Stop => self.stop()?,
-            Command::Toggle(argument) => self.toggle.execute(argument.window.as_deref())?,
+            Command::Toggle(argument) => {
+                if self.toggle.execute(argument.window.as_deref())? {
+                    println!("{STOPPED}");
+                }
+            }
             Command::Compare => self.compare()?,
             Command::Set { key, value } => self.set(&key, &value)?,
             Command::Preset { name } => {
@@ -132,7 +138,7 @@ impl CliController {
                 let networks = self.import_model.execute(&dll)?;
                 networks.iter().for_each(|network| println!("Imported {}", network.selected().label));
             }
-            Command::Model(ModelCommand::Status) => self.show_models(),
+            Command::Model(ModelCommand::Status) => return Ok(self.show_models()),
             Command::RtxVideo(command) => return self.rtx_video(&command),
             Command::Doctor => return Ok(self.show_diagnosis()),
         }
@@ -142,7 +148,7 @@ impl CliController {
 
     fn stop(&self) -> AppResult<()> {
         let was_running = self.stop.execute()?;
-        println!("{}", if was_running { "Stopped" } else { "Nothing is running" });
+        println!("{}", if was_running { STOPPED } else { "Nothing is running" });
 
         Ok(())
     }
@@ -170,13 +176,26 @@ impl CliController {
         Ok(())
     }
 
-    fn show_models(&self) {
+    /// Whether each network that is imported can be used.
+    fn show_models(&self) -> bool {
         let imported = self.models.imported();
         if imported.is_empty() {
             println!("No model imported. Run: silmaril model import <nvngx_dlssnr.dll>");
         }
 
-        imported.iter().for_each(|network| println!("{} is imported", network.selected().label));
+        let mut is_sound = true;
+        for network in imported {
+            let label = network.selected().label;
+            match self.models.check(network) {
+                Ok(()) => println!("{label} is imported"),
+                Err(error) => {
+                    println!("{label}: {error}");
+                    is_sound = false;
+                }
+            }
+        }
+
+        is_sound
     }
 
     fn rtx_video(&self, command: &RtxVideoCommand) -> AppResult<bool> {
@@ -184,7 +203,10 @@ impl CliController {
             RtxVideoCommand::Install { accept_license } => return self.install_rtx_video(*accept_license),
             RtxVideoCommand::Remove if self.remove_rtx_video.execute()? => "RTX Video is removed",
             RtxVideoCommand::Remove => "RTX Video was not installed",
-            RtxVideoCommand::Status if self.rtx_video.is_installed() => "RTX Video is installed",
+            RtxVideoCommand::Status if self.rtx_video.is_installed() => {
+                self.rtx_video.check()?;
+                "RTX Video is installed"
+            }
             RtxVideoCommand::Status => "RTX Video is not installed. Run: silmaril rtx-video install",
         };
         println!("{text}");
