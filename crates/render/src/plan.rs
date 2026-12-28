@@ -116,7 +116,8 @@ mod tests {
 
     #[test]
     fn a_neutral_block_is_not_in_the_plan() {
-        let settings = Settings { detail: Detail { sharpness: 0.0, ..Detail::default() }, ..Settings::default() };
+        let settings =
+            Settings { detail: Detail { sharpness: 0.0, restore: false, ..Detail::default() }, ..Settings::default() };
 
         let plan = Plan::new(&settings, HD, UHD);
 

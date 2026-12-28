@@ -71,7 +71,7 @@ Silmaril est encore en 0.x : les options et les commandes peuvent changer d'une 
 Lancez une vidéo, puis `silmaril`, choisissez un préréglage et cliquez sur **Start**.
 
 <p align="center">
-  <img src="assets/panel.webp" alt="Le panneau de contrôle, en anglais : à gauche, la fenêtre, l'état et 7 préréglages ; à droite, les 9 étapes de l'image, dont 7 avec une poignée pour les déplacer" width="100%">
+  <img src="assets/panel.webp" alt="Le panneau de contrôle, en anglais : à gauche, la fenêtre, l'état et les préréglages ; à droite, les 9 étapes de l'image, dont 7 avec une poignée pour les déplacer" width="100%">
 </p>
 
 Ou depuis un terminal, avec une partie du titre de la fenêtre ou du nom de l'application :

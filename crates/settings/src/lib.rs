@@ -292,7 +292,7 @@ impl Default for Neural {
         Self {
             enabled: true,
             network: Network::default(),
-            intensity: 0.7,
+            intensity: 0.85,
             passes: 1,
             style: Style::default(),
             size_limit: SizeLimit::default(),
@@ -330,7 +330,7 @@ impl Default for Detail {
             grain_size: 1.0,
             grain_color: 0.0,
             vignette: 0.0,
-            restore: false,
+            restore: true,
             deband: 0.0,
             grain: 0.0,
         }

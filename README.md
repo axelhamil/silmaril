@@ -71,7 +71,7 @@ Silmaril is still in 0.x: options and commands may change between releases. The 
 Play a video, run `silmaril`, pick a preset and press **Start**.
 
 <p align="center">
-  <img src="assets/panel.webp" alt="The control panel: on the left, the window, the status and 7 presets; on the right, the 9 steps of the picture, 7 of them with a handle to move them" width="100%">
+  <img src="assets/panel.webp" alt="The control panel: on the left, the window, the status and the presets; on the right, the 9 steps of the picture, 7 of them with a handle to move them" width="100%">
 </p>
 
 Or from a terminal, with a part of the window title or of the application name:

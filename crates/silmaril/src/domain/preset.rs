@@ -1,6 +1,6 @@
 use std::fmt;
 
-use silmaril_settings::{Color, Detail, Network, Neural, Order, Settings, SourceHeight, Upscaler};
+use silmaril_settings::{Change, Color, Detail, Network, Neural, Repeat, Settings, SourceHeight};
 
 use super::{choice::ChoiceOption, cost::Cost};
 
@@ -62,6 +62,11 @@ impl PresetName {
         Ok(Self(name.to_owned()))
     }
 
+    /// Another name close to this one, the `count`th tried.
+    pub fn variant(&self, count: usize) -> Self {
+        Self(if count == 1 { format!("{self} (mine)") } else { format!("{self} (mine {count})") })
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }
@@ -108,22 +113,64 @@ pub fn with_moment_of(settings: Settings, current: &Settings) -> Settings {
     }
 }
 
-/// A look shipped with the application, in the default order. It keeps the frame limit and the output size, which depend
-/// on the machine, and the video height, which depends on the video. Only Old CGI raises a lower height to 1080, where its look was tuned.
+/// Where a built-in preset is found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PresetGroup {
+    Everyday,
+    Services,
+    Content,
+    Limits,
+}
+
+impl PresetGroup {
+    pub const ALL: [Self; 4] = [Self::Everyday, Self::Services, Self::Content, Self::Limits];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Self::Everyday => "Everyday",
+            Self::Services => "Where you watch",
+            Self::Content => "What you watch",
+            Self::Limits => "What your graphics card can hold",
+        }
+    }
+}
+
+/// A look shipped with the application, in the default order. It keeps the frame limit, the output size and the quality
+/// of RTX Video, which depend on the machine, and the height and levels of the video. Everything else is its own. Only
+/// Old CGI raises a lower height to 1080, where its look was tuned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuiltIn {
     Natural,
-    Sharp,
+    YouTube,
+    Twitch,
+    Netflix,
+    PrimeVideo,
+    DisneyPlus,
     Cinema,
+    Sharp,
     Animation,
     OldCgi,
     OldVideo,
+    Maximum,
     Performance,
 }
 
 impl BuiltIn {
-    pub const ALL: [Self; 7] =
-        [Self::Natural, Self::Sharp, Self::Cinema, Self::Animation, Self::OldCgi, Self::OldVideo, Self::Performance];
+    pub const ALL: [Self; 13] = [
+        Self::Natural,
+        Self::YouTube,
+        Self::Twitch,
+        Self::Netflix,
+        Self::PrimeVideo,
+        Self::DisneyPlus,
+        Self::Cinema,
+        Self::Sharp,
+        Self::Animation,
+        Self::OldCgi,
+        Self::OldVideo,
+        Self::Maximum,
+        Self::Performance,
+    ];
 
     pub fn named(name: &str) -> Option<Self> {
         let name = name.to_lowercase();
@@ -131,126 +178,222 @@ impl BuiltIn {
         Self::ALL.into_iter().find(|preset| preset.words().name == name)
     }
 
-    pub fn words(self) -> ChoiceOption {
+    pub fn group(self) -> PresetGroup {
         match self {
-            Self::Natural => ChoiceOption {
-                name: "natural",
-                label: "Natural",
-                summary: "Best for most videos",
-                detail: "Cleaner detail and light, with the colors of the video. Start here.",
-                cost: None,
-                recommended: true,
-            },
-            Self::Sharp => ChoiceOption {
-                name: "sharp",
-                label: "Sharp",
-                summary: "Best for sport and gameplay",
-                detail: "A stronger effect, crisper edges and slightly livelier colors.",
-                cost: None,
-                recommended: false,
-            },
-            Self::Cinema => ChoiceOption {
-                name: "cinema",
-                label: "Cinema",
-                summary: "Best for films and series",
-                detail: "The Full network, held back to keep the light of the film, with warm tones and a little grain.",
-                cost: None,
-                recommended: false,
-            },
-            Self::Animation => ChoiceOption {
-                name: "animation",
-                label: "Animation",
-                summary: "Best for cartoons and anime",
-                detail: "A light touch of DLSS 5, crisp lines and smooth flat areas.",
-                cost: None,
-                recommended: false,
-            },
-            Self::OldCgi => ChoiceOption {
-                name: "old cgi",
-                label: "Old CGI",
-                summary: "Best for early 2000s effects",
-                detail: "The Full network at full strength, very sharp. It raises a lower video height to 1080p.",
-                cost: None,
-                recommended: false,
-            },
-            Self::OldVideo => ChoiceOption {
-                name: "old video",
-                label: "Old video",
-                summary: "Best for low quality uploads",
-                detail: "Rebuilds detail, and hides the stripes left by compression.",
-                cost: None,
-                recommended: false,
-            },
-            Self::Performance => ChoiceOption {
-                name: "performance",
-                label: "Performance",
-                summary: "Best for a modest GPU",
-                detail: "DLSS 5 works at half the size, more than twice as fast, and the result is sharpened more.",
-                cost: None,
-                recommended: false,
-            },
+            Self::Natural => PresetGroup::Everyday,
+            Self::YouTube | Self::Twitch | Self::Netflix | Self::PrimeVideo | Self::DisneyPlus => PresetGroup::Services,
+            Self::Cinema | Self::Sharp | Self::Animation | Self::OldCgi | Self::OldVideo => PresetGroup::Content,
+            Self::Maximum | Self::Performance => PresetGroup::Limits,
+        }
+    }
+
+    pub fn words(self) -> ChoiceOption {
+        let words = |name, label, summary, detail| ChoiceOption {
+            name,
+            label,
+            summary,
+            detail,
+            cost: None,
+            recommended: self == Self::Natural,
+        };
+
+        match self {
+            Self::Natural => words(
+                "natural",
+                "Natural",
+                "Best for most videos",
+                "Cleaner detail and light, with the colors of the video. Start here.",
+            ),
+            Self::YouTube => words(
+                "youtube",
+                "YouTube",
+                "Compressed, often a face",
+                "More detail, natural skin, fewer stripes. Fast enough for 60 frames per second.",
+            ),
+            Self::Twitch => words(
+                "twitch",
+                "Twitch",
+                "Live: games, text, motion",
+                "Steady detail in motion, smooth game edges and blocks held back. Fast enough for 60 frames per second.",
+            ),
+            Self::Netflix => words(
+                "netflix",
+                "Netflix",
+                "Clean films, dark scenes",
+                "The Full network, which keeps the bright areas of the film, with open shadows and no stripes in the dark.",
+            ),
+            Self::PrimeVideo => words(
+                "prime video",
+                "Prime Video",
+                "Low definition on Linux",
+                "Rebuilds a small picture gently, so that faces stay right, and hides stripes and blocks.",
+            ),
+            Self::DisneyPlus => words(
+                "disney+",
+                "Disney+",
+                "Bright films, animation",
+                "Smooth skin and flat areas, firm lines and livelier colors, from 480 to 720 lines.",
+            ),
+            Self::Cinema => words(
+                "cinema",
+                "Cinema",
+                "Best for the mood of a film",
+                "The Full network at work on light: deep relief, warm tones, bright areas kept, and a little grain.",
+            ),
+            Self::Sharp => words(
+                "sharp",
+                "Sharp",
+                "Best for sport and gameplay",
+                "A strong effect, very crisp edges and livelier colors.",
+            ),
+            Self::Animation => words(
+                "animation",
+                "Animation",
+                "Best for cartoons and anime",
+                "Firm lines and smooth flat areas. DLSS 5 stays light and leaves the drawing its light.",
+            ),
+            Self::OldCgi => words(
+                "old cgi",
+                "Old CGI",
+                "Best for early 2000s effects",
+                "The Full network past its full strength, very sharp. It raises a lower video height to 1080p.",
+            ),
+            Self::OldVideo => words(
+                "old video",
+                "Old video",
+                "Best for low quality uploads",
+                "Rebuilds detail, hides the stripes of compression, and brings colors back.",
+            ),
+            Self::Maximum => words(
+                "maximum",
+                "Maximum",
+                "The strongest, for 24 fps",
+                "The Full network twice, for films on a fast graphics card. Too slow for 60 frames per second.",
+            ),
+            Self::Performance => words(
+                "performance",
+                "Performance",
+                "Best for a modest GPU",
+                "DLSS 5 works at half the size, more than twice as fast, and the result is sharpened more.",
+            ),
         }
     }
 
     /// DLSS 5 makes the difference between presets: the upscaler is the same in all of them.
     pub fn cost(self) -> Cost {
-        Cost::of_neural(&self.look().0)
+        Cost::of_neural(&self.look().neural)
     }
 
     pub fn applied_to(self, current: &Settings) -> Settings {
-        let (neural, detail, color) = self.look();
-
         let source_height = match self {
             Self::OldCgi => current.source_height.at_least(1080),
             // What Old CGI added to it.
             _ if current.source_height.is_automatic() => SourceHeight::Auto,
             _ => current.source_height,
         };
-
-        Settings {
+        let look = Settings {
             source_height,
-            order: Order::default(),
-            upscaler: Upscaler::RtxVideo,
-            neural,
-            detail,
-            color,
-            ..current.clone()
-        }
+            source_range: current.source_range,
+            frame_limit: current.frame_limit,
+            output_size: current.output_size,
+            rtx_video_quality: current.rtx_video_quality,
+            ..self.look()
+        };
+
+        with_moment_of(look, current)
     }
 
-    fn look(self) -> (Neural, Detail, Color) {
+    /// Tuned on frames of films and streams enlarged to 4K. `darken` under 1 is what keeps the bright areas of the
+    /// video, that DLSS 5 darkens, while its relief stays.
+    fn look(self) -> Settings {
+        let full = Neural { network: Network::Full, ..Neural::default() };
+        let darkened = |darken| Change { darken, ..Change::default() };
+
         match self {
-            Self::Natural => (Neural::default(), Detail::default(), Color::default()),
-            Self::Sharp => (
-                Neural { intensity: 0.85, ..Neural::default() },
-                Detail { sharpness: 0.9, ..Detail::default() },
-                Color { contrast: 0.05, vibrance: 0.1, ..Color::default() },
-            ),
-            Self::Cinema => (
-                Neural { network: Network::Full, intensity: 0.6, light: 0.0, keep_colors: 0.8, ..Neural::default() },
-                Detail { sharpness: 0.4, deband: 0.4, grain: 0.15, ..Detail::default() },
-                Color { contrast: 0.08, saturation: -0.05, warmth: 0.08, shadows: -0.05, ..Color::default() },
-            ),
-            Self::Animation => (
-                Neural { intensity: 0.3, ..Neural::default() },
-                Detail { sharpness: 0.6, deband: 0.5, ..Detail::default() },
-                Color::default(),
-            ),
-            Self::OldCgi => (
-                Neural { network: Network::Full, intensity: 1.0, work_scale: 0.67, ..Neural::default() },
-                Detail { sharpness: 1.0, ..Detail::default() },
-                Color::default(),
-            ),
-            Self::Performance => (
-                Neural { work_scale: 0.5, ..Neural::default() },
-                Detail { sharpness: 0.7, ..Detail::default() },
-                Color::default(),
-            ),
-            Self::OldVideo => (
-                Neural { intensity: 0.9, ..Neural::default() },
-                Detail { sharpness: 0.5, deband: 0.6, grain: 0.05, ..Detail::default() },
-                Color { contrast: 0.05, vibrance: 0.15, ..Color::default() },
-            ),
+            Self::Natural => Settings::default(),
+            Self::YouTube => Settings {
+                neural: Neural { intensity: 1.2, skin_texture: 0.6, ..Neural::default() },
+                change: darkened(0.7),
+                detail: Detail { sharpness: 0.45, deband: 0.3, ..Detail::default() },
+                color: Color { contrast: 0.04, vibrance: 0.1, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Twitch => Settings {
+                neural: Neural { intensity: 1.1, skin_texture: 0.7, stability: 1.0, ..Neural::default() },
+                change: darkened(0.7),
+                detail: Detail { sharpness: 0.4, deband: 0.5, edge_smoothing: 0.4, ..Detail::default() },
+                color: Color { contrast: 0.04, vibrance: 0.1, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Netflix => Settings {
+                neural: Neural { intensity: 1.2, skin_texture: 0.8, ..full },
+                change: darkened(0.5),
+                detail: Detail { deband: 0.5, ..Detail::default() },
+                color: Color { shadows: 0.08, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::PrimeVideo => Settings {
+                neural: Neural { intensity: 1.1, texture: 0.8, skin_texture: 0.4, stability: 0.9, ..full },
+                change: darkened(0.5),
+                detail: Detail { sharpness: 0.5, deband: 0.7, grain: 0.05, ..Detail::default() },
+                color: Color { shadows: 0.05, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::DisneyPlus => Settings {
+                neural: Neural { intensity: 1.2, skin_texture: 0.4, stability: 0.9, ..full },
+                change: darkened(0.5),
+                detail: Detail { sharpness: 0.45, deband: 0.6, ..Detail::default() },
+                color: Color { vibrance: 0.12, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Cinema => Settings {
+                neural: Neural { intensity: 1.3, skin_texture: 0.7, keep_colors: 0.8, ..full },
+                change: Change { lighten: 1.1, ..darkened(0.5) },
+                detail: Detail { sharpness: 0.25, deband: 0.4, grain: 0.15, ..Detail::default() },
+                color: Color { contrast: 0.1, saturation: -0.05, warmth: 0.1, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Sharp => Settings {
+                neural: Neural { intensity: 1.4, ..Neural::default() },
+                change: darkened(0.8),
+                detail: Detail { sharpness: 0.8, ..Detail::default() },
+                color: Color { contrast: 0.07, vibrance: 0.12, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Animation => Settings {
+                neural: Neural { intensity: 0.4, light: 0.0, texture: 0.5, ..Neural::default() },
+                detail: Detail { sharpness: 0.6, deband: 0.5, ..Detail::default() },
+                color: Color { vibrance: 0.1, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::OldCgi => Settings {
+                neural: Neural { intensity: 1.3, work_scale: 0.67, ..full },
+                change: darkened(0.8),
+                detail: Detail { sharpness: 1.0, ..Detail::default() },
+                ..Settings::default()
+            },
+            Self::OldVideo => Settings {
+                neural: Neural { intensity: 1.15, skin_texture: 0.6, stability: 0.9, ..full },
+                change: darkened(0.6),
+                detail: Detail { sharpness: 0.4, deband: 0.8, grain: 0.08, ..Detail::default() },
+                color: Color { contrast: 0.06, vibrance: 0.18, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Maximum => Settings {
+                neural: Neural { intensity: 1.3, passes: 2, skin_texture: 0.8, stability: 0.9, ..full },
+                // The second pass adds detail, and leaves light and skin as the first one made them.
+                repeat: Repeat { custom: true, pass_light: 0.0, pass_skin_texture: 0.0, ..Repeat::default() },
+                change: darkened(0.5),
+                detail: Detail { sharpness: 0.6, deband: 0.4, ..Detail::default() },
+                color: Color { contrast: 0.05, vibrance: 0.08, ..Color::default() },
+                ..Settings::default()
+            },
+            Self::Performance => Settings {
+                neural: Neural { intensity: 1.1, work_scale: 0.5, ..Neural::default() },
+                change: darkened(0.8),
+                detail: Detail { sharpness: 0.55, ..Detail::default() },
+                ..Settings::default()
+            },
         }
     }
 }

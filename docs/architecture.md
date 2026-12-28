@@ -17,7 +17,7 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto` or `auto-1080`, `domain/video_height.rs` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
 3. **The blocks**, in the order of the `order` setting. By default:
    - **Edge smoothing** (FXAA), optional.
-   - **Restore lines**, optional: Restore CNN S of Anime4K, a small network for animation.
+   - **Restore lines**: Restore CNN S of Anime4K, a small network made for animation, on by default.
    - **Neural pass**, optional: the network runs at `neural.size-limit` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, shaped by the `change` settings, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
    - **Debanding**, optional.
    - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. RTX Video also runs when the size does not change, to remove artifacts. The blocks before it work at the size of the source, those after it at the size of the output.

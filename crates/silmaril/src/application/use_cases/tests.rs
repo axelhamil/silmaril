@@ -151,20 +151,23 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
 }
 
 #[test]
-fn old_cgi_gives_the_settings_of_the_pictures_in_the_readme() {
+fn a_built_in_preset_leaves_nothing_of_the_look_before() {
     let world = Arc::new(World::default());
     let update = UpdateSetting::new(world.live_settings());
-    for (key, value) in [("source-height", "480"), ("light", "0"), ("warmth", "1")] {
+    for (key, value) in [
+        ("darken", "3"),
+        ("repeat.custom", "on"),
+        ("exposure", "1"),
+        ("wheels.global-light", "0.5"),
+        ("mixer.red-hue", "1"),
+        ("restore", "off"),
+    ] {
         update.execute(key, value).expect("a valid setting");
     }
 
-    let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old CGI").expect("exists");
+    let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Natural").expect("exists");
 
-    let mut expected = Settings { source_height: SourceHeight::Lines(1080), ..sharpened(1.0) };
-    expected.neural.network = Network::Full;
-    expected.neural.intensity = 1.0;
-    expected.neural.work_scale = 0.67;
-    assert_eq!(applied, expected);
+    assert_eq!(applied, Settings::default());
 }
 
 #[test]

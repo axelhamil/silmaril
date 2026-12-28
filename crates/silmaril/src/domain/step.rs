@@ -79,9 +79,9 @@ impl Step {
             },
             Self::Restore => StepWords {
                 title: "Restore lines",
-                hint: "Redraws the soft lines of animation. Best on 720p shown larger.",
-                detail: "A small network taught on animation. It belongs before DLSS 5 and Upscale, on the picture as it \
-                         came. On a video that is already sharp, it does harm.",
+                hint: "Firms up soft lines, before DLSS 5 and Upscale work on them.",
+                detail: "A small network made for drawings, that suits films too. On a video that is already sharp, it \
+                         moves a little away from the source: turn it off if lines look overdrawn.",
             },
             Self::Neural => StepWords {
                 title: "DLSS 5",

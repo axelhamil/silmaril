@@ -70,6 +70,7 @@ mod tests {
     fn what_dlss_5_should_not_see_is_told_only_while_it_acts() {
         let order = [Block::Sharpness, Block::Color, Block::Neural, Block::Edges];
         let mut settings = ordered(&order);
+        settings.detail.restore = false;
         assert_eq!(warned(&settings), [Block::Edges, Block::Sharpness, Block::Color]);
 
         settings.detail.sharpness = 0.0;

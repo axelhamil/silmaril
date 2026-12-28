@@ -100,7 +100,7 @@ These need [the model](model.md).
 | `neural.enabled` | `on`, `off` | `on` | Runs the network |
 | `neural.network` | `small`, `full` | `small` | `full` has a stronger effect and takes about 1.7 times as long |
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Which of the 3 looks the network learned. `bold` has more contrast and warmer faces, `cool` has deeper shadows. Both go far from the original |
-| `neural.intensity` | 0 to 5 | 0.7 | Blend towards the picture of the network. Above 1, what the network changed is multiplied; above 2, faces turn hard |
+| `neural.intensity` | 0 to 5 | 0.85 | Blend towards the picture of the network. Above 1, what the network changed is multiplied; above 2, faces turn hard |
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
 | `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
 | `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | How carefully `neural.stability` looks for where things went. `off` only steadies what does not move |
@@ -132,7 +132,7 @@ At 0 or `off`, a pass does not run.
 | `detail.sharpness` | 0 to 2 | 0.35 | Sharpens the picture (RCAS), as much on each part of the scale |
 | `detail.edge-smoothing` | 0 to 1 | 0 | Smooths the stairs of slanted lines, as in games (FXAA) |
 | `detail.edge-threshold` | 0.02 to 0.3 | 0.12 | How contrasted a line must be to be smoothed |
-| `detail.restore` | `on`, `off` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
+| `detail.restore` | `on`, `off` | `on` | Firms up soft lines. Turn it off if a very sharp video looks overdrawn, since it moves a little away from the source, and with `anime4k`, which loses detail after it |
 | `detail.deband` | 0 to 2 | 0 | Hides the bands in flat gradients |
 | `detail.deband-range` | 0.25 to 4 | 1 | How far around the bands are looked for |
 | `detail.grain` | 0 to 2 | 0 | Adds film grain |
@@ -179,15 +179,27 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 | Preset | For |
 | --- | --- |
-| Natural | the defaults |
-| Sharp | more detail and a little more contrast |
-| Cinema | the full network, held back to keep the light of the film, with grain, less banding and a warmer picture |
-| Animation | cartoons and anime: little network, crisp lines, smooth flat areas |
-| Old CGI | early 2000s effects: the full network at full strength and full sharpness, close to the [before and after pictures](../README.md#before-and-after) |
-| Old video | low quality sources: banding removed, detail rebuilt |
-| Performance | the network at half its usual size: 540 lines, on a 4K video too |
+| **Everyday** | |
+| Natural | most videos, and the default settings |
+| **Where you watch** | |
+| YouTube | 1080p that was compressed, often with a face: more detail, natural skin, fewer stripes |
+| Twitch | live games: detail as steady as it gets, smooth edges, blocks and stripes held back |
+| Netflix | clean films: the full network, bright areas kept, open shadows, no stripes in the dark |
+| Prime Video | the small picture browsers get on Linux: rebuilt gently, so that faces stay right |
+| Disney+ | bright films and animation: smooth skin and flat areas, firm lines, livelier colors |
+| **What you watch** | |
+| Cinema | the mood of a film: the full network at work on light, warm tones, bright areas kept, a little grain |
+| Sharp | sport and gameplay: a strong effect, very crisp edges, livelier colors |
+| Animation | cartoons and anime: firm lines, smooth flat areas, the light of the drawing |
+| Old CGI | early 2000s effects: the full network past full strength and full sharpness, the closest to the [before and after pictures](../README.md#before-and-after) |
+| Old video | low quality uploads: detail rebuilt, stripes hidden, colors brought back |
+| **What your graphics card can hold** | |
+| Maximum | the strongest: the full network twice, for films at 24 frames per second on a fast card |
+| Performance | a modest card: the network at half its usual size, 540 lines, on a 4K video too |
 
-These 7 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.
+The service presets are settings chosen for the kind of picture each one sends. Silmaril is not affiliated with these services. A protected video is captured black on macOS; on Linux, no subscription was used to check it.
+
+These 13 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.
 
 ## Files
 

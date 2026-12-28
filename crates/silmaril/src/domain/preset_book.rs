@@ -13,12 +13,17 @@ pub struct PresetBook {
 }
 
 impl PresetBook {
-    /// Rebuilds the book from what was stored. An entry that breaks a rule is refused, so a file edited by hand cannot
-    /// shadow a built-in preset.
+    /// Rebuilds the book from what was stored. An entry that breaks a rule is refused. One that has the name of a
+    /// built-in preset, which a newer version may have brought, is kept under a name close to it.
     pub fn from_stored(presets: Vec<Preset>) -> Result<Self, PresetError> {
         let mut book = Self::default();
+        let taken: Vec<PresetName> = presets.iter().map(|preset| preset.name.clone()).collect();
 
-        for preset in presets {
+        for mut preset in presets {
+            if built_in(&preset.name).is_some() {
+                let mut names = (1..).map(|count| preset.name.variant(count));
+                preset.name = names.find(|name| !taken.contains(name)).unwrap_or(preset.name);
+            }
             book.refuse_taken(&preset.name)?;
             book.user.push(preset);
         }

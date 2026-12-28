@@ -100,7 +100,7 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.enabled` | `on`, `off` | `on` | Lance le réseau |
 | `neural.network` | `small`, `full` | `small` | `full` a un effet plus marqué et prend environ 1,7 fois plus de temps |
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Lequel des 3 rendus appris par le réseau. `bold` a plus de contraste et des visages plus chauds, `cool` a des ombres plus profondes. Les deux s'éloignent beaucoup de l'original |
-| `neural.intensity` | 0 à 5 | 0.7 | Mélange vers l'image du réseau. Au-dessus de 1, ce que le réseau a changé est multiplié ; au-dessus de 2, les visages durcissent |
+| `neural.intensity` | 0 à 5 | 0.85 | Mélange vers l'image du réseau. Au-dessus de 1, ce que le réseau a changé est multiplié ; au-dessus de 2, les visages durcissent |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
 | `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
 | `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | Le soin avec lequel `neural.stability` cherche où les choses sont allées. `off` ne calme que ce qui ne bouge pas |
@@ -132,7 +132,7 @@ Ce que le réseau a changé, son image moins la source, peut être façonné ava
 | `detail.sharpness` | 0 à 2 | 0.35 | Accentue la netteté de l'image (RCAS), autant sur chaque partie de l'échelle |
 | `detail.edge-smoothing` | 0 à 1 | 0 | Lisse les marches d'escalier des lignes penchées, comme dans les jeux (FXAA) |
 | `detail.edge-threshold` | 0.02 à 0.3 | 0.12 | Contraste à partir duquel une ligne est lissée |
-| `detail.restore` | `on`, `off` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
+| `detail.restore` | `on`, `off` | `on` | Raffermit les traits flous. À couper si une vidéo très nette paraît redessinée, car il s'éloigne un peu de la source, et avec `anime4k`, qui perd du détail après lui |
 | `detail.deband` | 0 à 2 | 0 | Cache les bandes des dégradés |
 | `detail.deband-range` | 0.25 à 4 | 1 | Distance à laquelle les bandes sont cherchées |
 | `detail.grain` | 0 à 2 | 0 | Ajoute du grain de film |
@@ -179,15 +179,27 @@ Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 | Préréglage | Pour |
 | --- | --- |
-| Natural | les valeurs par défaut |
-| Sharp | plus de détail et un peu plus de contraste |
-| Cinema | le réseau complet, retenu pour garder la lumière du film, avec du grain, moins de bandes et une image plus chaude |
-| Animation | les dessins animés : peu de réseau, des traits nets, des aplats lisses |
-| Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, proche des [images avant et après](../README.fr.md#avant-et-après) |
-| Old video | les sources de faible qualité : bandes retirées, détail refait |
-| Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
+| **Everyday** (tous les jours) | |
+| Natural | la plupart des vidéos, et les réglages par défaut |
+| **Where you watch** (où vous regardez) | |
+| YouTube | du 1080p compressé, souvent avec un visage : plus de détail, une peau naturelle, moins de bandes |
+| Twitch | les jeux en direct : le détail le plus stable, des bords lisses, blocs et bandes retenus |
+| Netflix | les films propres : le réseau complet, les zones claires gardées, des ombres ouvertes, pas de bandes dans le noir |
+| Prime Video | la petite image que les navigateurs reçoivent sur Linux : refaite en douceur, pour garder les visages justes |
+| Disney+ | les films lumineux et l'animation : peau et aplats lisses, traits fermes, couleurs plus vives |
+| **What you watch** (ce que vous regardez) | |
+| Cinema | l'ambiance d'un film : le réseau complet qui travaille la lumière, des tons chauds, les zones claires gardées, un peu de grain |
+| Sharp | le sport et le jeu : un effet marqué, des bords très nets, des couleurs plus vives |
+| Animation | les dessins animés : des traits fermes, des aplats lisses, la lumière du dessin |
+| Old CGI | les effets numériques du début des années 2000 : le réseau complet au-delà de sa pleine force et la netteté à fond, le plus proche des [images avant et après](../README.fr.md#avant-et-après) |
+| Old video | les vidéos de faible qualité : détail refait, bandes cachées, couleurs ravivées |
+| **What your graphics card can hold** (ce que votre carte peut tenir) | |
+| Maximum | le plus fort : 2 fois le réseau complet, pour des films à 24 images par seconde sur une carte rapide |
+| Performance | une carte modeste : le réseau à la moitié de sa taille habituelle, 540 lignes, sur une vidéo 4K aussi |
 
-Ces 7 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare`, `show-stats`, `graphics-card` et les touches. Leur nom fait au plus 40 caractères, casse ignorée ; `next` et `previous` sont pris par la commande.
+Les préréglages de services sont des réglages choisis pour le genre d'image que chacun envoie. Silmaril n'est affilié à aucun de ces services. Une vidéo protégée est capturée en noir sur macOS ; sur Linux, aucun abonnement n'a servi à le vérifier.
+
+Ces 13 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare`, `show-stats`, `graphics-card` et les touches. Leur nom fait au plus 40 caractères, casse ignorée ; `next` et `previous` sont pris par la commande.
 
 ## Fichiers
 
