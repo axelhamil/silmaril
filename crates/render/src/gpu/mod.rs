@@ -122,6 +122,8 @@ fn open_device(adapter: &wgpu::Adapter, neural_unavailable: Option<String>) -> a
         label: Some("silmaril"),
         required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY,
         required_limits: adapter.limits(),
+        // Few and large textures: the default sets blocks of 128 and 256 MiB aside, more than half of them empty.
+        memory_hints: wgpu::MemoryHints::MemoryUsage,
         ..Default::default()
     };
     let with_neural = neural_unavailable.is_none();
