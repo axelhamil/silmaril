@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use silmaril_settings::Network;
 
-use crate::domain::session::SessionStatus;
+use crate::domain::{session::SessionStatus, window::Window};
 
 /// What happens on its own while the panel is open.
 #[derive(Debug, Clone, PartialEq)]
@@ -13,6 +13,8 @@ pub enum Signal {
     OverlayEnded(Option<String>),
     /// Something the user asked for could not be done.
     Failed(String),
+    /// The windows open now.
+    Windows(Vec<Window>),
     SettingsChanged,
     PresetsChanged,
     ImportCancelled,

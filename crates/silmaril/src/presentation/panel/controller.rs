@@ -5,7 +5,7 @@ use std::{
         Arc,
         mpsc::{Receiver, channel},
     },
-    thread,
+    thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
@@ -37,6 +37,8 @@ use crate::{
 
 /// Time without a change before the settings are written: a slider moves 60 times a second.
 const SAVE_DELAY: Duration = Duration::from_millis(300);
+/// How often the list of windows is read again while the panel is used.
+const WINDOWS_PERIOD: Duration = Duration::from_secs(2);
 
 pub struct PanelUseCases {
     pub start: StartSession,
@@ -69,6 +71,13 @@ pub struct PanelController {
     emit: Emit,
     keys: KeyBindings,
     unsaved_since: Option<Instant>,
+    windows_read: WindowsRead,
+}
+
+/// The list of the windows, read again on its own.
+struct WindowsRead {
+    at: Instant,
+    reader: Option<JoinHandle<()>>,
 }
 
 impl PanelController {
@@ -92,7 +101,8 @@ impl PanelController {
             is_guided: !use_cases.guide.is_done(),
             ..PanelState::default()
         };
-        let mut controller = Self { use_cases, state, signals, emit, keys, unsaved_since: None };
+        let windows_read = WindowsRead { at: Instant::now(), reader: None };
+        let mut controller = Self { use_cases, state, signals, emit, keys, unsaved_since: None, windows_read };
         controller.refresh_windows();
         controller.look_for_rtx_video();
         controller.read_presets();
@@ -134,6 +144,29 @@ impl PanelController {
         if let Some(windows) = self.attempt(|use_cases| use_cases.windows.execute()) {
             self.state.show_windows(windows);
         }
+    }
+
+    /// No desktop announces to the panel that a window opened or closed. Asking takes a while on some of them: not on
+    /// the thread that draws.
+    fn follow_windows(&mut self, ui: &egui::Ui) {
+        let is_used = ui.input(|input| input.focused);
+        if !is_used {
+            return;
+        }
+
+        ui.ctx().request_repaint_after(WINDOWS_PERIOD);
+        let is_reading = self.windows_read.reader.as_ref().is_some_and(|reader| !reader.is_finished());
+        if is_reading || self.windows_read.at.elapsed() < WINDOWS_PERIOD {
+            return;
+        }
+
+        let (windows, emit) = (self.use_cases.windows.clone(), self.emit.clone());
+        let reader = thread::spawn(move || match windows.execute() {
+            Ok(windows) => emit(Signal::Windows(windows)),
+            // Told when the user asks for the list.
+            Err(error) => log::debug!("{error}"),
+        });
+        self.windows_read = WindowsRead { at: Instant::now(), reader: Some(reader) };
     }
 
     fn look_for_rtx_video(&mut self) {
@@ -333,6 +366,7 @@ impl eframe::App for PanelController {
             self.refresh_windows();
             self.look_for_rtx_video();
         }
+        self.follow_windows(ui);
 
         let before = self.state.settings.clone();
         let intents = view::show(ui, &mut self.state, self.keys);

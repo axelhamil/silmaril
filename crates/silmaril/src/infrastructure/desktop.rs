@@ -1,3 +1,4 @@
+use silmaril_platform::Target;
 use silmaril_render::Gpu;
 
 use crate::{
@@ -5,7 +6,7 @@ use crate::{
         error::{AppError, AppResult},
         ports::{DesktopReport, GpuProbe, GpuReport, WindowCatalog},
     },
-    domain::window::Window,
+    domain::{session::WindowChoice, window::Window},
 };
 
 /// The windows and the GPU of this machine.
@@ -17,14 +18,25 @@ impl WindowCatalog for Desktop {
 
         Ok(windows
             .into_iter()
-            .map(|window| Window { app: window.app, title: window.title, focused: window.focused })
+            .map(|window| Window { id: window.id, app: window.app, title: window.title, focused: window.focused })
             .collect())
+    }
+
+    fn check(&self, window: &WindowChoice) -> AppResult<()> {
+        silmaril_platform::check(&to_target(window)).map_err(AppError::Session)
     }
 
     fn desktop(&self) -> AppResult<DesktopReport> {
         let mechanism = silmaril_platform::mechanism().map_err(AppError::Windows)?;
 
         Ok(DesktopReport { name: mechanism.name.to_owned(), limit: mechanism.limit })
+    }
+}
+
+pub fn to_target(window: &WindowChoice) -> Target {
+    match window {
+        WindowChoice::Focused => Target::Focused,
+        WindowChoice::Matching(text) => Target::Matching(text.clone()),
     }
 }
 

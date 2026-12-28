@@ -50,7 +50,7 @@ fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
 }
 
 pub fn window(title: &str) -> Window {
-    Window { app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
+    Window { id: title.to_owned(), app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
 }
 
 /// A computer that can do everything, with a video open and every step unfolded.
@@ -500,7 +500,11 @@ fn the_chosen_window_stays_chosen_until_it_closes() {
     state.show_windows(vec![window("Twitch"), window("YouTube")]);
     assert_eq!(state.window, Some(window("YouTube")));
 
-    state.show_windows(vec![window("Twitch")]);
+    let next_video = Window { title: "The next video".to_owned(), ..window("YouTube") };
+    state.receive(Signal::Windows(vec![window("Twitch"), next_video.clone()]));
+    assert_eq!(state.window, Some(next_video));
+
+    state.receive(Signal::Windows(vec![window("Twitch")]));
     assert_eq!(state.window, Some(window("Twitch")));
 }
 

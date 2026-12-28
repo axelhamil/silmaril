@@ -12,7 +12,7 @@ mod screen;
 use std::{any::Any, sync::Arc};
 
 use anyhow::Context;
-use silmaril_platform::{Platform, Session, Target};
+use silmaril_platform::{Platform, Session};
 use silmaril_render::Gpu;
 use silmaril_settings::Settings;
 
@@ -20,7 +20,7 @@ use self::{
     frame_loop::{FrameLoop, Installed, Window},
     screen::Screen,
 };
-use super::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
+use super::{desktop::to_target, model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
 use crate::{
     application::{
         error::{AppError, AppResult},
@@ -70,13 +70,6 @@ impl InProcessOverlay {
 impl OverlayLauncher for InProcessOverlay {
     fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()> {
         self.run(window, settings).map_err(AppError::Session)
-    }
-}
-
-fn to_target(window: &WindowChoice) -> Target {
-    match window {
-        WindowChoice::Focused => Target::Focused,
-        WindowChoice::Matching(text) => Target::Matching(text.clone()),
     }
 }
 

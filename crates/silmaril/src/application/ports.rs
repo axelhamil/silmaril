@@ -53,6 +53,8 @@ pub trait OverlayLauncher: Send + Sync {
 
 pub trait WindowCatalog: Send + Sync {
     fn windows(&self) -> AppResult<Vec<Window>>;
+    /// Fails, with the reason, when an overlay would not find the window.
+    fn check(&self, window: &WindowChoice) -> AppResult<()>;
     fn desktop(&self) -> AppResult<DesktopReport>;
 }
 

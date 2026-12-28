@@ -18,6 +18,8 @@ pub use imp::{Browser, Session};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WindowInfo {
+    /// Stays the same when the title changes.
+    pub id: String,
     pub app: String,
     pub title: String,
     pub focused: bool,
@@ -58,6 +60,11 @@ pub fn mechanism() -> anyhow::Result<Mechanism> {
 /// Lists the windows that can be enhanced.
 pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
     imp::windows()
+}
+
+/// Fails, with the reason, when [`Session::open`] would not find the target.
+pub fn check(target: &Target) -> anyhow::Result<()> {
+    imp::check(target)
 }
 
 /// Contract of [`Session`], implemented once per system.

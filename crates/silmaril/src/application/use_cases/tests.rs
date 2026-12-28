@@ -36,12 +36,23 @@ fn sharpened(sharpness: f32) -> Settings {
 
 #[test]
 fn starting_replaces_the_running_overlay() {
-    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let windows = vec![Window { title: "YouTube".to_owned(), ..Window::default() }];
+    let world = Arc::new(World { windows, ..World::default() }.with_overlay_on("Twitch"));
 
     world.start().execute(Some("YouTube")).expect("the first overlay makes way");
 
     let overlay = world.overlay().expect("an overlay runs");
     assert_eq!(overlay.window, WindowChoice::Matching("YouTube".to_owned()));
+}
+
+#[test]
+fn a_window_that_is_not_there_leaves_the_running_overlay_alone() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let before = world.overlay();
+
+    assert!(world.start().execute(Some("nosuch")).is_err());
+
+    assert_eq!(world.overlay(), before);
 }
 
 #[test]
@@ -260,7 +271,7 @@ fn an_imported_model_reaches_the_running_overlay() {
 
 #[test]
 fn the_window_list_starts_with_the_focused_one_and_skips_the_panel() {
-    let window = |app: &str, focused| Window { app: app.to_owned(), title: String::new(), focused };
+    let window = |app: &str, focused| Window { app: app.to_owned(), focused, ..Window::default() };
     let world = World {
         windows: vec![window("mpv", false), window("silmaril", false), window("brave-browser", true)],
         ..World::default()

@@ -37,9 +37,17 @@ pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
     let compositor = Desktop::reach()?.compositor;
     let focused = compositor.focused()?;
 
-    let describe =
-        |window: Found| WindowInfo { focused: focused.as_ref() == Some(&window), app: window.app, title: window.title };
+    let describe = |window: Found| WindowInfo {
+        focused: focused.as_ref() == Some(&window),
+        id: window.id,
+        app: window.app,
+        title: window.title,
+    };
     Ok(compositor.windows()?.into_iter().map(describe).collect())
+}
+
+pub fn check(target: &Target) -> anyhow::Result<()> {
+    Desktop::reach()?.find(target).map(|_| ())
 }
 
 pub fn mechanism() -> anyhow::Result<Mechanism> {

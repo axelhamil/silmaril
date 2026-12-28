@@ -75,7 +75,7 @@ impl World {
     }
 
     pub fn start(self: &Arc<Self>) -> StartSession {
-        StartSession::new(self.clone(), self.clone(), self.clone())
+        StartSession::new(self.clone(), self.clone(), self.clone(), self.clone())
     }
 
     pub fn stop(self: &Arc<Self>) -> StopSession {
@@ -181,6 +181,15 @@ impl OverlayLauncher for World {
 impl WindowCatalog for World {
     fn windows(&self) -> AppResult<Vec<Window>> {
         Ok(self.windows.clone())
+    }
+
+    fn check(&self, window: &WindowChoice) -> AppResult<()> {
+        let is_there = match window {
+            WindowChoice::Focused => true,
+            WindowChoice::Matching(text) => self.windows.iter().any(|window| window.title.contains(text)),
+        };
+
+        if is_there { Ok(()) } else { Err(AppError::Session(anyhow::anyhow!("no such window"))) }
     }
 
     fn desktop(&self) -> AppResult<DesktopReport> {

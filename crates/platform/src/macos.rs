@@ -44,12 +44,18 @@ pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
 
     let candidates = window_list::on_screen().into_iter().filter(window_list::is_candidate);
     let infos = candidates.enumerate().map(|(position, window)| WindowInfo {
+        id: window.id.to_string(),
         app: window.app,
         title: window.title,
         focused: position == 0,
     });
 
     Ok(infos.collect())
+}
+
+pub fn check(target: &Target) -> anyhow::Result<()> {
+    ensure_permission()?;
+    find(target).map(|_| ())
 }
 
 /// Chromium shares its frames as IOSurfaces here, which another process cannot list: it is never known to play anything.
