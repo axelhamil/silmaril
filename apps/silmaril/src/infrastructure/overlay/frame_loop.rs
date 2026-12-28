@@ -8,7 +8,7 @@ use std::{
 use silmaril_neural::ModelFolder;
 use silmaril_platform::SessionEvent;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
-use silmaril_settings::{Block, Settings, SourceHeight};
+use silmaril_settings::{Block, Settings};
 use silmaril_vsr::PackageFolder;
 
 use super::{height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen, snapshot};
@@ -354,8 +354,7 @@ fn look_off(state: EngineState) -> Option<String> {
 
 /// What the renderer is asked: the loop finds the height of the video in its place.
 fn resolved(settings: &Settings, found: Option<VideoHeight>) -> Settings {
-    let lines = settings.source_height.lines(found.map(|height| height.lines));
-    let source_height = lines.map_or(SourceHeight::Capture, SourceHeight::Lines);
+    let source_height = settings.source_height.resolved(found.map(|height| height.lines));
 
     Settings { source_height, ..settings.clone() }
 }

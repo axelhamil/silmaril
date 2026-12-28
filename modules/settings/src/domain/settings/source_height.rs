@@ -43,6 +43,11 @@ impl SourceHeight {
         }
     }
 
+    /// The same height once the video is known: nothing is left to follow.
+    pub fn resolved(self, found: Option<u32>) -> Self {
+        self.lines(found).map_or(Self::Capture, Self::Lines)
+    }
+
     pub fn is_automatic(self) -> bool {
         matches!(self, Self::Auto | Self::AutoFrom(_))
     }

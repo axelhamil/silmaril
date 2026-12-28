@@ -22,6 +22,20 @@ impl UpdateRecord {
         elapsed.is_none_or(|elapsed| elapsed >= CHECK_PERIOD)
     }
 
+    /// Counted before the answer: a check that fails, or that the panel does not wait for, is one too.
+    pub fn begin_check(&mut self, now: SystemTime) {
+        self.checked_at = Some(now);
+    }
+
+    pub fn keep_answer(&mut self, latest: Version) {
+        self.latest = Some(latest);
+    }
+
+    /// This release is known: only a later one is announced.
+    pub fn dismiss(&mut self, version: Version) {
+        self.dismissed = Some(version);
+    }
+
     /// The release to announce to someone who runs `running`.
     pub fn news_for(&self, running: Version) -> Option<Version> {
         self.latest.filter(|latest| *latest > running && Some(*latest) > self.dismissed)

@@ -3,8 +3,6 @@
 mod frame_loop;
 mod height_finder;
 mod held_frame;
-#[cfg(target_os = "linux")]
-mod open_files;
 mod screen;
 #[cfg(test)]
 mod setting_proofs;
@@ -50,7 +48,7 @@ impl InProcessOverlay {
 
     fn run(&self, target: &Target, settings: Settings) -> anyhow::Result<()> {
         #[cfg(target_os = "linux")]
-        open_files::raise_limit();
+        raise_open_files_limit();
 
         let (live, commands) = LiveSession::new(wanted(target));
         let live = Arc::new(live);
@@ -73,6 +71,19 @@ impl InProcessOverlay {
 impl OverlayLauncher for InProcessOverlay {
     fn launch(&self, target: &Target, settings: Settings) -> AppResult<()> {
         self.run(target, settings).map_err(AppError::Session)
+    }
+}
+
+/// NVIDIA's libraries keep a few files open for each load of RTX Video, and crash the process at the usual limit of 1024.
+#[cfg(target_os = "linux")]
+fn raise_open_files_limit() {
+    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+
+    let limit = getrlimit(Resource::Nofile);
+    let raised = Rlimit { current: limit.maximum, ..limit };
+
+    if let Err(error) = setrlimit(Resource::Nofile, raised) {
+        log::warn!("cannot raise the limit of open files: {error}");
     }
 }
 
