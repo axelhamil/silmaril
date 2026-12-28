@@ -13,7 +13,6 @@ use super::{
     diagnose::{Diagnose, Finding},
     dismiss_update::DismissUpdate,
     doubles::World,
-    import_model::ImportModel,
     install_rtx_video::{InstallOutcome, InstallRtxVideo},
     look_for_update::LookForUpdate,
     remove_rtx_video::RemoveRtxVideo,
@@ -92,16 +91,6 @@ fn without_an_overlay_there_is_no_picture_to_take() {
 }
 
 #[test]
-fn an_imported_model_reaches_the_running_overlay() {
-    let world = Arc::new(World::default().with_overlay_on("Twitch"));
-
-    ImportModel::new(world.clone(), world.clone()).execute(Path::new("nvngx_dlssnr.dll")).expect("imports");
-
-    let overlay = world.overlay().expect("still running");
-    assert_eq!(overlay.models, [Network::Small, Network::Full]);
-}
-
-#[test]
 fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     let findings = |world: World| -> Vec<(&'static str, Finding)> {
         let world = Arc::new(world);
@@ -128,12 +117,8 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     assert!(in_a_window.contains(&("Desktop", Finding::Optional)));
     assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
 
-    let installed = |damage| World {
-        models: Mutex::new(vec![Network::Small]),
-        has_rtx_video: Mutex::new(true),
-        damage,
-        ..World::default()
-    };
+    let installed =
+        |damage| World { models: vec![Network::Small], has_rtx_video: Mutex::new(true), damage, ..World::default() };
     let (sound, damaged) = (findings(installed(None)), findings(installed(Some("cut"))));
     for subject in ["Model", "RTX Video"] {
         assert!(sound.contains(&(subject, Finding::Works)));

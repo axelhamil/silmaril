@@ -1,14 +1,15 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use silmaril_neural::model::{self, Model};
 use silmaril_settings::Network;
 
+use super::Model;
 use crate::application::{
-    error::{AppError, AppResult},
+    error::{NeuralError, NeuralResult},
     ports::model_repository::ModelRepository,
 };
 
+/// Where the networks of the user are, once imported.
 #[derive(Clone)]
 pub struct ModelFolder {
     path: PathBuf,
@@ -20,24 +21,20 @@ impl ModelFolder {
     }
 
     pub fn models(&self) -> Vec<Model> {
-        model::find_all(&self.path)
+        super::find_all(&self.path)
     }
 
     fn read(&self, dll: &Path) -> anyhow::Result<Vec<Model>> {
         anyhow::ensure!(dll.is_file(), "{} is not a file", dll.display());
         std::fs::create_dir_all(&self.path).with_context(|| format!("cannot create {}", self.path.display()))?;
 
-        let models =
-            model::import(dll, &self.path).with_context(|| format!("cannot read a model out of {}", dll.display()))?;
-        anyhow::ensure!(!models.is_empty(), "{} holds no DLSS 5 network", dll.display());
-
-        Ok(models)
+        super::import(dll, &self.path).with_context(|| format!("cannot read a model out of {}", dll.display()))
     }
 }
 
 impl ModelRepository for ModelFolder {
-    fn import(&self, dll: &Path) -> AppResult<Vec<Network>> {
-        let models = self.read(dll).map_err(AppError::Model)?;
+    fn import(&self, dll: &Path) -> NeuralResult<Vec<Network>> {
+        let models = self.read(dll).map_err(NeuralError::Model)?;
 
         Ok(models.into_iter().map(|model| model.network).collect())
     }
@@ -46,9 +43,9 @@ impl ModelRepository for ModelFolder {
         self.models().into_iter().map(|model| model.network).collect()
     }
 
-    fn check(&self, network: Network) -> AppResult<()> {
-        let model = model::find(&self.path, network);
+    fn check(&self, network: Network) -> NeuralResult<()> {
+        let model = super::find(&self.path, network);
 
-        model.map_or(Ok(()), |model| model.check()).map_err(AppError::Model)
+        model.map_or(Ok(()), |model| model.check()).map_err(NeuralError::Model)
     }
 }

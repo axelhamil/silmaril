@@ -5,6 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use silmaril_neural::ModelFolder;
 use silmaril_platform::SessionEvent;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
 use silmaril_settings::{Block, Settings, SourceHeight};
@@ -20,7 +21,7 @@ use crate::{
         },
         video_height::VideoHeight,
     },
-    infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},
+    infrastructure::rtx_video_folder::RtxVideoFolder,
 };
 
 const STATUS_INTERVAL: Duration = Duration::from_millis(250);

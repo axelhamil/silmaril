@@ -13,41 +13,31 @@ const FORBIDDEN: [(&str, &[&str]); 4] = [
             "application",
             "infrastructure",
             "presentation",
-            "silmaril_platform::Session",
-            "silmaril_render",
             "silmaril_neural",
+            "silmaril_platform",
+            "silmaril_render",
             "silmaril_vsr",
             "wgpu::",
             "egui",
             "std::fs",
         ],
     ),
-    (
-        "application",
-        &[
-            "infrastructure",
-            "presentation",
-            "silmaril_platform::Session",
-            "silmaril_render",
-            "silmaril_neural",
-            "silmaril_vsr",
-            "wgpu::",
-            "egui",
-            "std::fs",
-        ],
-    ),
+    ("application", &["infrastructure", "presentation", "silmaril_render", "wgpu::", "egui", "std::fs"]),
     ("infrastructure", &["presentation", "egui"]),
-    (
-        "presentation",
-        &[
-            "infrastructure",
-            "silmaril_platform::Session",
-            "silmaril_render",
-            "silmaril_neural",
-            "silmaril_vsr",
-            "wgpu::",
-        ],
-    ),
+    ("presentation", &["infrastructure", "silmaril_render", "wgpu::"]),
+];
+
+/// What the modules offer to `infrastructure` and `main.rs` alone. The other layers take their domain types, ports and
+/// use cases.
+const ADAPTERS: [&str; 8] = [
+    "TomlSettings",
+    "TomlPresets",
+    "SystemWindows",
+    "Session::open",
+    "ModelFolder",
+    "NeuralPass",
+    "PackageFolder",
+    "SuperResolution",
 ];
 
 fn rust_files(folder: &Path) -> Vec<PathBuf> {
@@ -59,7 +49,12 @@ fn rust_files(folder: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The code without its tests, which may reach for any adapter.
+/// Whole files of tests, which may reach for any adapter.
+fn is_test(path: &Path) -> bool {
+    path.file_stem().is_some_and(|name| name == "tests" || name == "doubles")
+}
+
+/// The code without its tests.
 fn shipped_code(path: &Path) -> String {
     let text = fs::read_to_string(path).expect("a readable file");
     let code = text.split("#[cfg(test)]\nmod tests {").next().unwrap_or_default();
@@ -75,9 +70,10 @@ fn no_layer_knows_the_ones_around_it() {
         let files = rust_files(&source.join(layer));
         assert!(!files.is_empty(), "{layer} has no file");
 
-        for file in files {
-            let code = shipped_code(&file);
-            let found: Vec<_> = forbidden.iter().filter(|name| code.contains(**name)).collect();
+        let adapters: &[&str] = if layer == "infrastructure" { &[] } else { &ADAPTERS };
+        for file in files.iter().filter(|file| !is_test(file)) {
+            let code = shipped_code(file);
+            let found: Vec<_> = forbidden.iter().chain(adapters).filter(|name| code.contains(**name)).collect();
             assert!(found.is_empty(), "{} names {found:?}", file.display());
         }
     }

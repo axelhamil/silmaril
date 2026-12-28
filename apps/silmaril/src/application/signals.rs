@@ -19,7 +19,7 @@ pub enum Signal {
     SettingsChanged,
     PresetsChanged,
     ImportCancelled,
-    Imported(Vec<Network>),
+    ModelImported(Vec<Network>),
     /// The full path of a look.
     LookChosen(String),
     /// How many bytes of the RTX Video package have arrived.

@@ -1,12 +1,10 @@
 use std::sync::Arc;
 
+use silmaril_neural::ModelRepository;
 use silmaril_platform::{Mechanism, WindowCatalog};
 use silmaril_settings::{Choice, PresetRepository, SettingsRepository};
 
-use crate::application::ports::{
-    gpu_probe::GpuProbe, model_repository::ModelRepository, session_control::SessionControl,
-    video_package::VideoPackage,
-};
+use crate::application::ports::{gpu_probe::GpuProbe, session_control::SessionControl, video_package::VideoPackage};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Finding {

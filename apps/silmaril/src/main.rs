@@ -16,6 +16,7 @@ use std::{
 };
 
 use clap::Parser;
+use silmaril_neural::{ImportModel, ModelFolder, ModelRepository};
 use silmaril_platform::{ListWindows, SystemWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, DeletePreset, LiveSettings, PresetRepository, RenamePreset, SavePreset, SettingsRepository,
@@ -24,24 +25,21 @@ use silmaril_settings::{
 
 use crate::{
     application::{
-        event_handlers::show_settings::ShowSettings,
-        ports::{
-            model_repository::ModelRepository, overlay_launcher::OverlayLauncher, session_control::SessionControl,
-            video_package::VideoPackage,
-        },
+        event_handlers::{reload_engines::ReloadEngines, show_settings::ShowSettings},
+        ports::{overlay_launcher::OverlayLauncher, session_control::SessionControl, video_package::VideoPackage},
         services::live_session::{Command as LiveCommand, LiveSession},
         signals::Emit,
         use_cases::{
-            diagnose::Diagnose, dismiss_update::DismissUpdate, import_model::ImportModel,
-            install_rtx_video::InstallRtxVideo, look_for_update::LookForUpdate, remove_rtx_video::RemoveRtxVideo,
-            start_session::StartSession, take_screenshot::TakeScreenshot, toggle_session::ToggleSession,
+            diagnose::Diagnose, dismiss_update::DismissUpdate, install_rtx_video::InstallRtxVideo,
+            look_for_update::LookForUpdate, remove_rtx_video::RemoveRtxVideo, start_session::StartSession,
+            take_screenshot::TakeScreenshot, toggle_session::ToggleSession,
         },
     },
     infrastructure::{
         detached_overlay::DetachedOverlay, github_releases::GithubReleases, graphics_cards::GraphicsCards,
-        guide_mark::GuideMark, model_folder::ModelFolder, overlay::InProcessOverlay, paths::Paths,
-        picture_album::PictureAlbum, rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch,
-        socket_client::SocketClient, toml_update_record::TomlUpdateRecord,
+        guide_mark::GuideMark, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
+        rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch, socket_client::SocketClient,
+        toml_update_record::TomlUpdateRecord,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -85,6 +83,7 @@ struct Adapters {
     rtx_video: RtxVideoFolder,
     session: Arc<dyn SessionControl>,
     show_settings: Arc<ShowSettings>,
+    reload_engines: Arc<ReloadEngines>,
     socket: SocketClient,
     windows: Arc<dyn WindowCatalog>,
     graphics_cards: Arc<GraphicsCards>,
@@ -104,6 +103,7 @@ impl Adapters {
             model_folder,
             rtx_video: RtxVideoFolder::new(paths.rtx_video.clone()),
             show_settings: Arc::new(ShowSettings::new(session.clone())),
+            reload_engines: Arc::new(ReloadEngines::new(session.clone())),
             session,
             socket,
             windows: Arc::new(SystemWindows),
@@ -129,7 +129,7 @@ impl Adapters {
     }
 
     fn import_model(&self) -> ImportModel {
-        ImportModel::new(self.models.clone(), self.session.clone())
+        ImportModel::new(self.models.clone(), self.reload_engines.clone())
     }
 
     fn rtx_video(&self) -> Arc<dyn VideoPackage> {

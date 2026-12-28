@@ -3803,6 +3803,7 @@ dependencies = [
  "png",
  "serde",
  "serde_json",
+ "silmaril-kit",
  "silmaril-settings",
  "thiserror 2.0.25",
 ]

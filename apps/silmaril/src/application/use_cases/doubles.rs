@@ -5,6 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use silmaril_neural::{ModelRepository, NeuralError, NeuralResult};
 use silmaril_platform::{Mechanism, PlatformError, PlatformResult, Target, WindowCatalog, WindowInfo};
 use silmaril_settings::{Network, Settings, TomlPresets, TomlSettings};
 use tempfile::TempDir;
@@ -17,7 +18,6 @@ use crate::{
         ports::{
             album::Album,
             gpu_probe::{GpuProbe, GpuReport},
-            model_repository::ModelRepository,
             overlay_launcher::OverlayLauncher,
             release_feed::ReleaseFeed,
             session_control::SessionControl,
@@ -44,7 +44,7 @@ impl Default for Files {
 #[derive(Default)]
 pub struct World {
     pub files: Files,
-    pub models: Mutex<Vec<Network>>,
+    pub models: Vec<Network>,
     pub has_rtx_video: Mutex<bool>,
     pub overlay: Mutex<Option<Overlay>>,
     pub pictures: Mutex<Vec<PathBuf>>,
@@ -64,7 +64,6 @@ pub struct World {
 pub struct Overlay {
     pub target: Target,
     pub settings: Settings,
-    pub models: Vec<Network>,
     pub has_rtx_video: bool,
 }
 
@@ -73,7 +72,6 @@ impl World {
         let overlay = Overlay {
             target: Target::Matching(window.to_owned()),
             settings: Settings::default(),
-            models: Vec::new(),
             has_rtx_video: false,
         };
         *lock(&self.overlay) = Some(overlay);
@@ -114,17 +112,16 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl ModelRepository for World {
-    fn import(&self, _dll: &Path) -> AppResult<Vec<Network>> {
-        *lock(&self.models) = vec![Network::Small, Network::Full];
+    fn import(&self, _dll: &Path) -> NeuralResult<Vec<Network>> {
         Ok(self.imported())
     }
 
     fn imported(&self) -> Vec<Network> {
-        lock(&self.models).clone()
+        self.models.clone()
     }
 
-    fn check(&self, _network: Network) -> AppResult<()> {
-        self.damage.map_or(Ok(()), |damage| Err(AppError::Model(anyhow::anyhow!(damage))))
+    fn check(&self, _network: Network) -> NeuralResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(NeuralError::Model(anyhow::anyhow!(damage))))
     }
 }
 
@@ -166,7 +163,6 @@ impl SessionControl for World {
 
     fn reload_models(&self) -> AppResult<()> {
         if let Some(overlay) = lock(&self.overlay).as_mut() {
-            overlay.models = self.imported();
             overlay.has_rtx_video = self.is_installed();
         }
         Ok(())
@@ -189,8 +185,7 @@ impl OverlayLauncher for World {
             return Err(AppError::Session(anyhow::anyhow!("an overlay already runs")));
         }
 
-        *overlay =
-            Some(Overlay { target: target.clone(), settings, models: Vec::new(), has_rtx_video: self.is_installed() });
+        *overlay = Some(Overlay { target: target.clone(), settings, has_rtx_video: self.is_installed() });
         Ok(())
     }
 }

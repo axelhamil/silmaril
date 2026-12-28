@@ -5,16 +5,16 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
+use silmaril_neural::{ImportModel, ModelRepository};
 use silmaril_platform::ListWindows;
 use silmaril_settings::{ApplyPreset, Choice, PresetPick, SettingKey, ToggleCompare, UpdateSetting};
 
 use crate::application::{
     error::AppResult,
     package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-    ports::{model_repository::ModelRepository, session_control::SessionControl, video_package::VideoPackage},
+    ports::{session_control::SessionControl, video_package::VideoPackage},
     use_cases::{
         diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
-        import_model::ImportModel,
         install_rtx_video::{InstallOutcome, InstallRtxVideo},
         remove_rtx_video::RemoveRtxVideo,
         start_session::StartSession,

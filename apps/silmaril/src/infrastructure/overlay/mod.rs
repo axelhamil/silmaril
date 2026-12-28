@@ -13,6 +13,7 @@ mod snapshot;
 use std::{any::Any, sync::Arc};
 
 use anyhow::Context;
+use silmaril_neural::ModelFolder;
 use silmaril_platform::{Platform, Session, Target};
 use silmaril_render::Gpu;
 use silmaril_settings::Settings;
@@ -21,7 +22,7 @@ use self::{
     frame_loop::{FrameLoop, Installed, Window},
     screen::Screen,
 };
-use super::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
+use super::rtx_video_folder::RtxVideoFolder;
 use crate::{
     application::{
         error::{AppError, AppResult},

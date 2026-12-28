@@ -1,7 +1,6 @@
 pub mod album;
 pub mod gpu_probe;
 pub mod guide_repository;
-pub mod model_repository;
 pub mod overlay_launcher;
 pub mod release_feed;
 pub mod session_control;

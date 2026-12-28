@@ -162,7 +162,7 @@ impl PanelState {
             }
             Signal::Windows(windows) => self.show_windows(windows),
             Signal::ImportCancelled => self.is_importing = false,
-            Signal::Imported(networks) => {
+            Signal::ModelImported(networks) => {
                 self.is_importing = false;
                 self.machine.imported = networks;
                 self.notice = Some(Notice::Info("The model is imported. DLSS 5 is ready.".to_owned()));

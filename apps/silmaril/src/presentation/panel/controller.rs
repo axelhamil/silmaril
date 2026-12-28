@@ -10,6 +10,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+use silmaril_neural::{ImportModel, ModelRepository};
 use silmaril_platform::{ListWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, BuiltIn, DeletePreset, History, LiveSettings, PresetBook, PresetPick, PresetRepository, RenamePreset,
@@ -25,13 +26,13 @@ use crate::{
     application::{
         error::AppResult,
         ports::{
-            gpu_probe::GpuProbe, guide_repository::GuideRepository, model_repository::ModelRepository,
-            session_control::SessionControl, video_package::VideoPackage,
+            gpu_probe::GpuProbe, guide_repository::GuideRepository, session_control::SessionControl,
+            video_package::VideoPackage,
         },
         signals::{Emit, Signal},
         use_cases::{
-            dismiss_update::DismissUpdate, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
-            look_for_update::LookForUpdate, start_session::StartSession, take_screenshot::TakeScreenshot,
+            dismiss_update::DismissUpdate, install_rtx_video::InstallRtxVideo, look_for_update::LookForUpdate,
+            start_session::StartSession, take_screenshot::TakeScreenshot,
         },
     },
     domain::{
@@ -418,7 +419,7 @@ impl PanelController {
 
 fn imported(import: &ImportModel, dll: &Path) -> Signal {
     match import.execute(dll) {
-        Ok(networks) => Signal::Imported(networks),
+        Ok(networks) => Signal::ModelImported(networks),
         Err(error) => Signal::Failed(error.to_string()),
     }
 }

@@ -1,6 +1,5 @@
 pub mod diagnose;
 pub mod dismiss_update;
-pub mod import_model;
 pub mod install_rtx_video;
 pub mod look_for_update;
 pub mod remove_rtx_video;
