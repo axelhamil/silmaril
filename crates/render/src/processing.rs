@@ -68,10 +68,8 @@ impl Processing<'_> {
     }
 
     fn scale(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
-        let source = picture.size;
         let output = self.plan.output;
-        let is_enlarging = output.0 >= source.0 && output.1 >= source.1 && output != source;
-        if is_enlarging || (output == source && self.upscale.cleans_at_same_size()) {
+        if self.upscale.has_work(picture.size, output) {
             picture = self.upscale.record(recorder, self.targets, &picture, output);
         }
 

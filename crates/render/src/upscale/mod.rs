@@ -24,7 +24,7 @@ pub(crate) struct Picture {
 
 /// Owns whatever its method needs: pipelines, weights, intermediate textures.
 pub(crate) trait Upscale {
-    /// Records the passes enlarging `picture` towards `wanted`, and is not called when there is nothing to enlarge.
+    /// Records the passes enlarging `picture` towards `wanted`, and is only called when [`Self::has_work`].
     ///
     /// The result may have another size, as the output of a network with a fixed factor does: the renderer resamples it.
     fn record(
@@ -38,6 +38,14 @@ pub(crate) trait Upscale {
     /// Whether it also has something to do for a picture that is already at the wanted size.
     fn cleans_at_same_size(&self) -> bool {
         false
+    }
+
+    /// It never makes a picture smaller.
+    fn has_work(&self, from: Size, to: Size) -> bool {
+        if from == to {
+            return self.cleans_at_same_size();
+        }
+        to.0 >= from.0 && to.1 >= from.1
     }
 
     /// Whether dropping it now would wait for a load.

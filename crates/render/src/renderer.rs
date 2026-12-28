@@ -40,6 +40,8 @@ pub struct Renderer {
     upscaler: (Upscaler, VideoQuality),
     rtx_video: Option<Package>,
     upscale: Box<dyn Upscale>,
+    /// Whether the last frame gave it something to do.
+    is_upscaling: bool,
     /// Replaced while they were loading: dropped once they have finished, so that no frame waits.
     retired: Vec<Box<dyn Upscale>>,
     /// Made when it is first used, and dropped once it is turned off.
@@ -64,6 +66,7 @@ impl Renderer {
             upscaler: (settings.upscaler, settings.rtx_video_quality),
             rtx_video: None,
             upscale: upscale::create(&settings, None, &gpu.device, &passes),
+            is_upscaling: true,
             retired: Vec::new(),
             restore: None,
             stability: Stability::new(&gpu.device, &passes),
@@ -116,7 +119,11 @@ impl Renderer {
 
     /// Where the upscaler stands, as of the last frame it enlarged. FSR 1 stands in whenever it does not run.
     pub fn upscaler_state(&self) -> EngineState {
-        self.upscale.state()
+        match self.upscale.state() {
+            // Only a frame it works on ends its load.
+            EngineState::Loading if !self.is_upscaling => EngineState::Running,
+            state => state,
+        }
     }
 
     /// Whether something the settings ask for is still loading: the same frame will look different once it is there.
@@ -146,6 +153,7 @@ impl Renderer {
         self.collect_timings(gpu)?;
         self.follow_upscaler(gpu);
         self.follow_restore(gpu, &plan);
+        self.is_upscaling = plan.size_at(Block::Upscale).is_some_and(|size| self.upscale.has_work(size, plan.output));
         self.wanted = self.wanted_network(&plan);
         self.frames = self.frames.wrapping_add(1);
 

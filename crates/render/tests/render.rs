@@ -382,6 +382,22 @@ fn anime4k_leaves_a_small_enlargement_to_fsr_and_says_so() -> anyhow::Result<()>
     Ok(())
 }
 
+#[test]
+fn an_upscaler_with_nothing_to_enlarge_is_not_loading() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = pattern(320, 180);
+    let settings = Settings { upscaler: Upscaler::Anime4k, ..neutral() };
+
+    for size in [(320, 180), (160, 90)] {
+        let mut renderer = Renderer::new(&gpu, Vec::new(), settings.clone(), FORMAT)?;
+
+        renderer.render(&gpu, &upload(&gpu, &frame), &create_target(&gpu, size.0, size.1))?;
+
+        assert!(!renderer.is_loading(), "{size:?}");
+    }
+    Ok(())
+}
+
 /// 1.5 and 3 times: the result is brought to the size of the output from twice that of the video.
 #[test]
 fn anime4k_reaches_sizes_other_than_double() -> anyhow::Result<()> {
