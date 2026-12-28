@@ -17,7 +17,7 @@ macro_rules! amounts {
             $(pub const $range: std::ops::RangeInclusive<f32> = $low..=$high;)+
 
             pub(crate) fn sanitize(&mut self) {
-                $(crate::fix(&mut self.$field, Self::$range, $default);)+
+                $(crate::domain::values::fix(&mut self.$field, Self::$range, $default);)+
             }
         }
 

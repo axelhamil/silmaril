@@ -133,6 +133,6 @@ impl Lut {
     pub const STRENGTH: std::ops::RangeInclusive<f32> = 0.0..=1.0;
 
     pub(crate) fn sanitize(&mut self) {
-        crate::fix(&mut self.strength, Self::STRENGTH, 1.0);
+        crate::domain::values::fix(&mut self.strength, Self::STRENGTH, 1.0);
     }
 }
