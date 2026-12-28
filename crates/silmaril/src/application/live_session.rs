@@ -8,7 +8,7 @@ use silmaril_settings::Settings;
 use crate::domain::session::SessionStatus;
 
 pub enum Command {
-    Apply(Settings),
+    Apply(Box<Settings>),
     ReloadModels,
     Stop,
 }

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, anyhow};
 use silmaril_neural::model::{Model, Network};
 use silmaril_neural::{Conditioning, NeuralPass, VulkanHandles};
-use silmaril_settings::{Neural, Style};
+use silmaril_settings::{Settings, Style};
 
 use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
 use crate::gpu::{Gpu, interop};
@@ -22,17 +22,22 @@ pub(crate) struct Key {
     pub size: Size,
 }
 
-pub(crate) fn conditioning(settings: &Neural) -> Conditioning {
-    Conditioning {
-        local_tone: settings.light,
-        local_structure: settings.texture,
-        skin_structure: settings.skin_texture,
-        style: match settings.style {
-            Style::Standard => 0,
-            Style::Bold => 1,
-            Style::Cool => 2,
-        },
-    }
+/// What the first pass of the network is asked for, then the others.
+pub(crate) fn conditionings(settings: &Settings) -> [Conditioning; 2] {
+    let Settings { neural, repeat, .. } = settings;
+    let first = conditioning(neural.style, [neural.light, neural.texture, neural.skin_texture]);
+    let own = conditioning(repeat.pass_style, [repeat.pass_light, repeat.pass_texture, repeat.pass_skin_texture]);
+
+    [first, if repeat.custom { own } else { first }]
+}
+
+fn conditioning(style: Style, [local_tone, local_structure, skin_structure]: [f32; 3]) -> Conditioning {
+    let style = match style {
+        Style::Standard => 0,
+        Style::Bold => 1,
+        Style::Cool => 2,
+    };
+    Conditioning { local_tone, local_structure, skin_structure, style }
 }
 
 pub(crate) struct NeuralStage {

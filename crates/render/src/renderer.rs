@@ -8,12 +8,14 @@ use crate::anime4k::{Loader, RESTORE};
 use crate::engine::EngineState;
 use crate::gpu::Gpu;
 use crate::layout::{Size, letterbox, source_size, work_size};
+use crate::light::Light;
 use crate::neural::{Key, NeuralStage};
 use crate::params::{FrameContext, Params};
 use crate::passes::{Draw, Passes};
 use crate::plan::Plan;
 use crate::processing::Processing;
 use crate::recorder::{Recorder, attachment};
+use crate::split::Split;
 use crate::stability::Stability;
 use crate::targets::Targets;
 use crate::text::StatsLine;
@@ -48,6 +50,9 @@ pub struct Renderer {
     restore: Option<Loader>,
     neural: NeuralStage,
     stability: Stability,
+    split: Split,
+    /// Made when a setting first depends on it.
+    light: Option<Light>,
     wanted: Option<Key>,
     timer: Option<Timer>,
     timings: Vec<Timing>,
@@ -70,6 +75,8 @@ impl Renderer {
             retired: Vec::new(),
             restore: None,
             stability: Stability::new(&gpu.device, &passes),
+            split: Split::default(),
+            light: None,
             settings: settings.sanitized(),
             format,
             passes,
@@ -156,10 +163,12 @@ impl Renderer {
         self.is_upscaling = plan.size_at(Block::Upscale).is_some_and(|size| self.upscale.has_work(size, plan.output));
         self.wanted = self.wanted_network(&plan);
         self.frames = self.frames.wrapping_add(1);
+        self.split.follow(&self.settings.change);
+        let scene = self.follow_light(gpu, &plan);
 
         let engine = self.neural.advance(&self.passes, self.wanted);
         let stability = match &engine {
-            Some(engine) => self.stability.follow(gpu, &self.settings.neural, engine.key),
+            Some(engine) => self.stability.follow(gpu, &self.settings, engine.key),
             None => 0.0,
         };
         let context = FrameContext {
@@ -169,6 +178,7 @@ impl Renderer {
             rect,
             neural_stride: engine.as_ref().map_or(0, |engine| engine.stride),
             stability,
+            scene_gain: scene_gain(self.settings.change.dark_scenes, scene),
             seed: self.frames,
             linear_target: self.format.has_srgb_suffix(),
         };
@@ -180,6 +190,9 @@ impl Renderer {
         self.passes.write_params(&gpu.queue, &params);
 
         let mut recorder = Recorder::new(gpu, &self.passes, self.timer.as_mut());
+        if let Some(light) = &mut self.light {
+            light.record(&mut recorder, &view);
+        }
         let mut processing = Processing {
             settings: &self.settings,
             plan: &plan,
@@ -187,6 +200,7 @@ impl Renderer {
             upscale: self.upscale.as_mut(),
             restore: self.restore.as_mut(),
             stability: &mut self.stability,
+            split: &mut self.split,
         };
         let captured = Picture { view: view.clone(), size: frame_size };
         let (picture, neural) = processing.run(&mut recorder, captured, source, engine);
@@ -195,6 +209,9 @@ impl Renderer {
         recorder.enter(Stage::Output);
         recorder.draw(self.passes.draw(Draw::Present), &picture, &view, &target_view, &[]);
         let cpu = recorder.finish(started);
+        if let Some(light) = &mut self.light {
+            light.submitted();
+        }
 
         self.targets.trim();
         self.update_stats(source, plan.output, neural, cpu);
@@ -227,6 +244,16 @@ impl Renderer {
         } else if self.restore.is_none() {
             self.restore = Some(Loader::new(&gpu.device, &RESTORE));
         }
+    }
+
+    /// The light of the scene, once known, when a setting depends on it.
+    fn follow_light(&mut self, gpu: &Gpu, plan: &Plan) -> Option<f32> {
+        if self.settings.change.dark_scenes == 0.0 || plan.size_at(Block::Neural).is_none() {
+            self.light = None;
+            return None;
+        }
+
+        self.light.get_or_insert_with(|| Light::new(&gpu.device, &self.passes)).follow()
     }
 
     fn create_upscaler(&mut self, gpu: &Gpu) {
@@ -272,4 +299,10 @@ impl Renderer {
         }
         Ok(())
     }
+}
+
+/// How much stronger the network gets in a scene of that light. A scene is dark under 10 %, and lit above 40 %.
+fn scene_gain(strength: f32, light: Option<f32>) -> f32 {
+    let darkness = light.map_or(0.0, |light| ((0.4 - light) / 0.3).clamp(0.0, 1.0));
+    1.0 + strength * darkness
 }

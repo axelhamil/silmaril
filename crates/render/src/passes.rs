@@ -22,6 +22,7 @@ pub(crate) enum Draw {
     ToWork,
     Blend,
     BlendSteady,
+    TakeChange,
     Deband,
     ToOutput,
     Sharpness,
@@ -31,12 +32,13 @@ pub(crate) enum Draw {
 
 impl Draw {
     /// In the order of the declaration, which indexes the pipelines.
-    const ALL: [Self; 10] = [
+    const ALL: [Self; 11] = [
         Self::ToSource,
         Self::Denoise,
         Self::ToWork,
         Self::Blend,
         Self::BlendSteady,
+        Self::TakeChange,
         Self::Deband,
         Self::ToOutput,
         Self::Sharpness,
@@ -52,6 +54,7 @@ impl Draw {
             Self::ToWork => "to_work",
             Self::Blend => "blend",
             Self::BlendSteady => "blend_steady",
+            Self::TakeChange => "take_change",
             Self::Deband => "deband",
             Self::ToOutput => "to_output",
             Self::Sharpness => "sharpness",
@@ -64,7 +67,7 @@ impl Draw {
         match self {
             Self::ToSource | Self::ToWork | Self::ToOutput => shader!("scale"),
             Self::Denoise => shader!("denoise"),
-            Self::Blend | Self::BlendSteady => shader!("blend"),
+            Self::Blend | Self::BlendSteady | Self::TakeChange => shader!("blend"),
             Self::Deband => shader!("deband"),
             Self::Sharpness | Self::Color | Self::Present => shader!("present"),
         }
@@ -120,7 +123,7 @@ impl Passes {
         let writing = pipeline_layout(device, &[Some(&pictures), Some(&writable_field)]);
 
         let draw = |draw: Draw| {
-            let extra: &[_] = if matches!(draw, Draw::Blend) { &[&readable_field] } else { &[] };
+            let extra: &[_] = if matches!(draw, Draw::Blend | Draw::TakeChange) { &[&readable_field] } else { &[] };
             let format = if matches!(draw, Draw::Present) { target_format } else { WORKING_FORMAT };
             draw_pass(device, &pictures, extra, draw.label(), draw.source(), format)
         };
@@ -246,6 +249,31 @@ fn pictures_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
             entry(2, PICTURE),
             entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
         ],
+    })
+}
+
+/// One more picture to read, for the passes that need 3.
+pub(crate) fn picture_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("picture"),
+        entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::FRAGMENT,
+            ty: PICTURE,
+            count: None,
+        }],
+    })
+}
+
+pub(crate) fn bind_picture(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    picture: &wgpu::TextureView,
+) -> wgpu::BindGroup {
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("picture"),
+        layout,
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(picture) }],
     })
 }
 

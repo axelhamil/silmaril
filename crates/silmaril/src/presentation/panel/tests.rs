@@ -193,11 +193,18 @@ fn every_control_has_a_tooltip() {
 
 #[test]
 fn every_setting_is_within_reach() {
-    let harness = open(700.0, ready());
+    let mut harness = open(700.0, ready());
+    let keys = SettingKey::ALL.iter().filter(|key| ![Step::View, Step::Order].contains(&key.definition().step));
 
-    for key in SettingKey::ALL.iter().filter(|key| ![Step::View, Step::Order].contains(&key.definition().step)) {
-        let label = key.definition().label;
-        assert!(harness.query_all_by_label(label).next().is_some(), "{label}");
+    for setting in keys.map(|key| key.definition()) {
+        // What is folded is found by the search.
+        let search = if setting.fold.is_some() { setting.label } else { "" };
+        if harness.state().state.search != search {
+            harness.state_mut().state.search = search.to_owned();
+            harness.run();
+        }
+
+        assert!(harness.query_all_by_label(setting.label).next().is_some(), "{}", setting.label);
     }
 }
 

@@ -18,7 +18,7 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 3. **The blocks**, in the order of the `order` setting. By default:
    - **Denoise**, optional.
    - **Restore lines**, optional: Restore CNN S of Anime4K, a small network for animation.
-   - **Neural pass**, optional: the network runs at `neural.size-limit` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
+   - **Neural pass**, optional: the network runs at `neural.size-limit` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, shaped by the `change` settings, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
    - **Debanding**, optional.
    - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. RTX Video also runs when the size does not change, to remove artifacts. The blocks before it work at the size of the source, those after it at the size of the output.
    - **RCAS sharpening**, then **colours**.

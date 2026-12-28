@@ -8,7 +8,9 @@ use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{EngineState, Gpu, Renderer};
-use silmaril_settings::{Block, Color, Compare, Detail, Neural, Order, OutputSize, Settings, SourceHeight, Upscaler};
+use silmaril_settings::{
+    Block, Change, Color, Compare, Detail, Neural, Order, OutputSize, Repeat, Settings, SourceHeight, Upscaler,
+};
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
@@ -70,7 +72,7 @@ fn turned_off_everything_else_is_ignored() -> anyhow::Result<()> {
     let settings = Settings {
         enabled: false,
         source_height: SourceHeight::Lines(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0, restore: true },
+        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0, restore: true, ..Default::default() },
         color: gray(),
         compare: Compare { enabled: true, position: 0.5 },
         ..Default::default()
@@ -595,7 +597,16 @@ fn above_one_the_change_of_the_network_is_multiplied() -> anyhow::Result<()> {
 }
 
 fn render_with_network(gpu: &Gpu, models: &[Model], neural: Neural, frame: &Picture) -> anyhow::Result<Picture> {
-    let mut renderer = Renderer::new(gpu, models.to_vec(), Settings { neural, ..neutral() }, FORMAT)?;
+    render_settings_with_network(gpu, models, Settings { neural, ..neutral() }, frame)
+}
+
+fn render_settings_with_network(
+    gpu: &Gpu,
+    models: &[Model],
+    settings: Settings,
+    frame: &Picture,
+) -> anyhow::Result<Picture> {
+    let mut renderer = Renderer::new(gpu, models.to_vec(), settings, FORMAT)?;
     let target = create_target(gpu, frame.width, frame.height);
     let frame = upload(gpu, frame);
     run_until_ready(&mut renderer, gpu, &frame, &target)?;
@@ -615,5 +626,160 @@ fn sharpness_keeps_growing_above_one() -> anyhow::Result<()> {
     let (most_of_the_filter, multiplied) = (changed(1.0)?, changed(2.0)?);
 
     assert!(multiplied > most_of_the_filter * 1.5, "{most_of_the_filter} then {multiplied}");
+    Ok(())
+}
+
+/// Every tone and every hue, with edges, between a dark side and a bright one.
+fn colorful() -> Picture {
+    picture_of(|x, y| {
+        let light = x as f32 / CLIP.0 as f32;
+        let turn = y as f32 / CLIP.1 as f32 * std::f32::consts::TAU;
+        let relief = if (x / 24 + y / 24) % 2 == 0 { 0.4 } else { 1.0 };
+        let texture = ((x * 13 + y * 29) % 17) as f32;
+        let color = if y < 60 { 0.0 } else { 45.0 };
+        [0.0, 2.1, 4.2].map(|phase| (light * relief * (190.0 + color * (turn + phase).cos()) + texture) as u8)
+    })
+}
+
+/// A change of the network at full strength in light and colors, to be shaped by the settings.
+fn strong(change: Change) -> Settings {
+    let neural = Neural { intensity: 4.0, keep_colors: 0.0, stability: 0.0, ..Default::default() };
+    Settings { neural, change, ..neutral() }
+}
+
+#[test]
+fn every_setting_of_the_change_is_seen() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    type Set = fn(&mut Change);
+    let settings: [(&str, Set); 20] = [
+        ("lighten", |change| change.lighten = 0.0),
+        ("darken", |change| change.darken = 0.0),
+        ("lightness", |change| change.lightness = 0.0),
+        ("chroma", |change| change.chroma = 0.0),
+        ("hue", |change| change.hue = 0.0),
+        ("in-shadows", |change| change.in_shadows = 0.0),
+        ("in-midtones", |change| change.in_midtones = 0.0),
+        ("in-highlights", |change| change.in_highlights = 0.0),
+        ("broad", |change| change.broad = 0.0),
+        ("medium", |change| change.medium = 0.0),
+        ("fine", |change| change.fine = 0.0),
+        ("radius", |change| (change.fine, change.radius) = (0.0, 4.0)),
+        ("max-lighten", |change| change.max_lighten = 0.1),
+        ("max-darken", |change| change.max_darken = 0.1),
+        ("max-color", |change| change.max_color = 0.01),
+        ("neutral-tint", |change| change.neutral_tint = 1.0),
+        ("compression", |change| change.compression = 1.0),
+        ("dark-halo", |change| change.dark_halo = 1.0),
+        ("bright-halo", |change| change.bright_halo = 1.0),
+        ("automatic", |change| change.automatic = 1.0),
+    ];
+    let frame = colorful();
+    let target = create_target(&gpu, frame.width, frame.height);
+    let uploaded = upload(&gpu, &frame);
+    let mut renderer = Renderer::new(&gpu, models, strong(Change::default()), FORMAT)?;
+    run_until_ready(&mut renderer, &gpu, &uploaded, &target)?;
+    let mut draw = |settings| {
+        renderer.set_settings(settings);
+        renderer.render(&gpu, &uploaded, &target)?;
+        download(&gpu, &target)
+    };
+    let untouched = draw(strong(Change::default()))?;
+    let without_fine = draw(strong(Change { fine: 0.0, ..Default::default() }))?;
+
+    for (name, set) in settings {
+        let mut change = Change::default();
+        set(&mut change);
+        let reference = if name == "radius" { &without_fine } else { &untouched };
+
+        let difference = largest_difference(&draw(strong(change))?, reference);
+
+        assert!(difference > 4, "{name} changes the picture by {difference} levels at most");
+    }
+    let again = draw(strong(Change::default()))?;
+    assert_eq!(mean_difference(&again, &untouched), 0.0);
+
+    Ok(())
+}
+
+#[test]
+fn a_change_held_back_entirely_leaves_the_source() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = colorful();
+    let nothing = Change { lightness: 0.0, chroma: 0.0, hue: 0.0, ..Default::default() };
+    let no_part = Change { fine: 0.0, medium: 0.0, broad: 0.0, ..Default::default() };
+
+    for change in [nothing, no_part] {
+        let output = render_settings_with_network(&gpu, &models, strong(change), &frame)?;
+
+        assert!(mean_difference(&output, &frame) < 0.2);
+    }
+    Ok(())
+}
+
+#[test]
+fn later_passes_follow_their_own_settings() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = colorful();
+    let draw = |passes, custom| {
+        let repeat = Repeat { custom, pass_light: -1.0, ..Default::default() };
+        let settings = strong(Change::default());
+        let neural = Neural { passes, ..settings.neural };
+        render_settings_with_network(&gpu, &models, Settings { neural, repeat, ..settings }, &frame)
+    };
+
+    assert_eq!(mean_difference(&draw(1, false)?, &draw(1, true)?), 0.0);
+    assert!(mean_difference(&draw(2, false)?, &draw(2, true)?) > 0.1);
+    Ok(())
+}
+
+#[test]
+fn dark_scenes_get_a_stronger_change() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let bright = colorful();
+    let dark = picture_of(|x, y| {
+        let [red, green, blue, _] = bright.pixels[(y * CLIP.0 + x) as usize];
+        [red / 5, green / 5, blue / 5]
+    });
+    let gain = |frame: &Picture| {
+        let target = create_target(&gpu, frame.width, frame.height);
+        let uploaded = upload(&gpu, frame);
+        let settings = strong(Change { dark_scenes: 1.0, ..Default::default() });
+        let mut renderer = Renderer::new(&gpu, models.clone(), settings, FORMAT)?;
+        run_until_ready(&mut renderer, &gpu, &uploaded, &target)?;
+        for _ in 0..5 {
+            renderer.render(&gpu, &uploaded, &target)?;
+            download(&gpu, &target)?;
+        }
+        let followed = mean_difference(&download(&gpu, &target)?, frame);
+        let steady = render_settings_with_network(&gpu, &models, strong(Change::default()), frame)?;
+        anyhow::Ok(followed / mean_difference(&steady, frame))
+    };
+
+    let (in_the_dark, in_the_light) = (gain(&dark)?, gain(&bright)?);
+
+    assert!(in_the_dark > in_the_light + 0.3, "{in_the_dark} against {in_the_light}");
+    Ok(())
+}
+
+#[test]
+fn noise_in_the_dark_and_noise_of_color_have_their_own_settings() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let noisy = |light: u8, color: u8| {
+        picture_of(|x, y| {
+            let noise = ((x * 7919 + y * 104_729).wrapping_mul(2_654_435_761) >> 16) as u8;
+            [light + noise % 7, light + noise % 7, light + noise % 7 + (noise % 2) * color]
+        })
+    };
+    let changed = |low_light, color_noise, frame: &Picture| {
+        let detail = Detail { low_light, color_noise, ..neutral().detail };
+        let output = render(&gpu, Settings { detail, ..neutral() }, frame, CLIP)?;
+        anyhow::Ok(mean_difference(&output, frame))
+    };
+
+    let (dark, bright) = (noisy(15, 0), noisy(180, 0));
+    assert!(changed(1.0, 0.0, &dark)? > 1.0);
+    assert_eq!(changed(1.0, 0.0, &bright)?, 0.0);
+    assert!(changed(0.0, 1.0, &noisy(120, 9))? > 1.0);
+    assert!(changed(0.0, 1.0, &bright)? < 0.1);
     Ok(())
 }

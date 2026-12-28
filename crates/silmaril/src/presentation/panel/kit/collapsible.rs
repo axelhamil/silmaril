@@ -1,4 +1,6 @@
-use egui::{Rect, Sense, Stroke, Ui, WidgetInfo, accesskit::Role, collapsing_header::CollapsingState, pos2, vec2};
+use egui::{
+    Align2, Rect, Sense, Stroke, Ui, WidgetInfo, accesskit::Role, collapsing_header::CollapsingState, pos2, vec2,
+};
 
 use super::{focus_ring, icon::Icon, pointer, tooltip::WithTooltip};
 use crate::presentation::panel::theme::{self, Weight, color, radius};
@@ -7,6 +9,8 @@ const HEIGHT: f32 = 40.0;
 
 pub struct Collapsible<'a> {
     pub title: &'a str,
+    /// Beside the title, seen while it is closed too.
+    pub note: &'a str,
     pub is_open_at_first: bool,
     pub help: &'a str,
 }
@@ -44,6 +48,12 @@ impl Collapsible<'_> {
             ui.painter().hline(width, line, Stroke::new(1.0, color::FOREGROUND));
         }
         ui.painter().galley(corner, title, color::FOREGROUND);
+
+        if !self.note.is_empty() {
+            let font = theme::font(theme::XS, Weight::Medium);
+            let right = pos2(rect.right() - 24.0, rect.center().y);
+            ui.painter().text(right, Align2::RIGHT_CENTER, self.note, font, color::MUTED_FOREGROUND);
+        }
 
         let chevron = pos2(rect.right() - 8.0, rect.center().y);
         let angle = openness * std::f32::consts::PI;

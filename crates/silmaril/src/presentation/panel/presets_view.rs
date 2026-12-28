@@ -27,7 +27,7 @@ const NAMED_CHANGES: usize = 3;
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let help = "Ready made settings. Pick the one that matches the video, and change what you like afterwards.";
 
-    Collapsible { title: "Presets", is_open_at_first: true, help }.show(ui, |ui| {
+    Collapsible { title: "Presets", note: "", is_open_at_first: true, help }.show(ui, |ui| {
         let changes = state.changes_to_preset();
         standing_row(ui, &changes, state, intents);
         built_in(ui, changes.is_empty(), state, intents);

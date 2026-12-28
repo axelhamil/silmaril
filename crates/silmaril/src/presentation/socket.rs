@@ -121,7 +121,7 @@ fn converse(mut stream: UnixStream, live: &LiveSession) -> anyhow::Result<()> {
 
 fn answer(request: Request, live: &LiveSession) -> Reply {
     match request {
-        Request::Apply(settings) => live.send(Command::Apply(settings.sanitized())),
+        Request::Apply(settings) => live.send(Command::Apply(Box::new(settings.sanitized()))),
         Request::ReloadModels => live.send(Command::ReloadModels),
         Request::Stop => live.send(Command::Stop),
         Request::Status | Request::Watch => return Reply::Status(live.status()),
@@ -196,7 +196,7 @@ mod tests {
         running.client.apply(&settings).expect("delivered");
         let received = running.commands.recv_timeout(Duration::from_secs(1)).expect("received");
 
-        assert!(matches!(received, Command::Apply(received) if received == settings));
+        assert!(matches!(received, Command::Apply(received) if *received == settings));
         assert_eq!(running.client.status().expect("answers").map(|status| status.window), Some("Twitch".to_owned()));
     }
 

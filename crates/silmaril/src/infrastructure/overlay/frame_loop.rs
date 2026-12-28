@@ -136,7 +136,7 @@ impl<'a> FrameLoop<'a> {
 
         for command in self.commands.try_iter() {
             match command {
-                Command::Apply(newer) => settings = Some(newer),
+                Command::Apply(newer) => settings = Some(*newer),
                 Command::ReloadModels => has_new_models = true,
                 Command::Stop => return Ok(ControlFlow::Break(())),
             }

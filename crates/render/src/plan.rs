@@ -57,7 +57,7 @@ impl Plan {
 fn has_work(block: Block, settings: &Settings) -> bool {
     let Settings { neural, detail, color, .. } = settings;
     match block {
-        Block::Denoise => detail.denoise > 0.0,
+        Block::Denoise => detail.denoise + detail.low_light + detail.color_noise > 0.0,
         Block::Restore => detail.restore,
         Block::Neural => neural.enabled && neural.intensity > 0.0,
         Block::Deband => detail.deband > 0.0,

@@ -4,10 +4,11 @@ use silmaril_settings::{Block, Settings};
 
 use crate::anime4k::Loader;
 use crate::layout::Size;
-use crate::neural::{Engine, conditioning};
+use crate::neural::{Engine, conditionings};
 use crate::passes::{Draw, Exchange};
 use crate::plan::Plan;
 use crate::recorder::Recorder;
+use crate::split::{Split, is_split};
 use crate::stability::Stability;
 use crate::targets::{Slot, Targets};
 use crate::timer::Stage;
@@ -21,6 +22,7 @@ pub(crate) struct Processing<'a> {
     pub upscale: &'a mut dyn Upscale,
     pub restore: Option<&'a mut Loader>,
     pub stability: &'a mut Stability,
+    pub split: &'a mut Split,
 }
 
 impl Processing<'_> {
@@ -118,7 +120,7 @@ impl Processing<'_> {
         work: &wgpu::TextureView,
     ) -> anyhow::Result<Duration> {
         let neural = &self.settings.neural;
-        let conditioning = conditioning(neural);
+        let [first, others] = conditionings(self.settings);
         let pictures = recorder.passes().bind_pictures(recorder.device(), work, work);
         let mut elapsed = Duration::ZERO;
 
@@ -134,7 +136,7 @@ impl Processing<'_> {
             if is_first {
                 self.stability.start()?;
             }
-            let run = engine.run(&conditioning)?;
+            let run = engine.run(if is_first { &first } else { &others })?;
             recorder.add_engine_time("network", run);
             elapsed += run;
             recorder.see_other_queue();
@@ -154,8 +156,20 @@ impl Processing<'_> {
         let passes = recorder.passes();
         let blended = self.targets.get(recorder.device(), Slot::Blended, picture.size);
 
-        match self.stability.record(recorder, work, &engine.readable)? {
-            Some(steady) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &steady, &blended, &[]),
+        let steady = self.stability.record(recorder, work, &engine.readable)?;
+        let change = if is_split(&self.settings.change) {
+            let whole = steady.unwrap_or_else(|| {
+                let whole = self.targets.get(recorder.device(), Slot::Change, engine.key.size);
+                recorder.draw(passes.draw(Draw::TakeChange), work, work, &whole, &[&engine.readable]);
+                whole
+            });
+            Some(self.split.record(recorder, &whole, engine.key.size))
+        } else {
+            steady
+        };
+
+        match change {
+            Some(change) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &change, &blended, &[]),
             None => recorder.draw(passes.draw(Draw::Blend), &picture.view, work, &blended, &[&engine.readable]),
         }
         Ok(Picture { view: blended, size: picture.size })

@@ -42,7 +42,7 @@ impl KeyBindings {
 pub fn show(ui: &mut Ui, keys: KeyBindings) {
     let help = "Keys that work everywhere, even with the video in full screen.";
 
-    Collapsible { title: "Keyboard shortcuts", is_open_at_first: false, help }.show(ui, |ui| {
+    Collapsible { title: "Keyboard shortcuts", note: "", is_open_at_first: false, help }.show(ui, |ui| {
         ui.label(theme::muted(keys.intro()));
 
         for (purpose, key, command) in SUGGESTIONS {

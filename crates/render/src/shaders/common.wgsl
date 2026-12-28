@@ -27,6 +27,31 @@ struct Params {
   text_scale: f32,
   text_length: f32,
   stability: f32,
+  low_light: f32,
+  color_noise: f32,
+  // Whether anything below asks for work on the change of the network.
+  shaped: u32,
+  lighten: f32,
+  darken: f32,
+  lightness: f32,
+  chroma: f32,
+  hue: f32,
+  neutral_tint: f32,
+  in_shadows: f32,
+  in_midtones: f32,
+  in_highlights: f32,
+  broad: f32,
+  medium: f32,
+  fine: f32,
+  radius: f32,
+  max_lighten: f32,
+  max_darken: f32,
+  max_color: f32,
+  compression: f32,
+  dark_halo: f32,
+  bright_halo: f32,
+  automatic: f32,
+  unused: f32,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }
@@ -82,6 +107,10 @@ fn resample(image: texture_2d<f32>, at: vec2f, output_size: vec2f) -> vec3f {
     return area(image, at, output_size);
   }
   return textureSampleLevel(image, linear_sampler, (at + 0.5) / output_size, 0.0).rgb;
+}
+
+fn to_srgb(color: vec3f) -> vec3f {
+  return select(1.055 * pow(color, vec3f(1.0 / 2.4)) - 0.055, color * 12.92, color <= vec3f(0.0031308));
 }
 
 fn to_linear(color: vec3f) -> vec3f {

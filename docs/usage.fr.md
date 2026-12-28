@@ -102,6 +102,38 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.texture` | 0 à 2 | 1 | Conditionnement du réseau : détail. Au-dessus de 1, il redevient souvent plus doux |
 | `neural.skin-texture` | -1 à 2.5 | -1 | Conditionnement du réseau : détail de la peau. 0 donne des visages plus lisses, en dessous de 0 la peau suit `neural.texture` |
 
+### Le changement de DLSS 5
+
+Ce que le réseau a changé, son image moins la source, peut être façonné avant d'être remis. Par défaut, rien ne l'est. Les 11 premiers sont des facteurs : à 0 la source garde cette part, à 1 le réseau l'a, au-dessus de 1 elle est amplifiée. `change.chroma`, `change.hue`, `change.max-color` et `change.neutral-tint` ne se voient que si `neural.keep-colors` est sous 1, qui sinon remet les couleurs de la source.
+
+| Réglage | Valeurs | Défaut | Ce qu'il fait |
+| --- | --- | --- | --- |
+| `change.lighten` | 0 à 3.5 | 1 | Ce qui s'éclaircit |
+| `change.darken` | 0 à 3.5 | 1 | Ce qui s'assombrit |
+| `change.lightness` | 0 à 3.5 | 1 | Tout changement de lumière, en plus des deux précédents |
+| `change.chroma` | 0 à 3.5 | 1 | Le changement de saturation |
+| `change.hue` | 0 à 4 | 1 | Le changement de teinte. À 0, les teintes de la source restent |
+| `change.in-shadows` | 0 à 4 | 1 | Le changement dans les zones sombres |
+| `change.in-midtones` | 0 à 4 | 1 | Le changement dans les tons moyens |
+| `change.in-highlights` | 0 à 4 | 1 | Le changement dans les zones claires |
+| `change.broad` | 0 à 4 | 1 | La lumière des grandes zones |
+| `change.medium` | 0 à 4 | 1 | Le relief, entre les deux autres |
+| `change.fine` | 0 à 4 | 1 | Le détail fin |
+| `change.radius` | 1 à 4 | 2 | Taille du détail fin, en pixels du réseau |
+| `change.automatic` | 0 à 1 | 0 | Retient le changement dans les noirs, les blancs et les gris, et là où la lumière saute |
+| `change.compression` | 0 à 1 | 0 | Retient les grands changements de lumière plus que les petits |
+| `change.max-lighten` | 0 à 4 | 0 | Éclaircissement maximal d'un pixel, en stops. 0 : aucune limite |
+| `change.max-darken` | 0 à 4 | 0 | Assombrissement maximal d'un pixel, en stops. 0 : aucune limite |
+| `change.max-color` | 0 à 2 | 0 | Changement maximal de la saturation. 0 : aucune limite |
+| `change.neutral-tint` | 0 à 1 | 0 | Garde les gris neutres |
+| `change.dark-halo` | 0 à 1 | 0 | Retire les traits sombres que le changement dessine le long des bords |
+| `change.bright-halo` | 0 à 1 | 0 | Retire les traits clairs le long des bords |
+| `change.dark-scenes` | 0 à 1 | 0 | Renforce le changement dans les scènes sombres : jusqu'au double à 1, quand la lumière moyenne passe sous 10 % |
+
+Avec une intensité au-dessus de 1, `change.automatic` ou `change.compression` gardent des visages crédibles.
+
+`repeat.custom on` donne aux passes qui suivent la première des réglages à elles, avec les mêmes valeurs possibles : `repeat.pass-style`, `repeat.pass-light`, `repeat.pass-texture` et `repeat.pass-skin-texture`.
+
 ### Détail
 
 De 0 à 2, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la passe ne tourne pas.
@@ -110,6 +142,8 @@ De 0 à 2, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la pass
 | --- | --- | --- |
 | `detail.sharpness` | 0.6 | Accentue la netteté de l'image (RCAS) |
 | `detail.denoise` | 0 | Retire le bruit de compression |
+| `detail.low-light` | 0 | Retire plus de bruit, dans les zones sombres seulement |
+| `detail.color-noise` | 0 | Retire les taches de couleur laissées par la compression, et garde le détail de la lumière |
 | `detail.restore` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
 | `detail.deband` | 0 | Cache les bandes des dégradés |
 | `detail.grain` | 0 | Ajoute du grain de film |

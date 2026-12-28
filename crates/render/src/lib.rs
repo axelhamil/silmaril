@@ -2,7 +2,7 @@
 //! final draw.
 //!
 //! `to_source` (area average) comes first. [`Order`](silmaril_settings::Order) gives the order of the blocks in between,
-//! which `plan` turns into passes: denoise, the network with `stability` and `blend`, deband, the upscaler (`upscale`),
+//! which `plan` turns into passes: denoise, the network with `stability`, `split` and `blend`, deband, the upscaler (`upscale`),
 //! sharpness (RCAS) and grading. `present` comes last and does the letterbox, the grain, the comparison and the stats in
 //! a single draw, along with sharpness and grading when they are the last blocks. A pass whose setting is neutral is
 //! not recorded at all.
@@ -14,6 +14,7 @@ mod anime4k;
 mod engine;
 mod gpu;
 mod layout;
+mod light;
 mod motion;
 mod neural;
 mod params;
@@ -25,6 +26,7 @@ mod recorder;
 mod renderer;
 mod row_reader;
 mod settling;
+mod split;
 mod stability;
 mod targets;
 mod text;

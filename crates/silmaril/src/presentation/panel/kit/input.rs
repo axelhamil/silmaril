@@ -56,6 +56,28 @@ pub fn percent_input(ui: &mut Ui, value: &mut f32, range: &RangeInclusive<f32>, 
             if is_signed && number > 0 { format!("+{number}") } else { number.to_string() }
         })
         .suffix("%");
+    let response = number_input(ui, field, &format!("{label}, in percent"), width);
+    if response.changed() {
+        *value = (percent.round() / 100.0).clamp(*range.start(), *range.end());
+    }
+
+    response
+}
+
+/// A number written with its unit. It can be typed, or dragged sideways.
+pub fn unit_input(
+    ui: &mut Ui,
+    value: &mut f32,
+    range: &RangeInclusive<f32>,
+    suffix: &str,
+    label: &str,
+    width: f32,
+) -> Response {
+    let field = DragValue::new(value).range(range.clone()).speed(0.02).max_decimals(1).suffix(suffix);
+    number_input(ui, field, &format!("{label}, in{suffix}"), width)
+}
+
+fn number_input(ui: &mut Ui, field: DragValue<'_>, label: &str, width: f32) -> Response {
     let response = ui
         .scope(|ui| {
             ui.spacing_mut().button_padding = vec2(4.0, 0.0);
@@ -64,11 +86,7 @@ pub fn percent_input(ui: &mut Ui, value: &mut f32, range: &RangeInclusive<f32>, 
         })
         .inner;
 
-    ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(format!("{label}, in percent")));
-
-    if response.changed() {
-        *value = (percent.round() / 100.0).clamp(*range.start(), *range.end());
-    }
+    ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(label));
     if response.has_focus() {
         halo(ui.painter(), response.rect, radius::LG);
     }

@@ -17,13 +17,23 @@ pub enum SettingError {
 /// Where a setting lives, with the values it accepts.
 pub enum Slot<'a> {
     Toggle(&'a mut bool),
+    /// A share, shown in percent.
     Amount(&'a mut f32, RangeInclusive<f32>),
+    /// A number with a unit.
+    Measure(&'a mut f32, RangeInclusive<f32>, &'static Unit),
     Count(&'a mut u32, RangeInclusive<u32>),
     Height(&'a mut SourceHeight, &'static Scale),
     /// A number, or nothing when the setting follows the source.
     Limit(&'a mut Option<u32>, RangeInclusive<u32>, &'static Scale),
     Choice(&'a mut dyn Choice),
     Order(&'a mut Order),
+}
+
+/// How a number is shown.
+pub struct Unit {
+    pub suffix: &'static str,
+    /// The words for 0, when it means that there is no limit.
+    pub none: Option<&'static str>,
 }
 
 /// How a limit is shown.
@@ -87,7 +97,7 @@ impl SettingKey {
     /// Whether it leaves the picture as it is.
     pub fn is_neutral(self, settings: &Settings) -> bool {
         match self.slot(&mut settings.clone()) {
-            Slot::Amount(value, _) => *value == 0.0,
+            Slot::Amount(value, _) | Slot::Measure(value, ..) => *value == 0.0,
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
             Slot::Count(..) | Slot::Height(..) | Slot::Choice(_) | Slot::Order(_) => false,
@@ -107,6 +117,7 @@ impl SettingKey {
         match (self.slot(settings), self.slot(&mut Settings::default())) {
             (Slot::Toggle(value), Slot::Toggle(default)) => *value = *default,
             (Slot::Amount(value, _), Slot::Amount(default, _)) => *value = *default,
+            (Slot::Measure(value, ..), Slot::Measure(default, ..)) => *value = *default,
             (Slot::Count(value, _), Slot::Count(default, _)) => *value = *default,
             (Slot::Height(value, _), Slot::Height(default, _)) => *value = *default,
             (Slot::Limit(value, ..), Slot::Limit(default, ..)) => *value = *default,
@@ -127,7 +138,9 @@ impl Slot<'_> {
     fn write(&mut self, text: &str) -> Option<()> {
         match self {
             Self::Toggle(value) => **value = parse_toggle(text)?,
-            Self::Amount(value, range) => **value = parse_amount(text)?.clamp(*range.start(), *range.end()),
+            Self::Amount(value, range) | Self::Measure(value, range, _) => {
+                **value = parse_amount(text)?.clamp(*range.start(), *range.end());
+            }
             Self::Count(value, range) => **value = parse_count(text, range)?,
             Self::Height(value, _) => **value = text.parse().ok()?,
             Self::Limit(value, ..) if text == NO_LIMIT => **value = None,
@@ -143,7 +156,7 @@ impl Slot<'_> {
         match self {
             Self::Toggle(true) => "on".to_owned(),
             Self::Toggle(false) => "off".to_owned(),
-            Self::Amount(value, _) => value.to_string(),
+            Self::Amount(value, _) | Self::Measure(value, ..) => value.to_string(),
             Self::Count(value, _) => value.to_string(),
             Self::Height(value, _) => value.to_string(),
             Self::Limit(value, ..) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
@@ -157,6 +170,7 @@ impl Slot<'_> {
             Self::Toggle(true) => "On".to_owned(),
             Self::Toggle(false) => "Off".to_owned(),
             Self::Amount(value, range) => shown_share(**value, range),
+            Self::Measure(value, range, unit) => unit.shown(**value, range),
             Self::Count(value, _) => value.to_string(),
             Self::Height(value, scale) => scale.shown_height(**value),
             Self::Limit(value, _, scale) => scale.shown(**value),
@@ -168,7 +182,9 @@ impl Slot<'_> {
     fn expected(&self) -> String {
         match self {
             Self::Toggle(_) => "on or off".to_owned(),
-            Self::Amount(_, range) => format!("a number from {} to {}", range.start(), range.end()),
+            Self::Amount(_, range) | Self::Measure(_, range, _) => {
+                format!("a number from {} to {}", range.start(), range.end())
+            }
             Self::Count(_, range) => format!("a whole number from {} to {}", range.start(), range.end()),
             Self::Height(..) => SourceHeight::EXPECTED.to_owned(),
             Self::Limit(_, range, _) => {
@@ -180,6 +196,17 @@ impl Slot<'_> {
             }
             Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
         }
+    }
+}
+
+impl Unit {
+    pub fn shown(&self, value: f32, range: &RangeInclusive<f32>) -> String {
+        if let Some(none) = self.none.filter(|_| value == 0.0) {
+            return none.to_owned();
+        }
+        let sign = if *range.start() < 0.0 && value > 0.0 { "+" } else { "" };
+
+        format!("{sign}{value:.1}{}", self.suffix)
     }
 }
 

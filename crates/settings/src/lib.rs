@@ -1,5 +1,7 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
+mod amounts;
+mod change;
 mod order;
 mod source_height;
 
@@ -7,6 +9,7 @@ use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
+pub use change::Change;
 pub use order::{Block, Order};
 pub use source_height::SourceHeight;
 
@@ -119,6 +122,8 @@ pub struct Settings {
     /// Frames per second to process at most. `None` follows the source.
     pub frame_limit: Option<u32>,
     pub neural: Neural,
+    pub repeat: Repeat,
+    pub change: Change,
     pub detail: Detail,
     pub color: Color,
     pub compare: Compare,
@@ -152,6 +157,17 @@ pub struct Neural {
     pub stability: f32,
 }
 
+/// What the passes of the network after the first one are asked for, when `custom` is on. Otherwise, the same as it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Repeat {
+    pub custom: bool,
+    pub pass_style: Style,
+    pub pass_light: f32,
+    pub pass_texture: f32,
+    pub pass_skin_texture: f32,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Detail {
@@ -159,6 +175,10 @@ pub struct Detail {
     pub sharpness: f32,
     /// Removes compression noise, 0..=2. 0 skips the pass.
     pub denoise: f32,
+    /// Removes more of it in dark areas, 0..=2.
+    pub low_light: f32,
+    /// Removes the stains of color alone, 0..=2.
+    pub color_noise: f32,
     /// Firms up the soft lines of animation with a small network of Anime4K. False skips the pass.
     pub restore: bool,
     /// Hides the banding of flat gradients, 0..=2. 0 skips the pass.
@@ -201,6 +221,8 @@ impl Default for Settings {
             output_size: OutputSize::default(),
             frame_limit: None,
             neural: Neural::default(),
+            repeat: Repeat::default(),
+            change: Change::default(),
             detail: Detail::default(),
             color: Color::default(),
             compare: Compare::default(),
@@ -228,9 +250,22 @@ impl Default for Neural {
     }
 }
 
+impl Default for Repeat {
+    fn default() -> Self {
+        let Neural { style, light, texture, skin_texture, .. } = Neural::default();
+        Self {
+            custom: false,
+            pass_style: style,
+            pass_light: light,
+            pass_texture: texture,
+            pass_skin_texture: skin_texture,
+        }
+    }
+}
+
 impl Default for Detail {
     fn default() -> Self {
-        Self { sharpness: 0.6, denoise: 0.0, restore: false, deband: 0.0, grain: 0.0 }
+        Self { sharpness: 0.6, denoise: 0.0, low_light: 0.0, color_noise: 0.0, restore: false, deband: 0.0, grain: 0.0 }
     }
 }
 
@@ -281,6 +316,8 @@ impl Settings {
             self.frame_limit.map(|limit| limit.clamp(*Self::FRAME_LIMIT.start(), *Self::FRAME_LIMIT.end()));
         fix(&mut self.compare.position, Compare::POSITION, default.compare.position);
         self.neural.sanitize(&default.neural);
+        self.repeat.sanitize(&default.repeat);
+        self.change.sanitize();
         self.detail.sanitize(&default.detail);
         self.color.sanitize(&default.color);
 
@@ -301,10 +338,20 @@ impl Neural {
     }
 }
 
+impl Repeat {
+    fn sanitize(&mut self, default: &Self) {
+        fix(&mut self.pass_light, Neural::LIGHT, default.pass_light);
+        fix(&mut self.pass_texture, Neural::TEXTURE, default.pass_texture);
+        fix(&mut self.pass_skin_texture, Neural::SKIN_TEXTURE, default.pass_skin_texture);
+    }
+}
+
 impl Detail {
     fn sanitize(&mut self, default: &Self) {
         fix(&mut self.sharpness, Self::AMOUNT, default.sharpness);
         fix(&mut self.denoise, Self::AMOUNT, default.denoise);
+        fix(&mut self.low_light, Self::AMOUNT, default.low_light);
+        fix(&mut self.color_noise, Self::AMOUNT, default.color_noise);
         fix(&mut self.deband, Self::AMOUNT, default.deband);
         fix(&mut self.grain, Self::AMOUNT, default.grain);
     }

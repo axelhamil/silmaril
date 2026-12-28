@@ -102,6 +102,38 @@ These need [the model](model.md).
 | `neural.texture` | 0 to 2 | 1 | Conditioning of the network: detail. Above 1, it often gets softer again |
 | `neural.skin-texture` | -1 to 2.5 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.texture` |
 
+### The change of DLSS 5
+
+What the network changed, its picture minus the source, can be shaped before it is put back. By default, nothing is. The first 11 are factors: at 0 the source keeps that part, at 1 the network has it, above 1 it is amplified. `change.chroma`, `change.hue`, `change.max-color` and `change.neutral-tint` only show when `neural.keep-colors` is below 1, which otherwise puts the colours of the source back.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `change.lighten` | 0 to 3.5 | 1 | What gets lighter |
+| `change.darken` | 0 to 3.5 | 1 | What gets darker |
+| `change.lightness` | 0 to 3.5 | 1 | Every change of light, on top of the two above |
+| `change.chroma` | 0 to 3.5 | 1 | The change of saturation |
+| `change.hue` | 0 to 4 | 1 | The change of hue. At 0, the hues of the source stay |
+| `change.in-shadows` | 0 to 4 | 1 | The change in dark areas |
+| `change.in-midtones` | 0 to 4 | 1 | The change in mid tones |
+| `change.in-highlights` | 0 to 4 | 1 | The change in light areas |
+| `change.broad` | 0 to 4 | 1 | The light of large areas |
+| `change.medium` | 0 to 4 | 1 | Relief, between the two others |
+| `change.fine` | 0 to 4 | 1 | Fine detail |
+| `change.radius` | 1 to 4 | 2 | How large fine detail is, in pixels of the network |
+| `change.automatic` | 0 to 1 | 0 | Holds the change back in blacks, whites and greys, and where the light jumps |
+| `change.compression` | 0 to 1 | 0 | Holds back large changes of light more than small ones |
+| `change.max-lighten` | 0 to 4 | 0 | The most a pixel may lighten, in stops. 0 is no limit |
+| `change.max-darken` | 0 to 4 | 0 | The most a pixel may darken, in stops. 0 is no limit |
+| `change.max-color` | 0 to 2 | 0 | The most the saturation may change. 0 is no limit |
+| `change.neutral-tint` | 0 to 1 | 0 | Keeps greys grey |
+| `change.dark-halo` | 0 to 1 | 0 | Removes the dark lines the change draws along edges |
+| `change.bright-halo` | 0 to 1 | 0 | Removes the bright lines along edges |
+| `change.dark-scenes` | 0 to 1 | 0 | Strengthens the change in dark scenes: up to double at 1, when the average light is under 10 % |
+
+With an intensity above 1, `change.automatic` or `change.compression` keep faces believable.
+
+`repeat.custom on` gives the passes after the first one settings of their own, with the values of those of the first: `repeat.pass-style`, `repeat.pass-light`, `repeat.pass-texture` and `repeat.pass-skin-texture`.
+
 ### Detail
 
 From 0 to 2, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pass does not run.
@@ -110,6 +142,8 @@ From 0 to 2, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pa
 | --- | --- | --- |
 | `detail.sharpness` | 0.6 | Sharpens the picture (RCAS) |
 | `detail.denoise` | 0 | Removes compression noise |
+| `detail.low-light` | 0 | Removes more noise, in dark areas only |
+| `detail.color-noise` | 0 | Removes the stains of colour left by compression, and keeps the detail of the light |
 | `detail.restore` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
 | `detail.deband` | 0 | Hides the bands in flat gradients |
 | `detail.grain` | 0 | Adds film grain |

@@ -8,7 +8,7 @@ use silmaril_settings::{Settings, SourceHeight};
 use super::{
     kit::{
         field::{Field, Room},
-        input::percent_input,
+        input::{percent_input, unit_input},
         radio_card::{RadioCard, radio_cards},
         segments::{self, Segments, segments},
         select::Select,
@@ -22,11 +22,12 @@ use super::{
 use crate::domain::{
     choice::Choice,
     setting_catalog::SettingKey,
-    setting_key::{Scale, Slot},
+    setting_key::{Scale, Slot, Unit},
     step::found_words,
 };
 
 const PERCENT_WIDTH: f32 = 56.0;
+const UNIT_WIDTH: f32 = 72.0;
 
 pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
     let mut settings = state.settings.clone();
@@ -50,7 +51,8 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
         .add_enabled_ui(is_usable, |ui| {
             field.show(ui, |ui| match slot {
                 Slot::Toggle(value) => vec![switch(ui, value, setting.label)],
-                Slot::Amount(value, range) => amount(ui, key, value, &range),
+                Slot::Amount(value, range) => amount(ui, key, value, &range, None),
+                Slot::Measure(value, range, unit) => amount(ui, key, value, &range, Some(unit)),
                 Slot::Count(value, range) => count(ui, key, value, range),
                 Slot::Height(value, scale) => height(ui, key, value, scale, found),
                 Slot::Limit(value, _, scale) => limit(ui, key, value, scale),
@@ -69,18 +71,31 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
     state.settings = settings;
 }
 
-fn amount(ui: &mut Ui, key: SettingKey, value: &mut f32, range: &RangeInclusive<f32>) -> Vec<Response> {
+/// In percent, or with its unit.
+fn amount(
+    ui: &mut Ui,
+    key: SettingKey,
+    value: &mut f32,
+    range: &RangeInclusive<f32>,
+    unit: Option<&Unit>,
+) -> Vec<Response> {
     let label = key.definition().label;
     let default = match key.slot(&mut Settings::default()) {
-        Slot::Amount(default, _) => *default,
+        Slot::Amount(default, _) | Slot::Measure(default, ..) => *default,
         _ => 0.0,
     };
 
     ui.horizontal(|ui| {
-        let width = ui.available_width() - PERCENT_WIDTH - ui.spacing().item_spacing.x;
+        let field = if unit.is_some() { UNIT_WIDTH } else { PERCENT_WIDTH };
+        let width = ui.available_width() - field - ui.spacing().item_spacing.x;
         let slider = Slider { value: &mut *value, range: range.clone(), default, label };
 
-        vec![slider.show(ui, width), percent_input(ui, value, range, label, PERCENT_WIDTH)]
+        let slider = slider.show(ui, width);
+        let input = match unit {
+            Some(unit) => unit_input(ui, value, range, unit.suffix, label, field),
+            None => percent_input(ui, value, range, label, field),
+        };
+        vec![slider, input]
     })
     .inner
 }
