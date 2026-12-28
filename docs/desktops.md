@@ -9,6 +9,10 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 | Hyprland | overlay that follows the window | 0.57.2, used every day |
 | Sway | overlay that follows the window | 1.12, headless |
 | COSMIC | overlay that follows the window | cosmic-comp 1.12, nested |
+| niri | overlay, over a fullscreen window only | 26.04, nested, patched for the test |
+| labwc | overlay, over a fullscreen window only | 0.20.3, nested |
+| River | overlay, over a fullscreen window only | untested |
+| Wayfire | none: it does not let an application record one window | - |
 | GNOME | separate window | 51.2, headless |
 | Others with a ScreenCast portal that records windows | separate window | untested |
 
@@ -17,6 +21,8 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 The effect sits on the video. Clicks and keys go through it to the window, so you use the player as usual. It hides while another window covers the video.
 
 Sway and COSMIC give the images at scale 1: on a screen set to 150 %, they are less sharp than the window itself. COSMIC does not tell which window is in front: the last one to take the focus is taken to be.
+
+niri, labwc and River do not tell where a window is: put the video in fullscreen. On niri, the images come through PipeWire, which needs WirePlumber too. The nested niri could not record any window, so the one of the test was patched to; the way a real session takes is the same, but was not run.
 
 ## Separate window
 

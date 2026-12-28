@@ -1,16 +1,15 @@
 //! The ScreenCast portal: the desktop itself asks the user which window to record.
 
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::os::fd::OwnedFd as File;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use anyhow::{Context, bail, ensure};
-use futures_lite::{StreamExt, future};
 use zbus::blocking::{Connection, Proxy};
 use zbus::zvariant::{ObjectPath, OwnedFd, OwnedObjectPath, OwnedValue, Value};
 
-use super::pipewire::{self, Recording, RecordingSession};
+use super::pipewire::{self, Recording};
+use super::recording::BusSession;
 
 const PORTAL: &str = "org.freedesktop.portal.Desktop";
 const PATH: &str = "/org/freedesktop/portal/desktop";
@@ -19,12 +18,6 @@ const WINDOWS: u32 = 2;
 const HIDDEN_CURSOR: u32 = 1;
 
 type Details = HashMap<String, OwnedValue>;
-
-struct Session {
-    bus: Connection,
-    path: OwnedObjectPath,
-    closed: RefCell<zbus::proxy::SignalStream<'static>>,
-}
 
 /// Whether the desktop can record a window that the user picks.
 pub fn check() -> anyhow::Result<()> {
@@ -50,7 +43,7 @@ pub fn ask() -> anyhow::Result<Recording> {
     })?;
     let path = created.get("session_handle").context("the portal opened no session")?;
     let path = OwnedObjectPath::try_from(<&str>::try_from(path)?)?;
-    let session = Session::new(&bus, path)?;
+    let session = BusSession::new(&bus, PORTAL, path, "org.freedesktop.portal.Session", "Close")?;
 
     let cursors: u32 = portal.get_property("AvailableCursorModes").unwrap_or_default();
     request(&bus, &portal, "SelectSources", |portal, mut options| {
@@ -58,16 +51,17 @@ pub fn ask() -> anyhow::Result<Recording> {
         if cursors & HIDDEN_CURSOR != 0 {
             options.insert("cursor_mode", HIDDEN_CURSOR.into());
         }
-        portal.call("SelectSources", &(&session.path, options))
+        portal.call("SelectSources", &(session.proxy().path(), options))
     })?;
-    let mut started =
-        request(&bus, &portal, "Start", |portal, options| portal.call("Start", &(&session.path, "", options)))?;
+    let mut started = request(&bus, &portal, "Start", |portal, options| {
+        portal.call("Start", &(session.proxy().path(), "", options))
+    })?;
 
     let streams = started.remove("streams").context("the portal gave no image")?;
     let streams = Vec::<(u32, Details)>::try_from(streams)?;
     let (node, _) = streams.first().context("the portal gave no image")?;
     let options = HashMap::<&str, Value<'_>>::new();
-    let remote: OwnedFd = portal.call("OpenPipeWireRemote", &(&session.path, options))?;
+    let remote: OwnedFd = portal.call("OpenPipeWireRemote", &(session.proxy().path(), options))?;
 
     Ok(Recording::new(Some(File::from(remote)), *node, Box::new(session)))
 }
@@ -103,30 +97,4 @@ fn request(
 fn unique_name() -> String {
     static COUNT: AtomicU32 = AtomicU32::new(0);
     format!("silmaril_{}_{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed))
-}
-
-impl Session {
-    fn new(bus: &Connection, path: OwnedObjectPath) -> anyhow::Result<Self> {
-        let proxy = Proxy::new(bus, PORTAL, path.clone(), "org.freedesktop.portal.Session")?;
-        let closed = RefCell::new(future::block_on(proxy.inner().receive_signal("Closed"))?);
-
-        Ok(Self { bus: bus.clone(), path, closed })
-    }
-}
-
-impl RecordingSession for Session {
-    fn is_closed(&self) -> bool {
-        let mut closed = self.closed.borrow_mut();
-        future::block_on(future::poll_once(closed.next())).is_some()
-    }
-}
-
-impl Drop for Session {
-    fn drop(&mut self) {
-        let closed =
-            self.bus.call_method(Some(PORTAL), &self.path, Some("org.freedesktop.portal.Session"), "Close", &());
-        if let Err(error) = closed {
-            log::debug!("the portal session was already closed: {error}");
-        }
-    }
 }

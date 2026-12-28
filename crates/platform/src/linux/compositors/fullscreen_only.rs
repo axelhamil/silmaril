@@ -21,7 +21,6 @@ impl FullscreenOnly {
         }
         connection.roundtrip()?;
         connection.roundtrip()?;
-        log::warn!("this desktop does not tell where its windows are: the overlay only shows over a fullscreen window");
 
         Ok(Some(Self { wayland: wayland.clone() }))
     }

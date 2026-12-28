@@ -2,9 +2,11 @@ mod compositors;
 mod desktop;
 mod dmabuf;
 mod duplicates;
+mod mutter;
 mod pipewire;
 mod portal;
 mod ports;
+mod recording;
 mod shared_buffers;
 mod tracker;
 mod wayland;
@@ -83,8 +85,11 @@ impl Platform for Session {
         let mut capture = self.source.start(device, queue)?;
         let mut last_event = Instant::now();
 
-        if !self.visible && on_event(Event::Visible(false))?.is_break() {
-            return Ok(());
+        if !self.visible {
+            capture.pause();
+            if on_event(Event::Visible(false))?.is_break() {
+                return Ok(());
+            }
         }
 
         loop {

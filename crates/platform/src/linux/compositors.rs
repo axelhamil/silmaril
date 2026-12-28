@@ -4,6 +4,7 @@ mod chosen_by_user;
 mod cosmic;
 mod fullscreen_only;
 mod hyprland;
+mod niri;
 mod sway;
 
 use std::io::{ErrorKind, Read};
@@ -14,13 +15,15 @@ use super::wayland::Link;
 
 /// The most precise one that this desktop offers. `None` when nothing tells where a window is.
 pub fn connect(wayland: &Link) -> Option<Box<dyn Compositor>> {
-    if !wayland.borrow_mut().list_windows() {
-        return None;
+    let can_capture_a_window = wayland.borrow_mut().list_windows();
+    if !can_capture_a_window {
+        return usable("niri", niri::Niri::connect(wayland));
     }
 
     speaking("Hyprland", hyprland::Hyprland::connect(wayland), wayland)
         .or_else(|| speaking("Sway", sway::Sway::connect(wayland), wayland))
         .or_else(|| usable("COSMIC", cosmic::Cosmic::connect(wayland)))
+        .or_else(|| usable("niri", niri::Niri::connect(wayland)))
         .or_else(|| usable("this desktop", fullscreen_only::FullscreenOnly::connect(wayland)))
 }
 

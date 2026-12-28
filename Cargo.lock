@@ -3790,6 +3790,7 @@ version = "0.0.0"
 dependencies = [
  "anyhow",
  "ash",
+ "async-io",
  "block2 0.6.2",
  "dispatch2",
  "futures-lite",
