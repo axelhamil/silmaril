@@ -127,7 +127,7 @@ impl BuiltIn {
                 name: "cinema",
                 label: "Cinema",
                 summary: "Best for films and series",
-                detail: "The Full network, held back, with warm tones and a little film grain.",
+                detail: "The Full network, held back to keep the light of the film, with warm tones and a little grain.",
                 cost: None,
                 recommended: false,
             },
@@ -191,7 +191,13 @@ impl BuiltIn {
                 Color { contrast: 0.05, vibrance: 0.1, ..Color::default() },
             ),
             Self::Cinema => (
-                Neural { network: Network::Full, intensity: 0.6, keep_colors: 0.8, ..Neural::default() },
+                Neural {
+                    network: Network::Full,
+                    intensity: 0.6,
+                    local_tone: 0.0,
+                    keep_colors: 0.8,
+                    ..Neural::default()
+                },
                 Detail { sharpness: 0.4, deband: 0.4, grain: 0.15, ..Detail::default() },
                 Color { contrast: 0.08, saturation: -0.05, warmth: 0.08, shadows: -0.05, ..Color::default() },
             ),
