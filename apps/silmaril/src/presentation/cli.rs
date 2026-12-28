@@ -5,18 +5,18 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
+use silmaril_neural::{ImportModel, ModelRepository};
+use silmaril_platform::ListWindows;
 use silmaril_settings::{ApplyPreset, Choice, PresetPick, SettingKey, ToggleCompare, UpdateSetting};
+use silmaril_vsr::{
+    InstallOutcome, InstallRtxVideo, LICENSE_NOTICE, PackageOffer, RemoveRtxVideo, VideoPackage, megabytes,
+};
 
 use crate::application::{
     error::AppResult,
-    package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-    ports::{model_repository::ModelRepository, session_control::SessionControl, video_package::VideoPackage},
+    ports::session_control::SessionControl,
     use_cases::{
         diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
-        import_model::ImportModel,
-        install_rtx_video::{InstallOutcome, InstallRtxVideo},
-        list_windows::ListWindows,
-        remove_rtx_video::RemoveRtxVideo,
         start_session::StartSession,
         take_screenshot::TakeScreenshot,
         toggle_session::ToggleSession,
@@ -112,7 +112,7 @@ pub struct CliController {
     pub update: UpdateSetting,
     pub apply_preset: ApplyPreset,
     pub take_screenshot: TakeScreenshot,
-    pub windows: ListWindows,
+    pub list_windows: ListWindows,
     pub import_model: ImportModel,
     pub models: Arc<dyn ModelRepository>,
     pub install_rtx_video: InstallRtxVideo,
@@ -180,7 +180,7 @@ impl CliController {
     }
 
     fn list_windows(&self) -> AppResult<()> {
-        for window in self.windows.execute()? {
+        for window in self.list_windows.execute()? {
             let mark = if window.focused { "*" } else { " " };
             println!("{mark} {:<24} {}", window.app, window.title);
         }

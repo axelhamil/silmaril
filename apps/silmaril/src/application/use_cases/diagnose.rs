@@ -1,14 +1,11 @@
 use std::sync::Arc;
 
+use silmaril_neural::ModelRepository;
+use silmaril_platform::{Mechanism, WindowCatalog};
 use silmaril_settings::{Choice, PresetRepository, SettingsRepository};
+use silmaril_vsr::VideoPackage;
 
-use crate::application::ports::{
-    gpu_probe::GpuProbe,
-    model_repository::ModelRepository,
-    session_control::SessionControl,
-    video_package::VideoPackage,
-    window_catalog::{DesktopReport, WindowCatalog},
-};
+use crate::application::ports::{gpu_probe::GpuProbe, session_control::SessionControl};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Finding {
@@ -53,11 +50,9 @@ impl Diagnose {
     }
 
     fn desktop(&self) -> Check {
-        match self.windows.desktop() {
-            Ok(DesktopReport { name, limit: None }) => {
-                works("Desktop", format!("{name}, the effect follows the window"))
-            }
-            Ok(DesktopReport { name, limit: Some(limit) }) => optional("Desktop", format!("{name}. {limit}")),
+        match self.windows.mechanism() {
+            Ok(Mechanism { name, limit: None }) => works("Desktop", format!("{name}, the effect follows the window")),
+            Ok(Mechanism { name, limit: Some(limit) }) => optional("Desktop", format!("{name}. {limit}")),
             Err(error) => blocks("Desktop", error),
         }
     }

@@ -5,7 +5,7 @@ use std::{
 
 use anyhow::{Context as _, ensure};
 
-use crate::domain::release::RELEASE;
+use crate::domain::package::release::RELEASE;
 
 /// The network of Video Super Resolution, which names the version of the package.
 pub(crate) const NETWORK: &str = "libnvidia-ngx-vsr.so.1.8.3";

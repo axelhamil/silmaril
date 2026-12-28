@@ -1,5 +1,6 @@
 //! The model: where it lives on disk and how it is read out of `nvngx_dlssnr.dll`.
 
+pub mod model_folder;
 mod store;
 
 use std::{

@@ -2,8 +2,8 @@ use toml::{Table, Value};
 
 use crate::domain::{
     catalog::{SettingKey, key::NO_LIMIT},
-    order::Block,
-    values::Settings,
+    chain::order::Block,
+    settings::Settings,
 };
 
 const FRAME_LIMIT: &str = "frame-limit";

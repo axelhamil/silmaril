@@ -2,38 +2,37 @@
 
 use std::{
     path::Path,
-    sync::{Arc, Mutex},
+    sync::Arc,
     time::{Duration, SystemTime},
 };
 
+use silmaril_platform::{Target, WindowInfo};
 use silmaril_settings::{Network, Settings, SettingsRepository};
 
 use super::{
     diagnose::{Diagnose, Finding},
     dismiss_update::DismissUpdate,
-    doubles::World,
-    import_model::ImportModel,
-    install_rtx_video::{InstallOutcome, InstallRtxVideo},
-    list_windows::ListWindows,
+    doubles::{Overlay, World},
     look_for_update::LookForUpdate,
-    remove_rtx_video::RemoveRtxVideo,
     take_screenshot::TakeScreenshot,
     toggle_session::ToggleSession,
 };
-use crate::{
-    application::{error::AppError, ports::video_package::VideoPackage},
-    domain::{session::WindowChoice, window::Window},
-};
+use crate::application::{error::AppError, ports::session_control::SessionControl};
 
 #[test]
-fn starting_replaces_the_running_overlay() {
-    let windows = vec![Window { title: "YouTube".to_owned(), ..Window::default() }];
+fn starting_replaces_the_running_overlay_and_takes_the_saved_settings() {
+    let windows = vec![WindowInfo { title: "YouTube".to_owned(), ..WindowInfo::default() }];
     let world = Arc::new(World { windows, ..World::default() }.with_overlay_on("Twitch"));
+    let mut settings = Settings::default();
+    settings.detail.sharpness = 0.25;
+    world.settings().save(&settings).expect("saved");
 
     world.start().execute(Some("YouTube")).expect("the first overlay makes way");
+    let target = Target::Matching("YouTube".to_owned());
+    assert_eq!(world.overlay(), Some(Overlay { target, settings: settings.clone() }));
 
-    let overlay = world.overlay().expect("an overlay runs");
-    assert_eq!(overlay.window, WindowChoice::Matching("YouTube".to_owned()));
+    world.start().execute(None).expect("starts");
+    assert_eq!(world.overlay(), Some(Overlay { target: Target::Focused, settings }));
 }
 
 #[test]
@@ -44,20 +43,6 @@ fn a_window_that_is_not_there_leaves_the_running_overlay_alone() {
     assert!(world.start().execute(Some("nosuch")).is_err());
 
     assert_eq!(world.overlay(), before);
-}
-
-#[test]
-fn starting_without_a_window_takes_the_focused_one_and_the_saved_settings() {
-    let world = Arc::new(World::default());
-    let mut saved = Settings::default();
-    saved.detail.sharpness = 0.25;
-    world.settings().save(&saved).expect("saved");
-
-    world.start().execute(None).expect("starts");
-
-    let overlay = world.overlay().expect("an overlay runs");
-    assert_eq!(overlay.window, WindowChoice::Focused);
-    assert_eq!(overlay.settings, saved);
 }
 
 #[test]
@@ -73,7 +58,7 @@ fn toggling_stops_a_running_overlay_then_starts_one() {
 }
 
 #[test]
-fn a_picture_goes_where_it_is_asked_or_into_the_album() {
+fn a_picture_of_the_overlay_goes_where_it_is_asked_or_into_the_album() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
     let take = TakeScreenshot::new(world.clone(), world.clone());
 
@@ -83,39 +68,9 @@ fn a_picture_goes_where_it_is_asked_or_into_the_album() {
     assert!(asked.is_absolute(), "the overlay runs in another folder");
     assert_eq!(album, Path::new("/album/next.png"));
     assert_eq!(world.pictures(), [asked, album]);
-}
 
-#[test]
-fn without_an_overlay_there_is_no_picture_to_take() {
-    let world = Arc::new(World::default());
-
-    let refusal = TakeScreenshot::new(world.clone(), world.clone()).execute(None).err();
-
-    assert!(matches!(refusal, Some(AppError::NothingRuns)));
-}
-
-#[test]
-fn an_imported_model_reaches_the_running_overlay() {
-    let world = Arc::new(World::default().with_overlay_on("Twitch"));
-
-    ImportModel::new(world.clone(), world.clone()).execute(Path::new("nvngx_dlssnr.dll")).expect("imports");
-
-    let overlay = world.overlay().expect("still running");
-    assert_eq!(overlay.models, [Network::Small, Network::Full]);
-}
-
-#[test]
-fn the_window_list_starts_with_the_focused_one_and_skips_the_panel() {
-    let window = |app: &str, focused| Window { app: app.to_owned(), focused, ..Window::default() };
-    let world = World {
-        windows: vec![window("mpv", false), window("silmaril", false), window("brave-browser", true)],
-        ..World::default()
-    };
-
-    let windows = ListWindows::new(Arc::new(world), "silmaril").execute().expect("listed");
-
-    let apps: Vec<&str> = windows.iter().map(|window| window.app.as_str()).collect();
-    assert_eq!(apps, ["brave-browser", "mpv"]);
+    world.stop().expect("stops");
+    assert!(matches!(take.execute(None), Err(AppError::NothingRuns)));
 }
 
 #[test]
@@ -145,42 +100,12 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     assert!(in_a_window.contains(&("Desktop", Finding::Optional)));
     assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
 
-    let installed = |damage| World {
-        models: Mutex::new(vec![Network::Small]),
-        has_rtx_video: Mutex::new(true),
-        damage,
-        ..World::default()
-    };
+    let installed = |damage| World { models: vec![Network::Small], has_rtx_video: true, damage, ..World::default() };
     let (sound, damaged) = (findings(installed(None)), findings(installed(Some("cut"))));
     for subject in ["Model", "RTX Video"] {
         assert!(sound.contains(&(subject, Finding::Works)));
         assert!(damaged.contains(&(subject, Finding::Optional)), "the overlay runs without it");
     }
-}
-
-#[test]
-fn rtx_video_is_not_downloaded_without_an_agreement_to_its_licence() {
-    let world = Arc::new(World::default());
-    let install = InstallRtxVideo::new(world.clone(), world.clone());
-
-    let outcome = install.execute(|offer| offer.license_urls.is_empty(), &mut |_| panic!("nothing may be downloaded"));
-
-    assert_eq!(outcome.expect("a refusal is no failure"), InstallOutcome::Declined);
-    assert!(!world.is_installed());
-}
-
-#[test]
-fn rtx_video_reaches_the_running_overlay_and_leaves_it() {
-    let world = Arc::new(World::default().with_overlay_on("Twitch"));
-    let install = InstallRtxVideo::new(world.clone(), world.clone());
-
-    assert_eq!(install.execute(|_| true, &mut |_| ()).expect("installs"), InstallOutcome::Done);
-    assert!(world.overlay().is_some_and(|overlay| overlay.has_rtx_video));
-    let again = install.execute(|_| panic!("already accepted"), &mut |_| ());
-    assert_eq!(again.expect("nothing to do"), InstallOutcome::AlreadyThere);
-
-    assert!(RemoveRtxVideo::new(world.clone(), world.clone()).execute().expect("removes"));
-    assert!(world.overlay().is_some_and(|overlay| !overlay.has_rtx_video));
 }
 
 const HOUR: Duration = Duration::from_secs(60 * 60);
@@ -194,55 +119,42 @@ fn announced(world: &Arc<World>, now: SystemTime) -> Option<String> {
 }
 
 #[test]
-fn only_a_newer_release_is_announced() {
+fn only_a_newer_release_is_announced_until_it_is_dismissed() {
     for (release, expected) in [("0.10.0", Some("0.10.0")), ("0.2.0", None), ("0.1.9", None)] {
         let world = Arc::new(World::default());
         world.publish(Some(release));
 
         assert_eq!(announced(&world, SystemTime::now()).as_deref(), expected, "{release}");
     }
-}
 
-#[test]
-fn a_dismissed_release_is_silent_until_a_later_one() {
     let world = Arc::new(World::default());
     let now = SystemTime::now();
     world.publish(Some("0.3.0"));
-    assert!(announced(&world, now).is_some());
-
     DismissUpdate::new(world.clone()).execute("0.3.0".parse().expect("a version")).expect("remembered");
+    assert_eq!(announced(&world, now), None);
     assert_eq!(announced(&world, now + HOUR), None);
-    assert_eq!(announced(&world, now + 25 * HOUR), None);
 
     world.publish(Some("0.3.1"));
-    assert_eq!(announced(&world, now + 50 * HOUR).as_deref(), Some("0.3.1"));
+    assert_eq!(announced(&world, now + 25 * HOUR).as_deref(), Some("0.3.1"));
 }
 
 #[test]
-fn github_is_asked_once_a_day_and_the_answer_is_kept_meanwhile() {
+fn github_is_asked_once_a_day_even_after_a_clock_put_back() {
     let world = Arc::new(World::default());
     let now = SystemTime::now();
     world.publish(Some("0.3.0"));
 
     for later in [Duration::ZERO, HOUR, 23 * HOUR] {
-        assert_eq!(announced(&world, now + later).as_deref(), Some("0.3.0"));
+        assert_eq!(announced(&world, now + later).as_deref(), Some("0.3.0"), "the answer is kept meanwhile");
     }
     assert_eq!(world.release_requests(), 1);
 
     announced(&world, now + 24 * HOUR);
     assert_eq!(world.release_requests(), 2);
-}
 
-#[test]
-fn a_clock_put_back_does_not_stop_the_checks() {
-    let world = Arc::new(World::default());
-    let now = SystemTime::now();
-    announced(&world, now + 1000 * HOUR);
-
-    announced(&world, now);
-    announced(&world, now + HOUR);
-
-    assert_eq!(world.release_requests(), 2);
+    announced(&world, now - 1000 * HOUR);
+    announced(&world, now - 999 * HOUR);
+    assert_eq!(world.release_requests(), 3);
 }
 
 #[test]

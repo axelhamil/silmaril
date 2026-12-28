@@ -10,7 +10,7 @@ use crate::{
         error::{AppError, AppResult},
         ports::release_feed::ReleaseFeed,
     },
-    domain::update::Version,
+    domain::update::version::Version,
 };
 
 const LATEST: &str = "https://api.github.com/repos/axelhamil/silmaril/releases/latest";

@@ -6,7 +6,7 @@ use std::{
 };
 
 use anyhow::Context;
-use silmaril_settings::{RunningOverlay, Settings, SettingsError, SettingsResult};
+use silmaril_settings::Settings;
 
 use crate::{
     application::{
@@ -24,7 +24,6 @@ const PICTURE_TIMEOUT: Duration = Duration::from_secs(15);
 const EXIT_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The overlay of another process, through its socket.
-#[derive(Clone)]
 pub struct SocketClient {
     path: PathBuf,
 }
@@ -134,12 +133,6 @@ impl Conversation {
     }
 }
 
-impl RunningOverlay for SocketClient {
-    fn apply(&self, settings: &Settings) -> SettingsResult<()> {
-        self.tell(&Request::Apply(Box::new(settings.clone()))).map_err(SettingsError::Overlay)
-    }
-}
-
 impl SessionControl for SocketClient {
     fn status(&self) -> AppResult<Option<SessionStatus>> {
         match self.ask(&Request::Status).map_err(AppError::Session)? {
@@ -147,6 +140,10 @@ impl SessionControl for SocketClient {
             Some(Reply::Refused(reason)) => Err(AppError::Session(anyhow::Error::msg(reason))),
             Some(Reply::Done) | None => Ok(None),
         }
+    }
+
+    fn apply(&self, settings: Settings) -> AppResult<()> {
+        self.tell(&Request::Apply(Box::new(settings))).map_err(AppError::Session)
     }
 
     fn reload_models(&self) -> AppResult<()> {

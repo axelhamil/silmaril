@@ -16,9 +16,11 @@ use super::{
     theme::{self, Weight, color, height, radius},
 };
 use crate::domain::{
-    frame_budget::{FrameBudget, Pace},
-    machine::{NeuralStanding, RtxVideoPackage},
-    session::{Phase, SessionStatus},
+    machine::{neural_standing::NeuralStanding, rtx_video::RtxVideoPackage},
+    session::{
+        Phase, SessionStatus,
+        frame_budget::{FrameBudget, Pace},
+    },
 };
 
 /// Under that width, some messages take two lines: the height is kept for all, so that nothing moves.
@@ -117,7 +119,6 @@ fn what_is_seen(state: &PanelState) -> String {
     }
 }
 
-#[derive(Debug, PartialEq)]
 enum Action {
     None,
     Import,
@@ -302,47 +303,4 @@ fn rate_help() -> Help {
 
 fn size((width, height): (u32, u32)) -> String {
     format!("{width} × {height}")
-}
-
-#[cfg(test)]
-mod tests {
-    use silmaril_settings::Settings;
-
-    use super::*;
-
-    fn line(package: RtxVideoPackage, install: Installation) -> (String, Action) {
-        let mut state = PanelState { rtx_video_install: install, ..PanelState::default() };
-        state.machine.rtx_video = package;
-        let Component { text, action, .. } = rtx_video(&state);
-
-        (text, action)
-    }
-
-    #[test]
-    fn rtx_video_says_what_it_needs_and_offers_it() {
-        use Installation::{Asking, Downloading, Failed, Idle};
-        use RtxVideoPackage::{Installed, Missing, Unsupported};
-
-        assert_eq!(line(Installed, Idle), ("Ready.".to_owned(), Action::None));
-        assert_eq!(line(Missing, Idle).1, Action::AskForRtxVideo("Install"));
-        assert_eq!(line(Missing, Asking).1, Action::None);
-        assert_eq!(line(Missing, Downloading(1)).1, Action::None);
-        assert_eq!(
-            line(Missing, Failed("the download was cut".to_owned())),
-            ("Not installed: the download was cut.".to_owned(), Action::AskForRtxVideo("Try again"))
-        );
-        assert_eq!(line(Unsupported, Idle).1, Action::None);
-    }
-
-    #[test]
-    fn rtx_video_is_not_ready_while_fsr_1_stands_in_for_it() {
-        let upscaler_off = Some("this GPU cannot run it".to_owned());
-        let session = SessionStatus { upscaler_off, ..SessionStatus::default() };
-        let mut state = PanelState { session: Some(session), ..PanelState::default() };
-        state.machine.rtx_video = RtxVideoPackage::Installed;
-        assert_eq!(rtx_video(&state).text, "FSR 1 stands in: this GPU cannot run it.");
-
-        state.settings = Settings { upscaler: Upscaler::Anime4k, ..Settings::default() };
-        assert_eq!(rtx_video(&state).text, "Ready.", "the problem is that of Anime4K");
-    }
 }

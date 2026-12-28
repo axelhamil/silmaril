@@ -1,6 +1,9 @@
 use std::{
     path::{Path, PathBuf},
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::{
+        Arc,
+        mpsc::{Receiver, Sender, channel},
+    },
     thread,
 };
 
@@ -20,7 +23,7 @@ pub struct SessionWatch {
 }
 
 impl SessionWatch {
-    pub fn start(paths: &Paths, client: SocketClient, emit: Emit) -> anyhow::Result<Self> {
+    pub fn start(paths: &Paths, client: Arc<SocketClient>, emit: Emit) -> anyhow::Result<Self> {
         let (socket_moved, socket_moves) = channel();
         let watcher = watch_folders(paths, emit.clone(), socket_moved)?;
 

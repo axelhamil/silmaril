@@ -4,15 +4,25 @@
 //! need no `cfg`. It never ships, downloads or loads an NVIDIA binary: [`model::import`] only parses the weights out
 //! of a file the user owns.
 
+mod application;
 mod domain;
 mod infrastructure;
 
-pub use domain::conditioning::Conditioning;
-pub use infrastructure::engine::pass::NeuralPass;
-pub use infrastructure::folder as model;
-pub use infrastructure::vulkan::device::{DeviceFeatures, Unsupported, check_device, required_extensions};
-pub use infrastructure::vulkan::flow::{FlowHandles, OpticalFlow};
-pub use infrastructure::vulkan::handles::VulkanHandles;
+pub use application::{
+    error::{NeuralError, NeuralResult},
+    ports::model_repository::ModelRepository,
+    use_cases::import_model::ImportModel,
+};
+pub use domain::{conditioning::Conditioning, model::events::ModelImported};
+pub use infrastructure::{
+    engine::pass::NeuralPass,
+    folder::{self as model, model_folder::ModelFolder},
+    vulkan::{
+        device::{DeviceFeatures, Unsupported, check_device, required_extensions},
+        flow::{FlowHandles, OpticalFlow},
+        handles::VulkanHandles,
+    },
+};
 
 /// Whether this build carries the engine.
 pub const SUPPORTED: bool = cfg!(target_os = "linux");

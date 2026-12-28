@@ -5,21 +5,23 @@ use std::{
     time::{Duration, Instant},
 };
 
-use silmaril_platform::Event;
+use silmaril_neural::ModelFolder;
+use silmaril_platform::SessionEvent;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
-use silmaril_settings::{Block, Settings, SourceHeight};
+use silmaril_settings::{Block, Settings};
+use silmaril_vsr::PackageFolder;
 
-use super::{
-    fps_meter::FpsMeter, frame_pacer::FramePacer, height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen,
-    snapshot,
-};
+use super::{height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen, snapshot};
 use crate::{
-    application::live_session::{Command, LiveSession},
+    application::services::live_session::{Command, LiveSession},
     domain::{
-        session::{Phase, SessionStatus, StepTime, StepTimes},
+        pacing::{fps_meter::FpsMeter, frame_pacer::FramePacer},
+        session::{
+            Phase, SessionStatus,
+            step_times::{StepTime, StepTimes},
+        },
         video_height::VideoHeight,
     },
-    infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},
 };
 
 const STATUS_INTERVAL: Duration = Duration::from_millis(250);
@@ -31,7 +33,7 @@ const UNREST: Duration = Duration::from_secs(1);
 #[derive(Clone, Copy)]
 pub struct Installed<'a> {
     pub models: &'a ModelFolder,
-    pub rtx_video: &'a RtxVideoFolder,
+    pub rtx_video: &'a PackageFolder,
 }
 
 impl Installed<'_> {
@@ -109,24 +111,26 @@ impl<'a> FrameLoop<'a> {
         })
     }
 
-    pub fn on_event(&mut self, event: Event<'_>) -> anyhow::Result<ControlFlow<()>> {
+    pub fn on_event(&mut self, event: SessionEvent<'_>) -> anyhow::Result<ControlFlow<()>> {
         if self.obey()?.is_break() {
             return Ok(ControlFlow::Break(()));
         }
 
         match event {
-            Event::Frame(frame) => self.on_frame(frame)?,
-            Event::Resized { width, height } => {
+            SessionEvent::Frame(frame) => self.on_frame(frame)?,
+            SessionEvent::Resized { width, height } => {
                 self.screen.resize(width, height);
                 self.refresh()?;
             }
-            Event::Visible(is_visible) => {
+            SessionEvent::Visible(is_visible) => {
                 self.is_visible = is_visible;
                 self.status_due = Instant::now();
                 self.refresh()?;
             }
-            Event::Idle if self.is_stale && self.pacer.accepts_idle(self.came_at, Instant::now()) => self.refresh()?,
-            Event::Idle => {}
+            SessionEvent::Idle if self.is_stale && self.pacer.accepts_idle(self.came_at, Instant::now()) => {
+                self.refresh()?
+            }
+            SessionEvent::Idle => {}
         }
         self.follow_height();
         self.report();
@@ -350,8 +354,7 @@ fn look_off(state: EngineState) -> Option<String> {
 
 /// What the renderer is asked: the loop finds the height of the video in its place.
 fn resolved(settings: &Settings, found: Option<VideoHeight>) -> Settings {
-    let lines = settings.source_height.lines(found.map(|height| height.lines));
-    let source_height = lines.map_or(SourceHeight::Capture, SourceHeight::Lines);
+    let source_height = settings.source_height.resolved(found.map(|height| height.lines));
 
     Settings { source_height, ..settings.clone() }
 }

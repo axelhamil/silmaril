@@ -8,7 +8,7 @@ use crate::{
         error::{SettingsError, SettingsResult},
         ports::settings_repository::SettingsRepository,
     },
-    domain::values::Settings,
+    domain::settings::Settings,
     infrastructure::toml::table,
 };
 
@@ -68,7 +68,7 @@ mod tests {
     use std::fs;
 
     use super::*;
-    use crate::domain::source_height::SourceHeight;
+    use crate::domain::settings::source_height::SourceHeight;
 
     #[test]
     fn every_way_to_give_the_height_is_read() {

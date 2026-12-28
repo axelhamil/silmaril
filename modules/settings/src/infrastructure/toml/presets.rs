@@ -91,7 +91,7 @@ mod tests {
             rename_preset::RenamePreset,
             save_preset::SavePreset,
         },
-        domain::{source_height::SourceHeight, values::Settings},
+        domain::settings::{Settings, source_height::SourceHeight},
     };
 
     #[test]

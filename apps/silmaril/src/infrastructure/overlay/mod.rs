@@ -1,12 +1,8 @@
 //! The overlay itself, in this process: capture, enhance, show.
 
-mod fps_meter;
 mod frame_loop;
-mod frame_pacer;
 mod height_finder;
 mod held_frame;
-#[cfg(target_os = "linux")]
-mod open_files;
 mod screen;
 #[cfg(test)]
 mod setting_proofs;
@@ -15,22 +11,23 @@ mod snapshot;
 use std::{any::Any, sync::Arc};
 
 use anyhow::Context;
-use silmaril_platform::{Platform, Session};
+use silmaril_neural::ModelFolder;
+use silmaril_platform::{Platform, Session, Target};
 use silmaril_render::Gpu;
 use silmaril_settings::Settings;
+use silmaril_vsr::PackageFolder;
 
 use self::{
     frame_loop::{FrameLoop, Installed, Window},
     screen::Screen,
 };
-use super::{desktop::to_target, model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
 use crate::{
     application::{
         error::{AppError, AppResult},
-        live_session::LiveSession,
         ports::overlay_launcher::OverlayLauncher,
+        services::live_session::LiveSession,
     },
-    domain::session::{SessionStatus, WindowChoice},
+    domain::session::SessionStatus,
 };
 
 /// Opens the way in for those who drive the overlay. What it returns closes it when dropped.
@@ -39,25 +36,25 @@ pub type Serve = Box<dyn Fn(Arc<LiveSession>) -> anyhow::Result<Box<dyn Any>> + 
 /// Runs the overlay on the calling thread, which must be the main one on macOS, until it is stopped or its window
 /// closes.
 pub struct InProcessOverlay {
-    models: ModelFolder,
-    rtx_video: RtxVideoFolder,
+    models: Arc<ModelFolder>,
+    rtx_video: Arc<PackageFolder>,
     serve: Serve,
 }
 
 impl InProcessOverlay {
-    pub fn new(models: ModelFolder, rtx_video: RtxVideoFolder, serve: Serve) -> Self {
+    pub fn new(models: Arc<ModelFolder>, rtx_video: Arc<PackageFolder>, serve: Serve) -> Self {
         Self { models, rtx_video, serve }
     }
 
-    fn run(&self, window: &WindowChoice, settings: Settings) -> anyhow::Result<()> {
+    fn run(&self, target: &Target, settings: Settings) -> anyhow::Result<()> {
         #[cfg(target_os = "linux")]
-        open_files::raise_limit();
+        raise_open_files_limit();
 
-        let (live, commands) = LiveSession::new(wanted(window));
+        let (live, commands) = LiveSession::new(wanted(target));
         let live = Arc::new(live);
         let _way_in = (self.serve)(live.clone())?;
 
-        let mut session = Session::open(&to_target(window))?;
+        let mut session = Session::open(target)?;
         let name = session.title().to_owned();
         live.publish(SessionStatus { window: name.clone(), ..SessionStatus::default() });
 
@@ -72,16 +69,29 @@ impl InProcessOverlay {
 }
 
 impl OverlayLauncher for InProcessOverlay {
-    fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()> {
-        self.run(window, settings).map_err(AppError::Session)
+    fn launch(&self, target: &Target, settings: Settings) -> AppResult<()> {
+        self.run(target, settings).map_err(AppError::Session)
+    }
+}
+
+/// NVIDIA's libraries keep a few files open for each load of RTX Video, and crash the process at the usual limit of 1024.
+#[cfg(target_os = "linux")]
+fn raise_open_files_limit() {
+    use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
+
+    let limit = getrlimit(Resource::Nofile);
+    let raised = Rlimit { current: limit.maximum, ..limit };
+
+    if let Err(error) = setrlimit(Resource::Nofile, raised) {
+        log::warn!("cannot raise the limit of open files: {error}");
     }
 }
 
 /// Only until the window is found, which can take the user a while when the desktop asks which one to share.
-fn wanted(window: &WindowChoice) -> SessionStatus {
-    let window = match window {
-        WindowChoice::Matching(text) => text.clone(),
-        WindowChoice::Focused => "the focused window".to_owned(),
+fn wanted(target: &Target) -> SessionStatus {
+    let window = match target {
+        Target::Matching(text) => text.clone(),
+        Target::Focused => "the focused window".to_owned(),
     };
 
     SessionStatus { window, ..SessionStatus::default() }

@@ -1,8 +1,7 @@
 use crate::domain::{
     catalog::SettingKey,
-    history::picture_changes,
     preset::{BuiltIn, Neighbor, Preset, PresetError, PresetName},
-    values::Settings,
+    settings::{Settings, history::picture_changes},
 };
 
 /// Every preset the user can pick. Built-in ones cannot be changed, and a name is never used twice.

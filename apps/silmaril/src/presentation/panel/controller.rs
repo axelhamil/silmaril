@@ -10,10 +10,13 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+use silmaril_neural::{ImportModel, ModelRepository};
+use silmaril_platform::{ListWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, BuiltIn, DeletePreset, History, LiveSettings, PresetBook, PresetPick, PresetRepository, RenamePreset,
     SavePreset, SettingsResult,
 };
+use silmaril_vsr::{InstallRtxVideo, VideoPackage};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -23,21 +26,17 @@ use super::{
 use crate::{
     application::{
         error::AppResult,
-        ports::{
-            gpu_probe::GpuProbe, guide_repository::GuideRepository, model_repository::ModelRepository,
-            session_control::SessionControl, video_package::VideoPackage,
-        },
+        ports::{gpu_probe::GpuProbe, guide_repository::GuideRepository, session_control::SessionControl},
         signals::{Emit, Signal},
         use_cases::{
-            dismiss_update::DismissUpdate, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
-            list_windows::ListWindows, look_for_update::LookForUpdate, start_session::StartSession,
+            dismiss_update::DismissUpdate, look_for_update::LookForUpdate, start_session::StartSession,
             take_screenshot::TakeScreenshot,
         },
     },
     domain::{
-        machine::{Machine, RtxVideoPackage},
+        machine::{Machine, rtx_video::RtxVideoPackage},
         session::Phase,
-        update::Version,
+        update::version::Version,
     },
 };
 
@@ -50,7 +49,8 @@ pub struct PanelUseCases {
     pub start: StartSession,
     pub session: Arc<dyn SessionControl>,
     pub take_screenshot: TakeScreenshot,
-    pub windows: ListWindows,
+    pub list_windows: ListWindows,
+    pub windows: Arc<dyn WindowCatalog>,
     pub live_settings: LiveSettings,
     pub apply_preset: ApplyPreset,
     pub save_preset: SavePreset,
@@ -103,7 +103,7 @@ impl PanelController {
         let state = PanelState {
             machine: Machine { imported: use_cases.models.imported(), ..Machine::default() },
             rtx_video_offer: use_cases.rtx_video.offer().ok(),
-            desktop_limit: use_cases.windows.limit(),
+            desktop_limit: use_cases.windows.mechanism().ok().and_then(|mechanism| mechanism.limit),
             is_guided: !use_cases.guide.is_done(),
             ..PanelState::default()
         };
@@ -152,7 +152,7 @@ impl PanelController {
     }
 
     fn refresh_windows(&mut self) {
-        if let Some(windows) = self.attempt(|use_cases| use_cases.windows.execute()) {
+        if let Some(windows) = self.attempt(|use_cases| use_cases.list_windows.execute()) {
             self.state.show_windows(windows);
         }
     }
@@ -171,8 +171,8 @@ impl PanelController {
             return;
         }
 
-        let (windows, emit) = (self.use_cases.windows.clone(), self.emit.clone());
-        let reader = thread::spawn(move || match windows.execute() {
+        let (list, emit) = (self.use_cases.list_windows.clone(), self.emit.clone());
+        let reader = thread::spawn(move || match list.execute() {
             Ok(windows) => emit(Signal::Windows(windows)),
             // Told when the user asks for the list.
             Err(error) => log::debug!("{error}"),
@@ -181,11 +181,8 @@ impl PanelController {
     }
 
     fn look_for_rtx_video(&mut self) {
-        self.state.machine.rtx_video = match &self.state.rtx_video_offer {
-            None => RtxVideoPackage::Unsupported,
-            Some(_) if self.use_cases.rtx_video.is_installed() => RtxVideoPackage::Installed,
-            Some(_) => RtxVideoPackage::Missing,
-        };
+        let is_offered = self.state.rtx_video_offer.is_some();
+        self.state.machine.rtx_video = RtxVideoPackage::found(is_offered, self.use_cases.rtx_video.is_installed());
     }
 
     fn on_settings_changed(&mut self) {
@@ -417,7 +414,7 @@ impl PanelController {
 
 fn imported(import: &ImportModel, dll: &Path) -> Signal {
     match import.execute(dll) {
-        Ok(networks) => Signal::Imported(networks),
+        Ok(networks) => Signal::ModelImported(networks),
         Err(error) => Signal::Failed(error.to_string()),
     }
 }

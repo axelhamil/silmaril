@@ -1,6 +1,6 @@
 //! The windows of the desktop, and which one to enhance.
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WindowInfo {
     /// Stays the same when the title changes.
     pub id: String,
@@ -9,13 +9,39 @@ pub struct WindowInfo {
     pub focused: bool,
 }
 
+impl WindowInfo {
+    /// Whether both are the same window, seen at two moments.
+    pub fn is_same(&self, other: &Self) -> bool {
+        self.id == other.id
+    }
+
+    pub fn belongs_to(&self, app: &str) -> bool {
+        self.app.eq_ignore_ascii_case(app)
+    }
+
+    /// The text that finds this window again.
+    pub fn text(&self) -> &str {
+        if self.title.trim().is_empty() { &self.app } else { &self.title }
+    }
+}
+
 /// The window to enhance.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub enum Target {
     #[default]
     Focused,
     /// First window whose application or title contains the text, case ignored.
     Matching(String),
+}
+
+impl Target {
+    /// Without a text, or with a blank one, the focused window.
+    pub fn from_text(text: Option<&str>) -> Self {
+        match text.map(str::trim) {
+            None | Some("") => Self::Focused,
+            Some(text) => Self::Matching(text.to_owned()),
+        }
+    }
 }
 
 /// How this desktop lets a window be captured and the result shown.

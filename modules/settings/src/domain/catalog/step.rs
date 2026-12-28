@@ -1,9 +1,11 @@
 use crate::domain::{
     catalog::{SettingKey, choice::Choice, key::Slot},
-    chain_advice::is_neural_unlimited,
-    cost::Cost,
-    order::{Block, Order},
-    values::{Settings, Upscaler},
+    chain::{
+        advice::is_neural_unlimited,
+        cost::Cost,
+        order::{Block, Order},
+    },
+    settings::{Settings, Upscaler},
 };
 
 const MOST_IN_SUMMARY: usize = 3;

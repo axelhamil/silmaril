@@ -16,31 +16,29 @@ use std::{
 };
 
 use clap::Parser;
+use silmaril_neural::{ImportModel, ModelFolder};
+use silmaril_platform::{ListWindows, SystemWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, DeletePreset, LiveSettings, PresetRepository, RenamePreset, SavePreset, SettingsRepository,
     ToggleCompare, TomlPresets, TomlSettings, UpdateSetting,
 };
+use silmaril_vsr::{InstallRtxVideo, PackageFolder, RemoveRtxVideo};
 
 use crate::{
     application::{
-        live_session::{Command as LiveCommand, LiveSession},
-        ports::{
-            model_repository::ModelRepository, overlay_launcher::OverlayLauncher, session_control::SessionControl,
-            video_package::VideoPackage,
-        },
+        event_handlers::{reload_engines::ReloadEngines, show_settings::ShowSettings},
+        ports::overlay_launcher::OverlayLauncher,
+        services::live_session::{Command as LiveCommand, LiveSession},
         signals::Emit,
         use_cases::{
-            diagnose::Diagnose, dismiss_update::DismissUpdate, import_model::ImportModel,
-            install_rtx_video::InstallRtxVideo, list_windows::ListWindows, look_for_update::LookForUpdate,
-            remove_rtx_video::RemoveRtxVideo, start_session::StartSession, take_screenshot::TakeScreenshot,
-            toggle_session::ToggleSession,
+            diagnose::Diagnose, dismiss_update::DismissUpdate, look_for_update::LookForUpdate,
+            start_session::StartSession, take_screenshot::TakeScreenshot, toggle_session::ToggleSession,
         },
     },
     infrastructure::{
-        desktop::Desktop, detached_overlay::DetachedOverlay, github_releases::GithubReleases, guide_mark::GuideMark,
-        model_folder::ModelFolder, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
-        rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch, socket_client::SocketClient,
-        toml_update_record::TomlUpdateRecord,
+        detached_overlay::DetachedOverlay, github_releases::GithubReleases, graphics_cards::GraphicsCards,
+        guide_mark::GuideMark, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
+        session_watch::SessionWatch, socket_client::SocketClient, toml_update_record::TomlUpdateRecord,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -79,39 +77,40 @@ fn run(cli: Cli) -> anyhow::Result<bool> {
 struct Adapters {
     settings: Arc<dyn SettingsRepository>,
     presets: Arc<dyn PresetRepository>,
-    models: Arc<dyn ModelRepository>,
-    model_folder: ModelFolder,
-    rtx_video: RtxVideoFolder,
-    session: Arc<dyn SessionControl>,
-    socket: SocketClient,
-    desktop: Arc<Desktop>,
+    models: Arc<ModelFolder>,
+    rtx_video: Arc<PackageFolder>,
+    session: Arc<SocketClient>,
+    show_settings: Arc<ShowSettings>,
+    reload_engines: Arc<ReloadEngines>,
+    windows: Arc<dyn WindowCatalog>,
+    graphics_cards: Arc<GraphicsCards>,
     album: Arc<PictureAlbum>,
 }
 
 impl Adapters {
     fn new(paths: &Paths) -> Self {
-        let model_folder = ModelFolder::new(paths.models.clone());
-        let socket = SocketClient::new(paths.socket());
+        let session = Arc::new(SocketClient::new(paths.socket()));
 
         Self {
             settings: Arc::new(TomlSettings::new(paths.settings.clone())),
             presets: Arc::new(TomlPresets::new(paths.presets.clone())),
-            models: Arc::new(model_folder.clone()),
-            model_folder,
-            rtx_video: RtxVideoFolder::new(paths.rtx_video.clone()),
-            session: Arc::new(socket.clone()),
-            socket,
-            desktop: Arc::new(Desktop),
+            models: Arc::new(ModelFolder::new(paths.models.clone())),
+            rtx_video: Arc::new(PackageFolder::new(paths.rtx_video.clone())),
+            show_settings: Arc::new(ShowSettings::new(session.clone())),
+            reload_engines: Arc::new(ReloadEngines::new(session.clone())),
+            session,
+            windows: Arc::new(SystemWindows),
+            graphics_cards: Arc::new(GraphicsCards),
             album: Arc::new(PictureAlbum::new(paths.pictures.clone())),
         }
     }
 
     fn live_settings(&self) -> LiveSettings {
-        LiveSettings::new(self.settings.clone(), Arc::new(self.socket.clone()))
+        LiveSettings::new(self.settings.clone(), self.show_settings.clone(), self.show_settings.clone())
     }
 
     fn start(&self, launcher: Arc<dyn OverlayLauncher>) -> StartSession {
-        StartSession::new(self.session.clone(), self.settings.clone(), self.desktop.clone(), launcher)
+        StartSession::new(self.session.clone(), self.settings.clone(), self.windows.clone(), launcher)
     }
 
     fn take_screenshot(&self) -> TakeScreenshot {
@@ -119,19 +118,15 @@ impl Adapters {
     }
 
     fn list_windows(&self) -> ListWindows {
-        ListWindows::new(self.desktop.clone(), panel::APP_ID)
+        ListWindows::new(self.windows.clone(), panel::APP_ID)
     }
 
     fn import_model(&self) -> ImportModel {
-        ImportModel::new(self.models.clone(), self.session.clone())
-    }
-
-    fn rtx_video(&self) -> Arc<dyn VideoPackage> {
-        Arc::new(self.rtx_video.clone())
+        ImportModel::new(self.models.clone(), self.reload_engines.clone())
     }
 
     fn install_rtx_video(&self) -> InstallRtxVideo {
-        InstallRtxVideo::new(self.rtx_video(), self.session.clone())
+        InstallRtxVideo::new(self.rtx_video.clone(), self.reload_engines.clone())
     }
 
     fn apply_preset(&self) -> ApplyPreset {
@@ -140,10 +135,10 @@ impl Adapters {
 
     fn diagnose(&self) -> Diagnose {
         Diagnose {
-            windows: self.desktop.clone(),
-            gpu: self.desktop.clone(),
+            windows: self.windows.clone(),
+            gpu: self.graphics_cards.clone(),
             models: self.models.clone(),
-            rtx_video: self.rtx_video(),
+            rtx_video: self.rtx_video.clone(),
             settings: self.settings.clone(),
             presets: self.presets.clone(),
             session: self.session.clone(),
@@ -158,7 +153,7 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         stop_on_signal(live.clone())?;
         Ok(Box::new(SocketServer::open(&socket, live)?) as Box<dyn Any>)
     };
-    let overlay = InProcessOverlay::new(adapters.model_folder.clone(), adapters.rtx_video.clone(), Box::new(serve));
+    let overlay = InProcessOverlay::new(adapters.models.clone(), adapters.rtx_video.clone(), Box::new(serve));
     let start = adapters.start(Arc::new(overlay));
 
     CliController {
@@ -169,12 +164,12 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         update: UpdateSetting::new(adapters.live_settings()),
         apply_preset: adapters.apply_preset(),
         take_screenshot: adapters.take_screenshot(),
-        windows: adapters.list_windows(),
+        list_windows: adapters.list_windows(),
         import_model: adapters.import_model(),
         models: adapters.models.clone(),
         install_rtx_video: adapters.install_rtx_video(),
-        remove_rtx_video: RemoveRtxVideo::new(adapters.rtx_video(), adapters.session.clone()),
-        rtx_video: adapters.rtx_video(),
+        remove_rtx_video: RemoveRtxVideo::new(adapters.rtx_video.clone(), adapters.reload_engines.clone()),
+        rtx_video: adapters.rtx_video.clone(),
         diagnose: adapters.diagnose(),
     }
 }
@@ -186,13 +181,14 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
     let updates = Arc::new(TomlUpdateRecord::new(paths.update.clone()));
     let running = env!("CARGO_PKG_VERSION").parse()?;
     let releases = Arc::new(GithubReleases);
-    let watch = SessionWatch::start(paths, adapters.socket.clone(), emit)?;
+    let watch = SessionWatch::start(paths, adapters.session.clone(), emit)?;
 
     Ok(PanelUseCases {
         start: adapters.start(Arc::new(launcher)),
         session: adapters.session.clone(),
         take_screenshot: adapters.take_screenshot(),
-        windows: adapters.list_windows(),
+        list_windows: adapters.list_windows(),
+        windows: adapters.windows.clone(),
         live_settings: adapters.live_settings(),
         apply_preset: adapters.apply_preset(),
         save_preset: SavePreset::new(adapters.presets.clone()),
@@ -201,12 +197,12 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         import_model: adapters.import_model(),
         presets: adapters.presets.clone(),
         models: adapters.models.clone(),
-        rtx_video: adapters.rtx_video(),
+        rtx_video: adapters.rtx_video.clone(),
         install_rtx_video: adapters.install_rtx_video(),
         guide,
         look_for_update: LookForUpdate::new(adapters.settings.clone(), releases, updates.clone(), running),
         dismiss_update: DismissUpdate::new(updates),
-        gpu: adapters.desktop.clone(),
+        gpu: adapters.graphics_cards.clone(),
         _keep_alive: Box::new(watch),
     })
 }

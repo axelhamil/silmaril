@@ -5,30 +5,28 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use silmaril_neural::{ModelRepository, NeuralError, NeuralResult};
+use silmaril_platform::{Mechanism, PlatformError, PlatformResult, Target, WindowCatalog, WindowInfo};
 use silmaril_settings::{Network, Settings, TomlPresets, TomlSettings};
+use silmaril_vsr::{PackageOffer, VideoPackage, VsrError, VsrResult};
 use tempfile::TempDir;
 
 use super::start_session::StartSession;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        package_offer::PackageOffer,
         ports::{
             album::Album,
             gpu_probe::{GpuProbe, GpuReport},
-            model_repository::ModelRepository,
             overlay_launcher::OverlayLauncher,
             release_feed::ReleaseFeed,
             session_control::SessionControl,
             update_record_repository::UpdateRecordRepository,
-            video_package::VideoPackage,
-            window_catalog::{DesktopReport, WindowCatalog},
         },
     },
     domain::{
-        session::{SessionStatus, WindowChoice},
-        update::{UpdateRecord, Version},
-        window::Window,
+        session::SessionStatus,
+        update::{record::UpdateRecord, version::Version},
     },
 };
 
@@ -45,11 +43,11 @@ impl Default for Files {
 #[derive(Default)]
 pub struct World {
     pub files: Files,
-    pub models: Mutex<Vec<Network>>,
-    pub has_rtx_video: Mutex<bool>,
+    pub models: Vec<Network>,
+    pub has_rtx_video: bool,
     pub overlay: Mutex<Option<Overlay>>,
     pub pictures: Mutex<Vec<PathBuf>>,
-    pub windows: Vec<Window>,
+    pub windows: Vec<WindowInfo>,
     /// The latest release, `None` when the network fails.
     pub release: Mutex<Option<&'static str>>,
     /// How many times it was asked for.
@@ -63,20 +61,13 @@ pub struct World {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Overlay {
-    pub window: WindowChoice,
+    pub target: Target,
     pub settings: Settings,
-    pub models: Vec<Network>,
-    pub has_rtx_video: bool,
 }
 
 impl World {
     pub fn with_overlay_on(self, window: &str) -> Self {
-        let overlay = Overlay {
-            window: WindowChoice::Matching(window.to_owned()),
-            settings: Settings::default(),
-            models: Vec::new(),
-            has_rtx_video: false,
-        };
+        let overlay = Overlay { target: Target::Matching(window.to_owned()), settings: Settings::default() };
         *lock(&self.overlay) = Some(overlay);
         self
     }
@@ -115,41 +106,38 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl ModelRepository for World {
-    fn import(&self, _dll: &Path) -> AppResult<Vec<Network>> {
-        *lock(&self.models) = vec![Network::Small, Network::Full];
+    fn import(&self, _dll: &Path) -> NeuralResult<Vec<Network>> {
         Ok(self.imported())
     }
 
     fn imported(&self) -> Vec<Network> {
-        lock(&self.models).clone()
+        self.models.clone()
     }
 
-    fn check(&self, _network: Network) -> AppResult<()> {
-        self.damage.map_or(Ok(()), |damage| Err(AppError::Model(anyhow::anyhow!(damage))))
+    fn check(&self, _network: Network) -> NeuralResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(NeuralError::Model(anyhow::anyhow!(damage))))
     }
 }
 
 impl VideoPackage for World {
-    fn offer(&self) -> AppResult<PackageOffer> {
+    fn offer(&self) -> VsrResult<PackageOffer> {
         Ok(PackageOffer { version: "1", url: "url", license_urls: &["terms"], download_bytes: 2, disk_bytes: 3 })
     }
 
     fn is_installed(&self) -> bool {
-        *lock(&self.has_rtx_video)
+        self.has_rtx_video
     }
 
-    fn check(&self) -> AppResult<()> {
-        self.damage.map_or(Ok(()), |damage| Err(AppError::Package(anyhow::anyhow!(damage))))
+    fn check(&self) -> VsrResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(VsrError::Package(anyhow::anyhow!(damage))))
     }
 
-    fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
-        on_progress(2);
-        *lock(&self.has_rtx_video) = true;
+    fn install(&self, _on_progress: &mut dyn FnMut(u64)) -> VsrResult<()> {
         Ok(())
     }
 
-    fn remove(&self) -> AppResult<bool> {
-        Ok(std::mem::take(&mut *lock(&self.has_rtx_video)))
+    fn remove(&self) -> VsrResult<bool> {
+        Ok(self.has_rtx_video)
     }
 }
 
@@ -158,11 +146,14 @@ impl SessionControl for World {
         Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
     }
 
-    fn reload_models(&self) -> AppResult<()> {
+    fn apply(&self, settings: Settings) -> AppResult<()> {
         if let Some(overlay) = lock(&self.overlay).as_mut() {
-            overlay.models = self.imported();
-            overlay.has_rtx_video = self.is_installed();
+            overlay.settings = settings;
         }
+        Ok(())
+    }
+
+    fn reload_models(&self) -> AppResult<()> {
         Ok(())
     }
 
@@ -177,34 +168,33 @@ impl SessionControl for World {
 }
 
 impl OverlayLauncher for World {
-    fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()> {
+    fn launch(&self, target: &Target, settings: Settings) -> AppResult<()> {
         let mut overlay = lock(&self.overlay);
         if overlay.is_some() {
             return Err(AppError::Session(anyhow::anyhow!("an overlay already runs")));
         }
 
-        *overlay =
-            Some(Overlay { window: window.clone(), settings, models: Vec::new(), has_rtx_video: self.is_installed() });
+        *overlay = Some(Overlay { target: target.clone(), settings });
         Ok(())
     }
 }
 
 impl WindowCatalog for World {
-    fn windows(&self) -> AppResult<Vec<Window>> {
+    fn windows(&self) -> PlatformResult<Vec<WindowInfo>> {
         Ok(self.windows.clone())
     }
 
-    fn check(&self, window: &WindowChoice) -> AppResult<()> {
-        let is_there = match window {
-            WindowChoice::Focused => true,
-            WindowChoice::Matching(text) => self.windows.iter().any(|window| window.title.contains(text)),
+    fn check(&self, target: &Target) -> PlatformResult<()> {
+        let is_there = match target {
+            Target::Focused => true,
+            Target::Matching(text) => self.windows.iter().any(|window| window.title.contains(text)),
         };
 
-        if is_there { Ok(()) } else { Err(AppError::Session(anyhow::anyhow!("no such window"))) }
+        if is_there { Ok(()) } else { Err(PlatformError::Target(anyhow::anyhow!("no such window"))) }
     }
 
-    fn desktop(&self) -> AppResult<DesktopReport> {
-        Ok(DesktopReport { name: "Test desktop".to_owned(), limit: self.desktop_limit.map(str::to_owned) })
+    fn mechanism(&self) -> PlatformResult<Mechanism> {
+        Ok(Mechanism { name: "Test desktop", limit: self.desktop_limit.map(str::to_owned) })
     }
 }
 

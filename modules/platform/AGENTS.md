@@ -1,8 +1,10 @@
 # silmaril-platform
 
+`ListWindows` and its port `WindowCatalog` are for what the user asks for. The path of a frame does not go through them: the app opens a `Session` and hears its `SessionEvent`s, which carry the picture and are not domain events.
+
 The overlay must be transparent while hidden, and let every input through.
 
-`Event::Idle` only comes after 50 ms of silence: callers read their commands on every event.
+`SessionEvent::Idle` only comes after 50 ms of silence: callers read their commands on every event.
 
 ## Linux
 
@@ -18,7 +20,7 @@ The overlay must be transparent while hidden, and let every input through.
 - A buffer of PipeWire is only valid under `Stream::lock`: copy the image out, never keep it.
 - `PictureWindow` must never declare itself opaque: a compositor may stop drawing the video it covers, which freezes it.
 - Under an opaque overlay, Hyprland 0.57.2 keeps the window playing and leaves the overlay out of its capture: no alpha trick needed.
-- The compositor copies the window at every screen refresh, changed or not, and presenting the overlay causes one more. Identical frames must be dropped before `Event::Frame`, or a paused video is processed for ever.
+- The compositor copies the window at every screen refresh, changed or not, and presenting the overlay causes one more. Identical frames must be dropped before `SessionEvent::Frame`, or a paused video is processed for ever.
 - Hyprland 0.57.2 draws tiled, then fullscreen, floating, special workspace and pinned windows. Inside each of these, `j/clients` goes from back to front. `focusHistoryID` does not tell the stacking: a floating window can have the focus and stay below.
 - In `j/clients`, the background tab of a group has `hidden: false`: only `acceptsInput` tells it, and also what a fullscreen or maximized window hides.
 - Hyprland sends no event for a window moved, resized or raised: `tracker.rs` asks again every 50 ms while that can change the answer.

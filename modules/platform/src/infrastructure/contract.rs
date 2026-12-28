@@ -6,7 +6,7 @@ use std::ops::ControlFlow;
 use crate::Session;
 use crate::Target;
 
-pub enum Event<'a> {
+pub enum SessionEvent<'a> {
     /// A new frame. The texture is only valid during the call and is never sRGB-typed.
     Frame(&'a wgpu::Texture),
     /// The overlay changed size, in physical pixels.
@@ -43,6 +43,6 @@ pub trait Platform: Sized {
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        on_event: &mut dyn FnMut(Event<'_>) -> anyhow::Result<ControlFlow<()>>,
+        on_event: &mut dyn FnMut(SessionEvent<'_>) -> anyhow::Result<ControlFlow<()>>,
     ) -> anyhow::Result<()>;
 }

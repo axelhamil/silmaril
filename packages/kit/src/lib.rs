@@ -3,3 +3,4 @@
 pub mod atomic_file;
 #[cfg(feature = "http")]
 pub mod http;
+pub mod publisher;

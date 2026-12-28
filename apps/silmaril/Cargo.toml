@@ -34,8 +34,6 @@ png = "0.18"
 pollster = "0.4"
 rfd = "0.18"
 thiserror.workspace = true
-sha2 = "0.11.3"
-zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 ureq = { version = "3.6.1", default-features = false, features = ["platform-verifier", "rustls-no-provider"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]

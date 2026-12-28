@@ -2,41 +2,47 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use silmaril_kit::publisher::Publisher;
+
 use crate::{
     application::{
         error::SettingsResult,
-        ports::{
-            preset_repository::PresetRepository, running_overlay::RunningOverlay,
-            settings_repository::SettingsRepository,
-        },
+        ports::{preset_repository::PresetRepository, settings_repository::SettingsRepository},
         services::live_settings::LiveSettings,
     },
-    domain::{preset::book::PresetBook, values::Settings},
+    domain::{
+        preset::book::PresetBook,
+        settings::{
+            Settings,
+            events::{SettingsChanged, SettingsPreviewed},
+        },
+    },
 };
 
-/// The files, and what the overlay was told to show when one runs.
+/// The files, and the last fact of each kind.
 #[derive(Default)]
 pub struct World {
     saved: Mutex<Settings>,
     presets: Mutex<PresetBook>,
-    shown: Mutex<Option<Settings>>,
+    changed: Mutex<Option<SettingsChanged>>,
+    previewed: Mutex<Option<SettingsPreviewed>>,
 }
 
 impl World {
-    pub fn with_an_overlay() -> Self {
-        Self { shown: Mutex::new(Some(Settings::default())), ..Self::default() }
-    }
-
     pub fn saved(&self) -> Settings {
         lock(&self.saved).clone()
     }
 
-    pub fn shown(&self) -> Option<Settings> {
-        lock(&self.shown).clone()
+    pub fn changed(&self) -> Option<Settings> {
+        lock(&self.changed).clone().map(|event| event.settings)
+    }
+
+    pub fn previewed(&self) -> Option<Settings> {
+        lock(&self.previewed).clone().map(|event| event.settings)
     }
 
     pub fn live_settings(self: &Arc<Self>) -> LiveSettings {
-        LiveSettings::new(self.clone(), self.clone())
+        LiveSettings::new(self.clone(), self.clone(), self.clone())
     }
 }
 
@@ -66,11 +72,16 @@ impl PresetRepository for World {
     }
 }
 
-impl RunningOverlay for World {
-    fn apply(&self, settings: &Settings) -> SettingsResult<()> {
-        if let Some(shown) = lock(&self.shown).as_mut() {
-            *shown = settings.clone();
-        }
+impl Publisher<SettingsChanged> for World {
+    fn publish(&self, event: SettingsChanged) -> anyhow::Result<()> {
+        *lock(&self.changed) = Some(event);
+        Ok(())
+    }
+}
+
+impl Publisher<SettingsPreviewed> for World {
+    fn publish(&self, event: SettingsPreviewed) -> anyhow::Result<()> {
+        *lock(&self.previewed) = Some(event);
         Ok(())
     }
 }

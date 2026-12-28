@@ -2,6 +2,8 @@
 
 use egui::{Label, OpenUrl, Ui};
 
+use silmaril_vsr::{LICENSE_NOTICE, PackageOffer, megabytes};
+
 use super::{
     kit::{
         button::{Button, Variant},
@@ -11,10 +13,7 @@ use super::{
     state::{Installation, Intent, PanelState},
     theme,
 };
-use crate::{
-    application::package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-    domain::machine::RtxVideoPackage,
-};
+use crate::domain::machine::rtx_video::RtxVideoPackage;
 
 /// Under the line of RTX Video in the status card.
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {

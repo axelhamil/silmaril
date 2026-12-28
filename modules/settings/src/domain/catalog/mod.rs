@@ -11,9 +11,8 @@ use crate::domain::{
         key::{Scale, Slot, Unit},
         step::Step,
     },
-    change::Change,
     grade::{Lut, Mixer, Primaries, Tone, Wheels},
-    values::{Color, Compare, Detail, Neural, Settings},
+    settings::{Color, Compare, Detail, Neural, Settings, change::Change},
 };
 
 /// What is known about one setting. The words are those of someone who watches videos, not of the code.
