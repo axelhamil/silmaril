@@ -109,6 +109,32 @@ uint32_t Context::findMemoryType(uint32_t typeBits, VkMemoryPropertyFlags requir
 }
 
 Buffer Context::createBuffer(VkDeviceSize size, bool hostVisible, const char* label, VkBufferUsageFlags extra) {
+  Buffer result = describeBuffer(size, hostVisible, label, extra);
+  try {
+    bindMemory(result);
+    if (hostVisible) VK_CHECK(vkMapMemory(device_, result.memory, 0, VK_WHOLE_SIZE, 0, &result.mapped));
+  } catch (...) {
+    destroyBuffer(result);
+    throw;
+  }
+  return result;
+}
+
+Buffer Context::createBufferOnUse(VkDeviceSize size, const char* label, const void* contents, VkDeviceSize contentBytes) {
+  Buffer result = describeBuffer(size, false, label, 0);
+  result.contents = contents;
+  result.contentBytes = contentBytes;
+  return result;
+}
+
+void Context::ensureMemory(const Buffer& buffer) {
+  if (buffer.memory) return;
+  bindMemory(buffer);
+  fillZero(buffer);
+  if (buffer.contents) upload(buffer, buffer.contents, buffer.contentBytes);
+}
+
+Buffer Context::describeBuffer(VkDeviceSize size, bool hostVisible, const char* label, VkBufferUsageFlags extra) {
   Buffer result;
   result.size = std::max<VkDeviceSize>(size, 16);
   result.hostVisible = hostVisible;
@@ -119,8 +145,12 @@ Buffer Context::createBuffer(VkDeviceSize size, bool hostVisible, const char* la
                VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | extra;
   info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
   VK_CHECK(vkCreateBuffer(device_, &info, nullptr, &result.buffer));
+  return result;
+}
+
+void Context::bindMemory(const Buffer& buffer) {
   VkMemoryRequirements requirements;
-  vkGetBufferMemoryRequirements(device_, result.buffer, &requirements);
+  vkGetBufferMemoryRequirements(device_, buffer.buffer, &requirements);
   VkMemoryAllocateFlagsInfo allocateFlags{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO};
   allocateFlags.flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT;
   VkMemoryAllocateInfo allocateInfo{VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO};
@@ -128,17 +158,10 @@ Buffer Context::createBuffer(VkDeviceSize size, bool hostVisible, const char* la
   allocateInfo.allocationSize = requirements.size;
   allocateInfo.memoryTypeIndex = findMemoryType(
       requirements.memoryTypeBits,
-      hostVisible ? (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
-                  : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-  try {
-    VK_CHECK(vkAllocateMemory(device_, &allocateInfo, nullptr, &result.memory));
-    VK_CHECK(vkBindBufferMemory(device_, result.buffer, result.memory, 0));
-    if (hostVisible) VK_CHECK(vkMapMemory(device_, result.memory, 0, VK_WHOLE_SIZE, 0, &result.mapped));
-  } catch (...) {
-    destroyBuffer(result);
-    throw;
-  }
-  return result;
+      buffer.hostVisible ? (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
+                         : VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+  VK_CHECK(vkAllocateMemory(device_, &allocateInfo, nullptr, &buffer.memory));
+  VK_CHECK(vkBindBufferMemory(device_, buffer.buffer, buffer.memory, 0));
 }
 
 void Context::destroyBuffer(Buffer& buffer) {
@@ -293,6 +316,7 @@ VkDescriptorSet Context::allocateSet(const Buffer* const bindings[kGenericBindin
   VkWriteDescriptorSet writes[kGenericBindings];
   for (uint32_t index = 0; index < kGenericBindings; ++index) {
     const Buffer* buffer = bindings[index] ? bindings[index] : &dummy_;
+    ensureMemory(*buffer);
     infos[index] = {buffer->buffer, offsets ? offsets[index] : 0,
                     ranges && ranges[index] ? ranges[index] : VK_WHOLE_SIZE};
     writes[index] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
@@ -391,7 +415,8 @@ std::vector<double> Context::readTimestampsMs(VkQueryPool pool, uint32_t count) 
 
 namespace vk {
 
-VkDeviceAddress Context::deviceAddress(const Buffer& buffer) const {
+VkDeviceAddress Context::deviceAddress(const Buffer& buffer) {
+  ensureMemory(buffer);
   VkBufferDeviceAddressInfo info{VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO};
   info.buffer = buffer.buffer;
   return vkGetBufferDeviceAddress(device_, &info);

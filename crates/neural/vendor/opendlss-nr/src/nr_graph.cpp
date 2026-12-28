@@ -183,8 +183,7 @@ Activation* Graph::allocate(const std::string& label, uint32_t rows, uint32_t ch
   activation->allocRows = alignRows(rows);
   activation->label = label;
   VkDeviceSize bytes = (VkDeviceSize)activation->allocRows * channels * formatBytes(format);
-  activation->buffer = context_.createBuffer(bytes, false, activation->label.c_str());
-  context_.fillZero(activation->buffer);
+  activation->buffer = context_.createBufferOnUse(bytes, activation->label.c_str());   // zeroed; most routes skip some
   activations_.push_back(std::move(activation));
   allocationsByKey_[key] = activations_.back().get();
   return activations_.back().get();
@@ -214,6 +213,7 @@ void Graph::capture(VkCommandBuffer commands, const std::string& name, const Act
   if (!options_.captureBoundaries) return;
   Activation* copy = allocate("boundary " + name, source.rows, source.channels, source.format);
   VkBufferCopy region{0, 0, source.validBytes()};
+  context_.ensureMemory(copy->buffer);
   context_.transferBarrier(commands);
   vkCmdCopyBuffer(commands, source.buffer.buffer, copy->buffer.buffer, 1, &region);
   context_.transferBarrier(commands);

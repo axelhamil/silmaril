@@ -102,12 +102,9 @@ Model::Model(vk::Context& context, const std::string& directory, bool verifyHash
     if ((size_t)tensor.stageOffset + tensor.byteLength > stage->bytes.size())
       throw std::runtime_error("tensor exceeds stage " + tensor.name);
     tensor.bytes = stage->bytes.data() + tensor.stageOffset;
-    // Raw bytes on the GPU for per-column aux vectors (padded to 4 bytes).
+    // Raw bytes on the GPU for per-column aux vectors (padded to 4 bytes), for the tensors a kernel reads them from.
     size_t padded = (tensor.byteLength + 3) & ~3u;
-    std::vector<uint8_t> paddedBytes(padded, 0);
-    memcpy(paddedBytes.data(), tensor.bytes, tensor.byteLength);
-    tensor.raw = context_.createBuffer(padded, false, "tensor raw");
-    context_.upload(tensor.raw, paddedBytes.data(), padded);
+    tensor.raw = context_.createBufferOnUse(padded, "tensor raw", tensor.bytes, tensor.byteLength);
     tensors_[tensor.name] = std::move(tensor);
   }
   for (uint32_t k = 0; k < 64; ++k) {

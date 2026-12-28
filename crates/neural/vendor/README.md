@@ -25,6 +25,8 @@ Then, for Silmaril:
 - `vk::EntryPoints` writes volk's global function pointers once for all live contexts, never under a running one;
 - a buffer whose allocation fails is destroyed;
 - the staging buffer is 32 MiB instead of 256;
+- the activations and the raw tensors get their memory, and their contents, the first time a kernel is given them
+  (`vk::Context::createBufferOnUse`): upstream gives it to every buffer of every route, a third of it never read;
 - timestamps are reset from a command buffer, so `hostQueryReset` is not needed;
 - `shaders/preprocess.comp` reads the previous output, already moved, from a second buffer, and
   `Kernels::preprocessFromProxy` binds it: the published kernel had no history, while `demo/shaders/nr_preprocess.comp`,

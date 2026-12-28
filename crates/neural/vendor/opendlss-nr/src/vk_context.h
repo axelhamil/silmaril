@@ -24,11 +24,13 @@ namespace vk {
 
 struct Buffer {
   VkBuffer buffer = VK_NULL_HANDLE;
-  VkDeviceMemory memory = VK_NULL_HANDLE;
+  mutable VkDeviceMemory memory = VK_NULL_HANDLE;   // none yet: Context::ensureMemory gives it
   VkDeviceSize size = 0;
   bool hostVisible = false;
   void* mapped = nullptr;
   const char* label = "";
+  const void* contents = nullptr;   // what the first use uploads; zeros after contentBytes
+  VkDeviceSize contentBytes = 0;
 };
 
 constexpr uint32_t kGenericBindings = 12;
@@ -87,6 +89,9 @@ class Context {
   // Buffers -----------------------------------------------------------------
   Buffer createBuffer(VkDeviceSize size, bool hostVisible, const char* label,
                       VkBufferUsageFlags extra = 0);
+  // A device-local buffer that takes no memory until a kernel is given it. `contents` must outlive the buffer.
+  Buffer createBufferOnUse(VkDeviceSize size, const char* label, const void* contents = nullptr, VkDeviceSize contentBytes = 0);
+  void ensureMemory(const Buffer& buffer);
   void destroyBuffer(Buffer& buffer);
   // Upload through a staging buffer and wait for completion.
   void upload(const Buffer& target, const void* data, VkDeviceSize size, VkDeviceSize offset = 0);
@@ -117,7 +122,7 @@ class Context {
   void waitIdle() { VK_CHECK(vkQueueWaitIdle(queue_)); }
   void computeBarrier(VkCommandBuffer commands);   // compute -> compute
   // VK_NV_cuda_kernel_launch: PTX modules launched from the command buffer on buffer device addresses.
-  VkDeviceAddress deviceAddress(const Buffer& buffer) const;
+  VkDeviceAddress deviceAddress(const Buffer& buffer);
   VkCudaModuleNV createCudaModule(const std::string& ptx);
   VkCudaFunctionNV createCudaFunction(VkCudaModuleNV module, const char* name);
   void destroyCudaFunction(VkCudaFunctionNV function);
@@ -136,6 +141,8 @@ class Context {
   // Target of the adopting constructor, so that a throw past it runs the destructor.
   explicit Context(VkInstance instance) : entryPoints_(instance), instance_(instance) {}
   EntryPoints entryPoints_;   // first, to be the last one released
+  Buffer describeBuffer(VkDeviceSize size, bool hostVisible, const char* label, VkBufferUsageFlags extra);
+  void bindMemory(const Buffer& buffer);
   uint32_t findMemoryType(uint32_t typeBits, VkMemoryPropertyFlags required);
   VkInstance instance_ = VK_NULL_HANDLE;
   VkPhysicalDevice physical_ = VK_NULL_HANDLE;
