@@ -187,10 +187,14 @@ La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé
 - **0.1.0**
   - Les bureaux Linux autres que Hyprland : Sway, niri, KDE Plasma, GNOME et les sessions X11. Là où une appli ne peut pas se dessiner sur une autre, le résultat s'affichera dans sa propre fenêtre.
   - Plus de réglages, avec des bornes plus larges, et des préréglages par usage : YouTube, Twitch, films, sport, animation.
+- **0.2**
+  - La génération d'images, pour un mouvement plus fluide.
 - **0.2 ou 0.3**
   - Windows.
 - **À l'étude**
-  - La génération d'images, pour un mouvement plus fluide.
+  - Les fichiers : améliorer une vidéo ou une image et enregistrer le résultat.
+  - Des plugins : OBS pour les streams et les webcams, OpenFX pour les logiciels de montage comme DaVinci Resolve.
+  - Le cloud gaming et le jeu à distance, qui arrivent sous forme de vidéo compressée : il faut d'abord mesurer le délai.
 
 ## Comment ça marche
 

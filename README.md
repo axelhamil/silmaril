@@ -187,10 +187,14 @@ The only NVIDIA card tried is an RTX 5070 Ti. Firefox is untested.
 - **0.1.0**
   - Linux desktops other than Hyprland: Sway, niri, KDE Plasma, GNOME and X11 sessions. Where an app cannot draw over another one, the result will show in a window of its own.
   - More settings with wider ranges, and presets by use: YouTube, Twitch, films, sport, animation.
+- **0.2**
+  - Frame generation, for smoother motion.
 - **0.2 or 0.3**
   - Windows.
 - **Being studied**
-  - Frame generation, for smoother motion.
+  - Files: enhance a video or a picture and save the result.
+  - Plugins: OBS for streams and webcams, and OpenFX for editors such as DaVinci Resolve.
+  - Cloud gaming and remote play, which reach you as compressed video: the delay has to be measured first.
 
 ## How it works
 
