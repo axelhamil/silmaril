@@ -30,7 +30,7 @@
 ## Avant et après
 
 > [!IMPORTANT]
-> **C'est de l'IA.** DLSS 5 est un réseau de neurones qui redessine la lumière, la peau et les textures. Une partie du détail est inventée, elle ne vient pas du film : ce n'est pas une restauration, et cela peut changer un visage ou l'intention du réalisateur. Ces images utilisent des réglages poussés (**Old CGI**) ; ceux par défaut, **Natural**, sont plus légers. Tout se passe en direct sur votre machine, et la vidéo d'origine n'est jamais modifiée.
+> **C'est de l'IA.** DLSS 5 est un réseau de neurones qui redessine la lumière, la peau et les textures. Une partie du détail est inventée, elle ne vient pas du film : ce n'est pas une restauration, et cela peut changer un visage ou l'intention du réalisateur. Pour ces images, l'effet est volontairement poussé à fond (préréglage **Old CGI**), pour bien montrer ce qu'il change : certaines perdent de la lumière. Tout se règle dans l'appli, et le préréglage par défaut, **Natural**, est plus léger. Tout se passe en direct sur votre machine, et la vidéo d'origine n'est jamais modifiée.
 
 Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique.
 

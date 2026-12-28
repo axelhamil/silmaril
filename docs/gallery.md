@@ -3,7 +3,7 @@
 [Français](gallery.fr.md)
 
 > [!IMPORTANT]
-> **This is AI.** DLSS 5 is a neural network that redraws light, skin and textures. Part of the detail is invented, not found in the film: this is not a restoration, and it can change a face or what the director intended. These pictures use strong settings (**Old CGI**); the default, **Natural**, is lighter. Everything runs live on your machine, and the original video is never modified.
+> **This is AI.** DLSS 5 is a neural network that redraws light, skin and textures. Part of the detail is invented, not found in the film: this is not a restoration, and it can change a face or what the director intended. In these pictures the effect is pushed all the way on purpose (**Old CGI** preset), to show clearly what it changes: some lose light. Everything can be adjusted in the app, and the default preset, **Natural**, is lighter. Everything runs live on your machine, and the original video is never modified.
 
 ## Settings
 
