@@ -17,10 +17,6 @@ use crate::{
 };
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
-    if let Some(problem) = state.rtx_video_problem() {
-        let text = format!("FSR 1 stands in for RTX Video: {problem}.");
-        ui.add(Label::new(theme::text(text, theme::XS, Weight::Medium)).wrap());
-    }
     let Some(offer) = state.rtx_video_offer.filter(|_| state.machine.rtx_video == RtxVideoPackage::Missing) else {
         return;
     };

@@ -58,6 +58,7 @@ fn has_work(block: Block, settings: &Settings) -> bool {
     let Settings { neural, detail, color, .. } = settings;
     match block {
         Block::Denoise => detail.denoise > 0.0,
+        Block::Restore => detail.restore,
         Block::Neural => neural.enabled && neural.intensity > 0.0,
         Block::Deband => detail.deband > 0.0,
         Block::Upscale => true,
@@ -78,7 +79,7 @@ mod tests {
     fn everything(order: &[Block]) -> Settings {
         Settings {
             chain: Chain::repaired(order.iter().copied()),
-            detail: Detail { denoise: 0.5, deband: 0.5, ..Detail::default() },
+            detail: Detail { denoise: 0.5, restore: true, deband: 0.5, ..Detail::default() },
             color: Color { warmth: 0.5, ..Color::default() },
             ..Settings::default()
         }
@@ -88,18 +89,27 @@ mod tests {
     fn by_default_the_final_draw_sharpens_and_grades() {
         let plan = Plan::new(&everything(&[]), HD, UHD);
 
-        let steps = [Block::Denoise, Block::Neural, Block::Deband, Block::Upscale].map(|block| (block, HD));
+        let steps =
+            [Block::Denoise, Block::Restore, Block::Neural, Block::Deband, Block::Upscale].map(|block| (block, HD));
         assert_eq!(plan.steps, steps);
         assert_eq!(plan.in_present, [Block::Color, Block::Sharpness]);
     }
 
     #[test]
     fn a_block_gets_the_picture_of_the_ones_before_it() {
-        let order = [Block::Sharpness, Block::Upscale, Block::Neural, Block::Color, Block::Denoise, Block::Deband];
+        let order = [
+            Block::Sharpness,
+            Block::Upscale,
+            Block::Neural,
+            Block::Color,
+            Block::Denoise,
+            Block::Restore,
+            Block::Deband,
+        ];
 
         let plan = Plan::new(&everything(&order), HD, UHD);
 
-        let sizes = [HD, HD, UHD, UHD, UHD, UHD];
+        let sizes = [HD, HD, UHD, UHD, UHD, UHD, UHD];
         assert_eq!(plan.steps, order.into_iter().zip(sizes).collect::<Vec<_>>());
         assert!(plan.in_present.is_empty());
     }

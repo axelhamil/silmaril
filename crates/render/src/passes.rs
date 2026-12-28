@@ -284,7 +284,10 @@ pub(crate) fn bind_buffers(
     device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("buffers"), layout, entries: &entries })
 }
 
-fn pipeline_layout(device: &wgpu::Device, groups: &[Option<&wgpu::BindGroupLayout>]) -> wgpu::PipelineLayout {
+pub(crate) fn pipeline_layout(
+    device: &wgpu::Device,
+    groups: &[Option<&wgpu::BindGroupLayout>],
+) -> wgpu::PipelineLayout {
     device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: None,
         bind_group_layouts: groups,
@@ -292,7 +295,7 @@ fn pipeline_layout(device: &wgpu::Device, groups: &[Option<&wgpu::BindGroupLayou
     })
 }
 
-fn module(device: &wgpu::Device, label: &str, source: &'static str) -> wgpu::ShaderModule {
+pub(crate) fn module(device: &wgpu::Device, label: &str, source: &'static str) -> wgpu::ShaderModule {
     device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some(label),
         source: wgpu::ShaderSource::Wgsl(source.into()),
@@ -309,12 +312,22 @@ fn draw_pass(
 ) -> DrawPass {
     let groups: Vec<_> = std::iter::once(pictures).chain(extra.iter().copied()).map(Some).collect();
     let layout = pipeline_layout(device, &groups);
-    let module = module(device, label, source);
+    render_pass(device, &layout, &module(device, label, source), label, &[Some(format.into())])
+}
+
+/// `label` is also the entry point of the fragments. The vertices are those of `fullscreen`.
+pub(crate) fn render_pass(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    module: &wgpu::ShaderModule,
+    label: &'static str,
+    targets: &[Option<wgpu::ColorTargetState>],
+) -> DrawPass {
     let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label),
-        layout: Some(&layout),
+        layout: Some(layout),
         vertex: wgpu::VertexState {
-            module: &module,
+            module,
             entry_point: Some("fullscreen"),
             compilation_options: Default::default(),
             buffers: &[],
@@ -323,10 +336,10 @@ fn draw_pass(
         depth_stencil: None,
         multisample: Default::default(),
         fragment: Some(wgpu::FragmentState {
-            module: &module,
+            module,
             entry_point: Some(label),
             compilation_options: Default::default(),
-            targets: &[Some(format.into())],
+            targets,
         }),
         multiview_mask: None,
         cache: None,

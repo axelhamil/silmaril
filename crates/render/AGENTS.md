@@ -2,7 +2,7 @@
 
 ## GPU
 
-- A `Renderer` lives on one thread, the one that submits to `gpu.queue`. Only the loads of the network and of RTX Video run elsewhere.
+- A `Renderer` lives on one thread, the one that submits to `gpu.queue`. Only the loads of the network, of RTX Video and of Anime4K run elsewhere.
 - On Linux the device is opened by hand (`gpu/vulkan.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine, and a queue of the optical flow family when there is one. Without a second queue, the neural pass is unavailable; do not share queue 0.
 - wgpu does not know about the engine's queue, nor about CUDA: submit and wait before `NeuralPass::run` and `SuperResolution::run`, and put a memory barrier before what reads its output.
 - An engine that cannot open or run degrades to a picture without it, with a reason for the UI. It never fails the frame.
@@ -14,7 +14,8 @@
 - No block may count on its place: `plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`UpscalerState`).
-- FSR 1 is ported MIT code: its notice (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
+- FSR 1 and Anime4K are ported MIT code: their notices (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
+- `shaders/anime4k` is written by `tooling/anime4k/convert.py` from a pinned commit: change the script, never the shaders.
 
 ## Stability
 

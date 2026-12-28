@@ -226,7 +226,7 @@ impl BuiltIn {
             ),
             Self::OldVideo => (
                 Neural { intensity: 0.9, ..Neural::default() },
-                Detail { sharpness: 0.5, denoise: 0.6, deband: 0.6, grain: 0.05 },
+                Detail { sharpness: 0.5, denoise: 0.6, deband: 0.6, grain: 0.05, ..Detail::default() },
                 Color { contrast: 0.05, vibrance: 0.15, ..Color::default() },
             ),
         }

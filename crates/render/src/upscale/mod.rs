@@ -2,6 +2,7 @@
 //!
 //! To add one: a variant in `silmaril_settings::Upscaler`, a module implementing [`Upscale`], and its line in [`create`].
 
+mod anime4k;
 mod bilinear;
 mod fsr;
 mod rtx_video;
@@ -67,6 +68,7 @@ pub(crate) fn create(
 ) -> Box<dyn Upscale> {
     match settings.upscaler {
         Upscaler::Fsr => Box::new(fsr::Fsr::new(device, passes)),
+        Upscaler::Anime4k => Box::new(anime4k::Anime4k::new(device, passes)),
         Upscaler::Bilinear => Box::new(bilinear::Bilinear),
         Upscaler::RtxVideo => Box::new(rtx_video::RtxVideo::new(device, passes, rtx_video, settings.rtx_video_quality)),
     }

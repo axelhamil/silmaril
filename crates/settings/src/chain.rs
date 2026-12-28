@@ -7,6 +7,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[serde(rename_all = "kebab-case")]
 pub enum Block {
     Denoise,
+    /// The lines of animation.
+    Restore,
     /// DLSS 5.
     Neural,
     Deband,
@@ -18,12 +20,14 @@ pub enum Block {
 
 impl Block {
     /// In the default order.
-    pub const ALL: [Self; 6] = [Self::Denoise, Self::Neural, Self::Deband, Self::Upscale, Self::Sharpness, Self::Color];
+    pub const ALL: [Self; 7] =
+        [Self::Denoise, Self::Restore, Self::Neural, Self::Deband, Self::Upscale, Self::Sharpness, Self::Color];
 
     /// As written in the settings file and on the command line.
     pub fn name(self) -> &'static str {
         match self {
             Self::Denoise => "denoise",
+            Self::Restore => "restore",
             Self::Neural => "neural",
             Self::Deband => "deband",
             Self::Upscale => "upscale",
@@ -126,7 +130,7 @@ mod tests {
 
     #[test]
     fn a_complete_order_is_kept() {
-        let order = ["upscale", "color", "neural", "deband", "sharpness", "denoise"];
+        let order = ["upscale", "color", "neural", "restore", "deband", "sharpness", "denoise"];
 
         assert_eq!(read(&order), order);
     }
@@ -136,7 +140,7 @@ mod tests {
         assert_eq!(read(&[]), names_of(Chain::default()));
         assert_eq!(
             read(&["upscale", "neural", "color"]),
-            ["denoise", "upscale", "sharpness", "neural", "deband", "color"]
+            ["denoise", "restore", "upscale", "sharpness", "neural", "deband", "color"]
         );
     }
 
@@ -144,7 +148,7 @@ mod tests {
     fn unknown_and_repeated_blocks_are_dropped() {
         assert_eq!(
             read(&["denoise", "upscale", "edges", "neural", "upscale", "deband", "sharpness", "color"]),
-            ["denoise", "upscale", "neural", "deband", "sharpness", "color"]
+            ["denoise", "restore", "upscale", "neural", "deband", "sharpness", "color"]
         );
     }
 
@@ -152,14 +156,14 @@ mod tests {
     fn a_moved_block_ends_where_it_is_dropped() {
         let mut chain = Chain::default();
 
-        chain.move_to(Block::Neural, 3);
-        assert_eq!(names_of(chain), ["denoise", "deband", "upscale", "neural", "sharpness", "color"]);
+        chain.move_to(Block::Neural, 4);
+        assert_eq!(names_of(chain), ["denoise", "restore", "deband", "upscale", "neural", "sharpness", "color"]);
 
         chain.move_to(Block::Color, 0);
-        assert_eq!(names_of(chain), ["color", "denoise", "deband", "upscale", "neural", "sharpness"]);
+        assert_eq!(names_of(chain), ["color", "denoise", "restore", "deband", "upscale", "neural", "sharpness"]);
 
         chain.move_to(Block::Denoise, 99);
-        assert_eq!(names_of(chain), ["color", "deband", "upscale", "neural", "sharpness", "denoise"]);
+        assert_eq!(names_of(chain), ["color", "restore", "deband", "upscale", "neural", "sharpness", "denoise"]);
     }
 
     /// The command line, the settings file and the socket must write the same word.

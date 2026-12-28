@@ -1,4 +1,4 @@
-use silmaril_settings::{Block, OutputSize, Settings, WorkSize};
+use silmaril_settings::{Block, OutputSize, Settings, Upscaler, WorkSize};
 
 use super::step::Step;
 
@@ -13,6 +13,10 @@ pub fn warning(block: Block, settings: &Settings) -> Option<&'static str> {
 
     match block {
         Block::Denoise if is_before(Block::Neural, block) => Some("DLSS 5 already sharpened the noise."),
+        Block::Restore if is_before(block, Block::Upscale) && settings.upscaler == Upscaler::Anime4k => {
+            Some("Anime4K in Upscale does this too: with both, detail is lost.")
+        }
+        Block::Restore if is_before(Block::Neural, block) => Some("DLSS 5 already redrew the lines."),
         Block::Sharpness if is_before(block, Block::Neural) => Some("DLSS 5 will exaggerate sharpened edges."),
         Block::Sharpness if is_before(block, Block::Upscale) => Some("Upscale will enlarge sharpened edges."),
         Block::Color if is_before(block, Block::Neural) => Some("DLSS 5 works best on untouched colors."),
@@ -83,6 +87,19 @@ mod tests {
         settings.neural.enabled = false;
 
         assert_eq!(warned(&settings), [Block::Sharpness]);
+    }
+
+    #[test]
+    fn restoring_lines_before_anime4k_is_told() {
+        let mut settings = ordered(&[]);
+        settings.detail.restore = true;
+        assert!(warned(&settings).is_empty());
+
+        settings.upscaler = Upscaler::Anime4k;
+        assert_eq!(warned(&settings), [Block::Restore]);
+
+        settings.detail.restore = false;
+        assert!(warned(&settings).is_empty());
     }
 
     #[test]

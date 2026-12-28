@@ -70,7 +70,7 @@ fn turned_off_everything_else_is_ignored() -> anyhow::Result<()> {
     let settings = Settings {
         enabled: false,
         source_height: Some(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0 },
+        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0, restore: true },
         color: gray(),
         compare: Compare { enabled: true, position: 0.5 },
         ..Default::default()
@@ -137,11 +137,19 @@ fn a_frame_beyond_the_limit_shows_the_previous_one() -> anyhow::Result<()> {
     let (red, green) = (upload(&gpu, &first), upload(&gpu, &second));
     let next_turn = || std::thread::sleep(Duration::from_millis(110));
 
-    // The first frame prepares the pipelines, which can take longer than a turn.
-    renderer.render(&gpu, &red, &target)?;
-    next_turn();
-    renderer.render(&gpu, &red, &target)?;
-    renderer.render(&gpu, &green, &target)?;
+    // Two frames on a busy machine can take longer than a turn: only a pair within one says something.
+    let mut is_within_a_turn = false;
+    for _ in 0..50 {
+        next_turn();
+        let started = Instant::now();
+        renderer.render(&gpu, &red, &target)?;
+        renderer.render(&gpu, &green, &target)?;
+        is_within_a_turn = started.elapsed() < Duration::from_millis(80);
+        if is_within_a_turn {
+            break;
+        }
+    }
+    assert!(is_within_a_turn, "this machine never drew 2 frames in 80 ms");
     assert!(download(&gpu, &target)? == first);
 
     next_turn();
@@ -170,7 +178,7 @@ fn every_filter() -> Settings {
     Settings {
         source_height: Some(144),
         upscaler: Upscaler::Fsr,
-        detail: Detail { sharpness: 0.7, denoise: 0.6, deband: 0.6, grain: 0.2 },
+        detail: Detail { sharpness: 0.7, denoise: 0.6, deband: 0.6, grain: 0.2, ..Default::default() },
         color: Color { warmth: 0.3, contrast: 0.1, vibrance: 0.2, brightness: -0.1, ..Default::default() },
         ..neutral()
     }
@@ -345,6 +353,76 @@ fn without_its_package_rtx_video_leaves_the_picture_to_fsr_and_says_so() -> anyh
 
         assert!(matches!(renderer.upscaler_state(), UpscalerState::Unavailable(_)));
         assert!(download(&gpu, &target)? == render(&gpu, neutral(), &frame, size)?);
+    }
+    Ok(())
+}
+
+/// What `render` gives once everything is loaded.
+fn render_loaded(gpu: &Gpu, settings: Settings, frame: &Picture, size: (u32, u32)) -> anyhow::Result<Picture> {
+    let mut renderer = Renderer::new(gpu, Vec::new(), settings, FORMAT)?;
+    let (frame, target) = (upload(gpu, frame), create_target(gpu, size.0, size.1));
+    renderer.render(gpu, &frame, &target)?;
+    while renderer.is_loading() {
+        std::thread::sleep(Duration::from_millis(5));
+        renderer.render(gpu, &frame, &target)?;
+    }
+    renderer.render(gpu, &frame, &target)?;
+    download(gpu, &target)
+}
+
+fn restoring() -> Settings {
+    Settings { detail: Detail { restore: true, ..neutral().detail }, ..neutral() }
+}
+
+/// The expected pictures are the same pattern through the mpv shaders of Anime4K, run by libplacebo.
+#[test]
+fn anime4k_draws_what_its_own_shaders_do() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let upscaling = Settings { upscaler: Upscaler::Anime4k, ..neutral() };
+
+    for (settings, name, scale) in [(upscaling, "anime4k-upscale", 2), (restoring(), "anime4k-restore", 1)] {
+        let (width, height) = (96 * scale, 54 * scale);
+        let output = render_loaded(&gpu, settings, &pattern(96, 54), (width, height))?;
+
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/pictures/{name}.png"));
+        let expected = image::open(path)?.into_rgba8();
+        let pixels = expected.pixels().map(|pixel| pixel.0).collect();
+        let step = largest_difference(&output, &Picture { width, height, pixels });
+        assert!(step <= 2, "{name}: {step} levels");
+    }
+    Ok(())
+}
+
+#[test]
+fn anime4k_leaves_a_small_enlargement_to_fsr_and_says_so() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = pattern(320, 180);
+    let settings = Settings { upscaler: Upscaler::Anime4k, ..neutral() };
+    let mut renderer = Renderer::new(&gpu, Vec::new(), settings, FORMAT)?;
+    let target = create_target(&gpu, 352, 198);
+
+    renderer.render(&gpu, &upload(&gpu, &frame), &target)?;
+
+    assert!(matches!(renderer.upscaler_state(), UpscalerState::Unavailable(_)));
+    let fsr = render(&gpu, Settings { upscaler: Upscaler::Fsr, ..neutral() }, &frame, (352, 198))?;
+    assert!(download(&gpu, &target)? == fsr);
+    Ok(())
+}
+
+/// 1.5 and 3 times: the result is brought to the size of the output from twice that of the video.
+#[test]
+fn anime4k_reaches_sizes_other_than_double() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = pattern(160, 90);
+    let settings = Settings { upscaler: Upscaler::Anime4k, ..neutral() };
+    let doubled = render_loaded(&gpu, settings.clone(), &frame, (320, 180))?;
+
+    for size in [(240, 135), (480, 270)] {
+        let output = render_loaded(&gpu, settings.clone(), &frame, size)?;
+
+        let resampled = render(&gpu, Settings { upscaler: Upscaler::Bilinear, ..neutral() }, &doubled, size)?;
+        let step = largest_difference(&output, &resampled);
+        assert!(step <= 1, "{size:?}: {step} levels");
     }
     Ok(())
 }

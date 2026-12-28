@@ -9,6 +9,7 @@ pub enum Step {
     Order,
     Source,
     Denoise,
+    Restore,
     Neural,
     Deband,
     Upscale,
@@ -37,6 +38,7 @@ impl Step {
     pub fn of(block: Block) -> Self {
         match block {
             Block::Denoise => Self::Denoise,
+            Block::Restore => Self::Restore,
             Block::Neural => Self::Neural,
             Block::Deband => Self::Deband,
             Block::Upscale => Self::Upscale,
@@ -67,6 +69,12 @@ impl Step {
                 title: "Denoise",
                 hint: "Removes the noise of the video. Leave it off on a clean one.",
                 detail: "It belongs before DLSS 5, which would sharpen the noise.",
+            },
+            Self::Restore => StepWords {
+                title: "Restore lines",
+                hint: "Redraws the soft lines of animation. Best on 720p shown larger.",
+                detail: "A small network taught on animation. It belongs before DLSS 5 and Upscale, on the picture as it \
+                         came. On a video that is already sharp, it does harm.",
             },
             Self::Neural => StepWords {
                 title: "DLSS 5",
@@ -112,13 +120,18 @@ impl Step {
 
     /// The setting that turns the whole step on and off, for a step that has one.
     pub fn switch(self) -> Option<SettingKey> {
-        (self == Self::Neural).then_some(SettingKey::NeuralEnabled)
+        match self {
+            Self::Restore => Some(SettingKey::Restore),
+            Self::Neural => Some(SettingKey::NeuralEnabled),
+            _ => None,
+        }
     }
 
     pub fn is_on(self, settings: &Settings) -> bool {
         match self {
             Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View => true,
             Self::Neural => settings.neural.enabled,
+            Self::Restore => settings.detail.restore,
             Self::Denoise | Self::Deband | Self::Sharpness | Self::Color => {
                 self.keys().any(|key| !key.is_neutral(settings))
             }
@@ -153,6 +166,7 @@ impl Step {
             }
             Self::Order => SettingKey::Chain.shown_value(settings),
             Self::Denoise => SettingKey::Denoise.shown_value(settings),
+            Self::Restore => SettingKey::Restore.shown_value(settings),
             Self::Deband => SettingKey::Deband.shown_value(settings),
             Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
             Self::Color | Self::Output => self.active_amounts(settings),

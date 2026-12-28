@@ -1,6 +1,6 @@
 //! The settings, step by step, in the order the picture goes through them.
 
-use egui::{Align, Key, Layout, Modifiers, Ui, vec2};
+use egui::{Align, Key, Label, Layout, Modifiers, Ui, vec2};
 use silmaril_settings::{Choice, Network};
 
 use super::{
@@ -120,7 +120,7 @@ fn card(
     let changed = step.changed(&settings);
     let time = state.session.as_ref().and_then(|session| session.times.as_ref()).map(|times| times.of(step));
     let cost_text = time.filter(|_| cost != Cost::None).map_or_else(|| cost_words(cost).to_owned(), time_words);
-    let stands_in = (step == Step::Upscale && state.rtx_video_problem().is_some()).then_some("FSR 1 stands in");
+    let stands_in = (step == Step::Upscale && state.upscaler_problem().is_some()).then_some("FSR 1 stands in");
     let summary = idle.or(stands_in).map_or_else(|| step.summary(&settings), str::to_owned);
     let switch = step.switch().and_then(|key| {
         let Slot::Toggle(value) = key.slot(&mut settings) else {
@@ -194,6 +194,10 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
         model(ui, state, intents);
     }
     if step == Step::Upscale {
+        if let Some(problem) = state.upscaler_problem() {
+            let text = format!("FSR 1 stands in for {}: {problem}.", state.settings.upscaler.selected().label);
+            ui.add(Label::new(theme::text(text, theme::XS, Weight::Medium)).wrap());
+        }
         rtx_video_view::show(ui, state, intents);
     }
 

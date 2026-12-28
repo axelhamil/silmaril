@@ -36,6 +36,9 @@ pub enum Network {
 pub enum Upscaler {
     /// FSR 1 EASU.
     Fsr,
+    /// Anime4K, a small network taught on animation. FSR 1 stands in when it cannot run.
+    #[serde(rename = "anime4k")]
+    Anime4k,
     /// Plain bilinear, to compare.
     Bilinear,
     /// NVIDIA RTX Video Super Resolution, from the package the user installed. FSR 1 stands in when it cannot run.
@@ -150,6 +153,8 @@ pub struct Detail {
     pub sharpness: f32,
     /// Removes compression noise, 0..=1. 0 skips the pass.
     pub denoise: f32,
+    /// Firms up the soft lines of animation with a small network of Anime4K. False skips the pass.
+    pub restore: bool,
     /// Hides the banding of flat gradients, 0..=1. 0 skips the pass.
     pub deband: f32,
     /// Film grain, 0..=1.
@@ -219,7 +224,7 @@ impl Default for Neural {
 
 impl Default for Detail {
     fn default() -> Self {
-        Self { sharpness: 0.6, denoise: 0.0, deband: 0.0, grain: 0.0 }
+        Self { sharpness: 0.6, denoise: 0.0, restore: false, deband: 0.0, grain: 0.0 }
     }
 }
 

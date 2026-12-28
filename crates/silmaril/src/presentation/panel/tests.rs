@@ -36,7 +36,7 @@ pub struct Screen {
 
 fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
     let screen = Screen { state, intents: Vec::new() };
-    let mut harness = Harness::builder().with_size([width, 6000.0]).with_context_setup(theme::install).build_ui_state(
+    let mut harness = Harness::builder().with_size([width, 7000.0]).with_context_setup(theme::install).build_ui_state(
         |ui, screen: &mut Screen| {
             let intents = view::show(ui, &mut screen.state, KeyBindings::HyprlandLua);
             screen.intents.extend(intents);
@@ -315,6 +315,16 @@ fn an_upscaler_that_cannot_run_says_why() {
 }
 
 #[test]
+fn a_video_that_hardly_grows_says_why_anime4k_rests() {
+    let upscaler_off = Some("the video is already almost as large as its output".to_owned());
+    let session = SessionStatus { phase: Phase::Running, upscaler_off, ..SessionStatus::default() };
+    let settings = Settings { upscaler: Upscaler::Anime4k, ..Settings::default() };
+    let harness = open(420.0, PanelState { session: Some(session), settings, ..ready() });
+
+    assert!(harness.query_by_label_contains("FSR 1 stands in for Anime4K: the video is already").is_some());
+}
+
+#[test]
 fn a_preset_asks_to_be_applied_by_its_name() {
     let mut harness = open(420.0, ready());
 
@@ -430,7 +440,7 @@ fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
     harness.run();
     assert_eq!(
         order(&harness),
-        [Block::Denoise, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color]
+        [Block::Denoise, Block::Restore, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color,]
     );
     assert!(harness.query_by_label("DLSS 5 will exaggerate sharpened edges.").is_some());
 
@@ -468,12 +478,12 @@ fn the_arrows_move_a_step_which_keeps_the_focus() {
         harness.run();
     }
 
-    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 3);
+    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 4);
     assert!(harness.get_by_role_and_label(Role::Button, "Move DLSS 5").is_focused());
 
     harness.key_press(Key::ArrowUp);
     harness.run();
-    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 2);
+    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 3);
 }
 
 #[test]
@@ -484,7 +494,7 @@ fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
 
     harness.get_by_label("Move Color up").click();
     harness.run();
-    assert_eq!(harness.state().state.settings.chain.position(Block::Color), 4);
+    assert_eq!(harness.state().state.settings.chain.position(Block::Color), 5);
     assert!(harness.query_by_label_contains("with your changes: Order").is_some());
 
     harness.get_by_label("Reset order").click();

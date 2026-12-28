@@ -44,6 +44,14 @@ cargo run --release -p silmaril-render --example render -- in.png out.png 3840x2
 
 NVIDIA's licence forbids passing the package on and publishing measurements of it: keep both out of commits, issues and pull requests.
 
+## Working on Anime4K
+
+Never edit `crates/render/src/shaders/anime4k`: change `tooling/anime4k/convert.py` and run it. `--check` says whether the shaders are what it writes.
+
+```sh
+python3 -I tooling/anime4k/convert.py --check
+```
+
 ## Validation
 
 `WGPU_VALIDATION=1` turns on the Vulkan validation of wgpu.

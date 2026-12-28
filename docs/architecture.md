@@ -17,9 +17,10 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. The network and FSR both want the real pixels of the video, not those the browser enlarged.
 3. **The blocks**, in the order of the `chain` setting. By default:
    - **Denoise**, optional.
+   - **Restore lines**, optional: Restore CNN S of Anime4K, a small network for animation.
    - **Neural pass**, optional: the network runs at `neural.work-size` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
    - **Debanding**, optional.
-   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, or bilinear. The blocks before it work at the size of the source, those after it at the size of the output.
+   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. The blocks before it work at the size of the source, those after it at the size of the output.
    - **RCAS sharpening**, then **colours**.
 4. **Present**, in a single draw: stretch to the overlay, letterbox, grain, comparison and statistics. Sharpening and colours are done in that draw when nothing comes after them, which saves their passes; sharpening only when the picture is not stretched.
 
@@ -42,6 +43,14 @@ A pass whose setting is neutral is not recorded at all.
 - `silmaril rtx-video install` downloads the package from NVIDIA, once the user agrees to its licence, and checks its SHA-256.
 - Loading the effect happens on another thread. FSR 1 upscales meanwhile, and whenever RTX Video cannot run.
 - wgpu knows nothing of CUDA: the frame is submitted and waited for before the effect runs, and a barrier guards its output.
+
+## Anime4K
+
+The two networks of [Anime4K](https://github.com/bloc97/Anime4K) are ordinary WGSL draws, on any GPU of wgpu. `tooling/anime4k/convert.py` writes their shaders, weights included, from the mpv shaders of a pinned commit whose SHA-256 it checks.
+
+- The upscaler always doubles the picture. The result is then resampled to the size of the output, by area average down or bilinear up.
+- FSR 1 stands in while the shaders compile on another thread, when the picture grows by 1.2 times or less, when twice its size exceeds what the GPU allows, or when the GPU cannot read 14 pictures and write 3 in one draw.
+- Its layers keep 14 pictures at the size of the source: about 230 MB at 1080p.
 
 ## Capture and overlay on Linux
 

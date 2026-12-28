@@ -10,6 +10,7 @@
 //! To add a filter: a variant in [`Block`](silmaril_settings::Block), its condition in `plan`, its `Draw` and its line in
 //! `Processing::process`.
 
+mod anime4k;
 mod gpu;
 mod layout;
 mod motion;

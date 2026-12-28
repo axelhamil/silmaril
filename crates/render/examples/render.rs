@@ -123,7 +123,7 @@ fn wait_for_upscaler(
     target: &wgpu::Texture,
 ) -> anyhow::Result<()> {
     renderer.render(gpu, frame, target)?;
-    while renderer.upscaler_state() == UpscalerState::Loading {
+    while renderer.is_loading() {
         std::thread::sleep(Duration::from_millis(20));
         renderer.render(gpu, frame, target)?;
     }

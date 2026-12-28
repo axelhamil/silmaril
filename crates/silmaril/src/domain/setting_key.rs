@@ -241,7 +241,10 @@ mod tests {
         let mut settings = Settings::default();
 
         SettingKey::Chain.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
-        assert_eq!(SettingKey::Chain.value_text(&settings), "denoise, upscale, sharpness, color, neural, deband");
+        assert_eq!(
+            SettingKey::Chain.value_text(&settings),
+            "denoise, restore, upscale, sharpness, color, neural, deband"
+        );
         assert!(!SettingKey::Chain.is_default(&settings));
         assert!(SettingKey::Chain.write_text(&mut settings, "denoise,uspcale").is_err());
 

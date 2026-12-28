@@ -39,13 +39,21 @@ impl<'a> Recorder<'a> {
         output: &wgpu::TextureView,
         extra: &[&wgpu::BindGroup],
     ) {
-        let DrawPass { label, pipeline } = pass;
         let pictures = self.passes.bind_pictures(&self.gpu.device, picture, reference);
+        let groups: Vec<_> = std::iter::once(&pictures).chain(extra.iter().copied()).collect();
+        self.draw_all(pass, &groups, std::slice::from_ref(output));
+    }
+
+    /// A pass that binds its own groups and writes every picture of `outputs`, all of one size.
+    pub fn draw_all(&mut self, pass: &DrawPass, groups: &[&wgpu::BindGroup], outputs: &[wgpu::TextureView]) {
+        let DrawPass { label, pipeline } = pass;
+        // Every pixel is written.
+        let attachments: Vec<_> =
+            outputs.iter().map(|output| Some(attachment(output, wgpu::LoadOp::Clear(wgpu::Color::BLACK)))).collect();
         let queries = self.timer.as_mut().and_then(|timer| timer.next_pass(label));
         let mut pass = self.encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some(label),
-            // Every pixel is written.
-            color_attachments: &[Some(attachment(output, wgpu::LoadOp::Clear(wgpu::Color::BLACK)))],
+            color_attachments: &attachments,
             timestamp_writes: queries.map(|(query_set, begin, end)| wgpu::RenderPassTimestampWrites {
                 query_set,
                 beginning_of_pass_write_index: Some(begin),
@@ -54,8 +62,7 @@ impl<'a> Recorder<'a> {
             ..Default::default()
         });
         pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &pictures, &[]);
-        for (index, group) in (1..).zip(extra) {
+        for (index, group) in (0..).zip(groups) {
             pass.set_bind_group(index, *group, &[]);
         }
         pass.draw(0..3, 0..1);

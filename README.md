@@ -91,6 +91,7 @@ It is a matter of taste, and everything can be set in the app. DLSS 5 also rewor
 - **FSR 1 and sharpening**, on any Vulkan GPU and on macOS. No model needed.
 - **DLSS 5**, optional, on an NVIDIA RTX 40 or newer under Linux, with [a model you supply](#the-dlss-5-model).
 - **RTX Video**, optional, NVIDIA's upscaler for compressed video, on an RTX card under Linux. Every preset uses it once installed. [One command](docs/rtx-video.md) installs it from NVIDIA.
+- **Anime4K**, optional, an upscaler for cartoons and anime, on any graphics card. It can also firm up soft lines.
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
 - **Clean up and colours.** Compression noise, banding, grain, contrast, warmth, and a split view to compare with the original.
 
@@ -150,7 +151,7 @@ With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
 
 | Group | What you set |
 | --- | --- |
-| **Video** | the real height of the video (1080 by default), FSR, RTX Video or bilinear, the size of the result, the order of the steps, a frame limit |
+| **Video** | the real height of the video (1080 by default), FSR, RTX Video, Anime4K or bilinear, the size of the result, the order of the steps, a frame limit |
 | **Neural** | on or off, small or full network, intensity, passes, working size, tone, structure, skin, how much colour to keep |
 | **Detail** | sharpness, noise, banding, grain |
 | **Colour** | brightness, contrast, saturation, vibrance, warmth, shadows |

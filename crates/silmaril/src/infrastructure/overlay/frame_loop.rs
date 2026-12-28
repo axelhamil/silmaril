@@ -194,9 +194,7 @@ impl<'a> FrameLoop<'a> {
     fn draw(&mut self, frame: &wgpu::Texture) -> anyhow::Result<bool> {
         let (gpu, renderer) = (self.gpu, &mut self.renderer);
         let is_shown = self.screen.show(gpu, |target| renderer.render(gpu, frame, target))?;
-        let is_loading = self.renderer.neural_state() == NeuralState::Building
-            || self.renderer.upscaler_state() == UpscalerState::Loading;
-        let is_settled = Instant::now() >= self.rests_at && !is_loading;
+        let is_settled = Instant::now() >= self.rests_at && !self.renderer.is_loading();
         self.is_stale = !is_shown || !is_settled;
 
         Ok(is_shown)

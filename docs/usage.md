@@ -48,7 +48,7 @@ bind = SUPER, F11, exec, silmaril compare
 
 The card at the top says what happens now: the effect, DLSS 5, and the time of a frame against the time it may take. Over it, frames are skipped. While the effect runs, **Result**, **Before and after** and **Original** choose what you look at.
 
-**Fine tuning** is optional. Its steps follow the picture, from top to bottom: source, denoise, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
+**Fine tuning** is optional. Its steps follow the picture, from top to bottom: source, denoise, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
 - Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
 - Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
@@ -66,10 +66,10 @@ Change them in the control panel, on the command line or in the settings file. T
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
 | `source-height` | `none`, 144 to 4320 | 1080 | Height the picture is brought down to first: set the real height of the video. `none` keeps the capture as it is |
-| `upscaler` | `fsr`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `bilinear` is there to compare |
+| `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Network of RTX Video. `clean` is for sources without compression artifacts |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
-| `chain` | `denoise`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set chain denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `chain = ["upscale", "neural"]` |
+| `chain` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set chain denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `chain = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 
 ### Neural
@@ -99,6 +99,7 @@ From 0 to 1. At 0, the pass does not run.
 | --- | --- | --- |
 | `detail.sharpness` | 0.6 | Sharpens the picture (RCAS) |
 | `detail.denoise` | 0 | Removes compression noise |
+| `detail.restore` | `false` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
 | `detail.deband` | 0 | Hides the bands in flat gradients |
 | `detail.grain` | 0 | Adds film grain |
 

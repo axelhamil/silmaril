@@ -95,9 +95,10 @@ impl PanelState {
         self.machine.standing(&self.settings, self.session.as_ref())
     }
 
-    /// Why FSR 1 stands in for RTX Video, when it does.
-    pub fn rtx_video_problem(&self) -> Option<&str> {
-        let session = self.session.as_ref().filter(|_| self.settings.upscaler == Upscaler::RtxVideo)?;
+    /// Why FSR 1 stands in for the chosen upscaler, when it does.
+    pub fn upscaler_problem(&self) -> Option<&str> {
+        let can_be_replaced = matches!(self.settings.upscaler, Upscaler::RtxVideo | Upscaler::Anime4k);
+        let session = self.session.as_ref().filter(|_| can_be_replaced)?;
         session.upscaler_off.as_deref()
     }
 

@@ -57,8 +57,17 @@ choices!(Upscaler {
         name: "fsr",
         label: "FSR 1",
         summary: "For any graphics card",
-        detail: "Redraws clean edges from the pixels around them. It also takes over when RTX Video cannot run.",
+        detail: "Redraws clean edges from the pixels around them. It also takes over when another method cannot run.",
         cost: Some("Light, 0.2 ms"),
+        recommended: false,
+    },
+    Anime4k => ChoiceOption {
+        name: "anime4k",
+        label: "Anime4K",
+        summary: "For animation and text",
+        detail: "A small network taught on animation. Sharp, steady lines in cartoons and anime, and clean subtitles. \
+                 On any graphics card.",
+        cost: Some("Light, 1.5 ms"),
         recommended: false,
     },
     Bilinear => ChoiceOption {

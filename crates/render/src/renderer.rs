@@ -4,6 +4,7 @@ use silmaril_neural::model::Model;
 use silmaril_settings::{Block, Settings, Upscaler, VideoQuality};
 use silmaril_vsr::Package;
 
+use crate::anime4k::{Loader, RESTORE};
 use crate::gpu::Gpu;
 use crate::layout::{Rect, Size, letterbox, source_size, work_size};
 use crate::neural::{Engine, Key, NeuralStage, NeuralState, conditioning};
@@ -40,6 +41,8 @@ pub struct Renderer {
     upscale: Box<dyn Upscale>,
     /// Replaced while they were loading: dropped once they have finished, so that no frame waits.
     retired: Vec<Box<dyn Upscale>>,
+    /// Made when it is first used, and dropped once it is turned off.
+    restore: Option<Loader>,
     neural: NeuralStage,
     stability: Stability,
     wanted: Option<Key>,
@@ -71,6 +74,7 @@ impl Renderer {
             rtx_video: None,
             upscale: upscale::create(&settings, None, &gpu.device, &passes),
             retired: Vec::new(),
+            restore: None,
             stability: Stability::new(&gpu.device, &passes),
             settings: settings.sanitized(),
             format,
@@ -126,6 +130,13 @@ impl Renderer {
         self.upscale.state()
     }
 
+    /// Whether something the settings ask for is still loading: the same frame will look different once it is there.
+    pub fn is_loading(&self) -> bool {
+        self.neural_state() == NeuralState::Building
+            || self.upscaler_state() == UpscalerState::Loading
+            || self.restore.as_ref().is_some_and(|restore| restore.state() == UpscalerState::Loading)
+    }
+
     /// Renders `frame` (BGRA or RGBA, not sRGB-typed) into `target`, letterboxed when the ratios differ, and submits.
     /// Resizes its own resources when a size changes.
     ///
@@ -144,6 +155,7 @@ impl Renderer {
 
         let source = self.source_size(frame_size);
         let plan = Plan::new(&self.settings, source, rect.size);
+        self.follow_restore(gpu, &plan);
         self.wanted = self.wanted_network(&plan);
         let engine = if is_new { self.neural.advance(&self.passes, self.wanted) } else { None };
         let stability = match &engine {
@@ -173,6 +185,7 @@ impl Renderer {
             context: &context,
             targets: &mut self.targets,
             upscale: self.upscale.as_mut(),
+            restore: self.restore.as_mut(),
             stability: &mut self.stability,
         };
         let (shown, neural) = match held {
@@ -218,6 +231,14 @@ impl Renderer {
         self.retired.retain(|upscale| upscale.is_busy());
         if self.upscaler != (self.settings.upscaler, self.settings.rtx_video_quality) {
             self.create_upscaler(gpu);
+        }
+    }
+
+    fn follow_restore(&mut self, gpu: &Gpu, plan: &Plan) {
+        if plan.size_at(Block::Restore).is_none() {
+            self.restore.take_if(|restore| !restore.is_busy());
+        } else if self.restore.is_none() {
+            self.restore = Some(Loader::new(&gpu.device, &RESTORE));
         }
     }
 
@@ -274,6 +295,7 @@ struct Processing<'a> {
     context: &'a FrameContext<'a>,
     targets: &'a mut Targets,
     upscale: &'a mut dyn Upscale,
+    restore: Option<&'a mut Loader>,
     stability: &'a mut Stability,
 }
 
@@ -318,6 +340,10 @@ impl Processing<'_> {
             recorder.enter(Stage::Block(*block));
             picture = match block {
                 Block::Denoise => self.filter(recorder, Draw::Denoise, Slot::Denoised, &picture),
+                Block::Restore => match self.restore.as_mut().and_then(|loader| loader.network()) {
+                    Some(network) => network.record(recorder, &picture),
+                    None => picture,
+                },
                 Block::Neural => match engine.take().map(|engine| self.enhance(recorder, &picture, engine)) {
                     Some(Ok((enhanced, elapsed))) => {
                         neural = Ok(elapsed);
