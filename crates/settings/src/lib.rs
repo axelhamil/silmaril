@@ -5,6 +5,7 @@ mod change;
 mod curve;
 mod grade;
 mod order;
+mod shortcuts;
 mod source_height;
 
 use std::ops::RangeInclusive;
@@ -15,6 +16,7 @@ pub use change::Change;
 pub use curve::{Curve, Spline};
 pub use grade::{Curves, Gray, Local, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
 pub use order::{Block, Order};
+pub use shortcuts::Shortcuts;
 pub use source_height::SourceHeight;
 
 /// The look the network was taught to give.
@@ -66,6 +68,18 @@ pub enum VideoQuality {
     Medium,
     High,
     Ultra,
+}
+
+/// How the motion of the picture is searched, for what the network changes to follow it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MotionSearch {
+    /// No search: only what does not move is averaged.
+    Off,
+    Fast,
+    #[default]
+    Balanced,
+    Precise,
 }
 
 /// What the network's work scale is a share of.
@@ -153,6 +167,9 @@ pub struct Settings {
     pub compare: Compare,
     /// Shows the frame rate and the GPU time in a corner.
     pub show_stats: bool,
+    /// Part of the name of the graphics card to work on. Empty for the fastest one.
+    pub graphics_card: String,
+    pub shortcuts: Shortcuts,
 }
 
 /// The DLSS 5 pass.
@@ -179,6 +196,8 @@ pub struct Neural {
     pub keep_colors: f32,
     /// How much the network's change is averaged over time, so that detail stops shimmering. 0 skips the passes.
     pub stability: f32,
+    /// Only with `stability`.
+    pub motion: MotionSearch,
 }
 
 /// What the passes of the network after the first one are asked for, when `custom` is on. Otherwise, the same as it.
@@ -274,6 +293,8 @@ impl Default for Settings {
             lut: Lut::default(),
             compare: Compare::default(),
             show_stats: false,
+            graphics_card: String::new(),
+            shortcuts: Shortcuts::default(),
         }
     }
 }
@@ -293,6 +314,7 @@ impl Default for Neural {
             skin_texture: -1.0,
             keep_colors: 1.0,
             stability: 0.8,
+            motion: MotionSearch::default(),
         }
     }
 }
@@ -394,6 +416,7 @@ impl Settings {
         self.wheels.sanitize();
         self.primaries.sanitize();
         self.lut.sanitize();
+        self.shortcuts.sanitize();
 
         self
     }

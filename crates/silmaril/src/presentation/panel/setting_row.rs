@@ -3,14 +3,14 @@
 use std::ops::RangeInclusive;
 
 use egui::{Label, Response, Ui};
-use silmaril_settings::{Curve, Settings, SourceHeight, Spline};
+use silmaril_settings::{Curve, Settings, Shortcuts, SourceHeight, Spline};
 
 use super::{
     kit::{
         button::{Button, Variant},
         curve::CurveEditor,
         field::{Field, Room},
-        input::{percent_input, unit_input},
+        input::{percent_input, text_input, unit_input},
         radio_card::{RadioCard, radio_cards},
         segments::{self, Segments, segments},
         select::Select,
@@ -42,7 +42,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut 
         help: setting_help::of_setting(key, state),
         room: match slot {
             Slot::Toggle(_) => Room::End(switch::WIDTH as u32),
-            Slot::Choice(_) | Slot::Order(_) | Slot::Curve(_) | Slot::File(_) => Room::Full,
+            Slot::Choice(_) | Slot::Order(_) | Slot::Curve(_) | Slot::File(_) | Slot::Card(_) => Room::Full,
             _ => Room::Half,
         },
     };
@@ -60,6 +60,8 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut 
                 Slot::Limit(value, _, scale) => limit(ui, key, value, scale),
                 Slot::Choice(value) => choice(ui, key, value, state),
                 Slot::Curve(value) => vec![curve(ui, key, value)],
+                Slot::Card(value) => card(ui, key, value, &state.machine.graphics_cards),
+                Slot::Keys(value) => vec![keys(ui, value, setting.label)],
                 Slot::File(value) => file(ui, value, state, intents),
                 Slot::Order(_) => {
                     ui.label(theme::text(key.shown_value(&state.settings), theme::SM, Weight::Regular));
@@ -113,6 +115,47 @@ fn file(ui: &mut Ui, value: &mut String, state: &PanelState, intents: &mut Vec<I
         vec![choose]
     })
     .inner
+}
+
+/// Those of the machine, and the wanted one when it is not there.
+fn card(ui: &mut Ui, key: SettingKey, value: &mut String, cards: &[String]) -> Vec<Response> {
+    let wanted = value.to_lowercase();
+    let mut names = vec![String::new()];
+    names.extend(cards.iter().cloned());
+    let is_named = |name: &String| name.to_lowercase() == wanted;
+    let holds = |name: &String| !wanted.is_empty() && name.to_lowercase().contains(&wanted);
+    let known = names.iter().position(is_named).or_else(|| names.iter().position(holds));
+    let selected = known.unwrap_or(names.len());
+    if known.is_none() {
+        names.push(value.clone());
+    }
+
+    let texts: Vec<String> = names
+        .iter()
+        .enumerate()
+        .map(|(index, name)| match name.as_str() {
+            "" => "Automatic".to_owned(),
+            name if known.is_none() && index == selected => format!("{name}, not on this computer"),
+            name => name.to_owned(),
+        })
+        .collect();
+    let pick = pick(ui, key, &texts, Some(selected));
+    if let Some(index) = pick.picked.filter(|index| *index != selected) {
+        value.clone_from(&names[index]);
+    }
+
+    pick.parts
+}
+
+/// What could not be a key is not typed.
+fn keys(ui: &mut Ui, value: &mut String, label: &str) -> Response {
+    let width = ui.available_width();
+    let response = text_input(ui, value, "No key", width);
+    ui.ctx().accesskit_node_builder(response.id, |node| node.set_label(label));
+
+    value.retain(Shortcuts::can_hold);
+    value.truncate(Shortcuts::LONGEST);
+    response
 }
 
 /// In percent, or with its unit.

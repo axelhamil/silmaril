@@ -23,6 +23,10 @@ pub enum Signal {
     RtxVideoProgress(u64),
     RtxVideoInstalled,
     RtxVideoFailed(String),
+    /// The full path of a picture just written.
+    PictureSaved(String),
+    /// The names of those that can be chosen.
+    GraphicsCards(Vec<String>),
     /// DLSS 5 can never run on this computer, and why.
     NeuralUnsupported(String),
 }

@@ -1,15 +1,17 @@
 use std::{
     ops::ControlFlow,
-    sync::mpsc::Receiver,
+    path::PathBuf,
+    sync::mpsc::{Receiver, Sender},
     time::{Duration, Instant},
 };
 
 use silmaril_platform::Event;
-use silmaril_render::{EngineState, Gpu, Renderer, Stage};
+use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
 use silmaril_settings::{Block, Settings, SourceHeight};
 
 use super::{
     fps_meter::FpsMeter, frame_pacer::FramePacer, height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen,
+    snapshot,
 };
 use crate::{
     application::live_session::{Command, LiveSession},
@@ -133,11 +135,13 @@ impl<'a> FrameLoop<'a> {
     fn obey(&mut self) -> anyhow::Result<ControlFlow<()>> {
         let mut settings = None;
         let mut has_new_models = false;
+        let mut pictures = Vec::new();
 
         for command in self.commands.try_iter() {
             match command {
                 Command::Apply(newer) => settings = Some(*newer),
                 Command::ReloadModels => has_new_models = true,
+                Command::SavePicture { path, done } => pictures.push((path, done)),
                 Command::Stop => return Ok(ControlFlow::Break(())),
             }
         }
@@ -148,8 +152,28 @@ impl<'a> FrameLoop<'a> {
         if has_new_models {
             self.reload_models()?;
         }
+        for (path, done) in pictures {
+            self.save_picture(path, done)?;
+        }
 
         Ok(ControlFlow::Continue(()))
+    }
+
+    /// Draws the held frame once more, beside the screen.
+    fn save_picture(&mut self, path: PathBuf, done: Sender<snapshot::Outcome>) -> anyhow::Result<()> {
+        let Some(frame) = self.held.texture().cloned() else {
+            let _ = done.send(Err("no picture of the video has come yet".to_owned()));
+            return Ok(());
+        };
+
+        let canvas = snapshot::canvas(self.gpu, self.screen.size(), self.screen.format());
+        self.renderer.render(self.gpu, &frame, &canvas)?;
+        match Download::start(self.gpu, &canvas) {
+            Ok(picture) => snapshot::save(self.gpu, picture, path, done),
+            Err(error) => drop(done.send(Err(error.to_string()))),
+        }
+
+        Ok(())
     }
 
     fn apply(&mut self, settings: Settings) {

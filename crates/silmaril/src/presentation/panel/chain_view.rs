@@ -46,6 +46,10 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         setting_row::show(ui, SettingKey::Order, state, intents);
         ui.add_space(theme::GAP);
     }
+    for key in found.iter().filter(|key| key.definition().step == Step::Shortcuts) {
+        setting_row::show(ui, *key, state, intents);
+        ui.add_space(theme::GAP);
+    }
     for step in steps {
         let keys: Vec<SettingKey> = found.iter().copied().filter(|key| key.definition().step == step).collect();
         if !keys.is_empty() {

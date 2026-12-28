@@ -420,6 +420,19 @@ catalog! {
         cost: "About 0.3 ms. The rest is done by a part of the graphics card made for it.",
         recommended: "80%",
     },
+    MotionSearch => Setting {
+        name: "neural.motion",
+        step: Step::Neural,
+        fold: Some(Fold::Motion),
+        slot: |settings| Slot::Choice(&mut settings.neural.motion),
+        label: "Motion search",
+        hint: "How carefully Stability looks for where things went since the last frame.",
+        more: "",
+        less: "",
+        when: "If fine detail that moves shimmers, or to save a little time at 60 frames per second.",
+        cost: "Little: a part of the graphics card made for it does the search.",
+        recommended: "Balanced",
+    },
     Light => Setting {
         name: "neural.light",
         step: Step::Neural,
@@ -1678,6 +1691,84 @@ catalog! {
         cost: "None.",
         recommended: "Off",
     },
+    GraphicsCard => Setting {
+        name: "graphics-card",
+        step: Step::Source,
+        fold: Some(Fold::Machine),
+        slot: |settings| Slot::Card(&mut settings.graphics_card),
+        label: "Graphics card",
+        hint: "Which graphics card enhances the video. A change starts the effect again.",
+        more: "",
+        less: "",
+        when: "On a computer with several, if the wrong one is taken.",
+        cost: "None on the card of the screen. Another one also has to pass each picture to it.",
+        recommended: "Automatic, the fastest one",
+    },
+    KeysStart => Setting {
+        name: "shortcuts.start",
+        step: Step::Shortcuts,
+        fold: None,
+        slot: |settings| Slot::Keys(&mut settings.shortcuts.start),
+        label: "Start or stop",
+        hint: "Starts the effect on the focused window, or stops it.",
+        more: "",
+        less: "",
+        when: "To enhance a video without opening the panel.",
+        cost: "None.",
+        recommended: "Keys that nothing else uses",
+    },
+    KeysCompare => Setting {
+        name: "shortcuts.compare",
+        step: Step::Shortcuts,
+        fold: None,
+        slot: |settings| Slot::Keys(&mut settings.shortcuts.compare),
+        label: "Before and after",
+        hint: "Shows the original next to the result, or stops showing it.",
+        more: "",
+        less: "",
+        when: "To check what the effect does.",
+        cost: "None.",
+        recommended: "Keys that nothing else uses",
+    },
+    KeysNextPreset => Setting {
+        name: "shortcuts.next-preset",
+        step: Step::Shortcuts,
+        fold: None,
+        slot: |settings| Slot::Keys(&mut settings.shortcuts.next_preset),
+        label: "Next preset",
+        hint: "Goes to the preset that follows, back to the first after the last.",
+        more: "",
+        less: "",
+        when: "To try them without leaving the video.",
+        cost: "None.",
+        recommended: "Keys that nothing else uses",
+    },
+    KeysNeural => Setting {
+        name: "shortcuts.neural",
+        step: Step::Shortcuts,
+        fold: None,
+        slot: |settings| Slot::Keys(&mut settings.shortcuts.neural),
+        label: "DLSS 5 on or off",
+        hint: "Turns DLSS 5 alone on or off, the other steps go on.",
+        more: "",
+        less: "",
+        when: "To see what it brings.",
+        cost: "None.",
+        recommended: "Keys that nothing else uses",
+    },
+    KeysScreenshot => Setting {
+        name: "shortcuts.screenshot",
+        step: Step::Shortcuts,
+        fold: None,
+        slot: |settings| Slot::Keys(&mut settings.shortcuts.screenshot),
+        label: "Save a picture",
+        hint: "Saves what you see in your Pictures folder.",
+        more: "",
+        less: "",
+        when: "To keep a picture, or to compare two settings.",
+        cost: "None.",
+        recommended: "Keys that nothing else uses",
+    },
 }
 
 #[cfg(test)]
@@ -1690,7 +1781,10 @@ mod tests {
         for key in SettingKey::ALL {
             let setting = key.definition();
             let mut words = vec![setting.label, setting.hint, setting.when, setting.cost, setting.recommended];
-            if !matches!((setting.slot)(&mut Settings::default()), Slot::Choice(_) | Slot::Order(_)) {
+            if !matches!(
+                (setting.slot)(&mut Settings::default()),
+                Slot::Choice(_) | Slot::Order(_) | Slot::Card(_) | Slot::Keys(_)
+            ) {
                 words.extend([setting.more, setting.less]);
             }
 

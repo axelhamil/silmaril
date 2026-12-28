@@ -198,7 +198,7 @@ fn every_setting_is_within_reach() {
 
     for setting in keys.map(|key| key.definition()) {
         // What is folded is found by the search.
-        let search = if setting.fold.is_some() { setting.label } else { "" };
+        let search = if setting.fold.is_some() || setting.step == Step::Shortcuts { setting.label } else { "" };
         if harness.state().state.search != search {
             harness.state_mut().state.search = search.to_owned();
             harness.run();
@@ -206,6 +206,42 @@ fn every_setting_is_within_reach() {
 
         assert!(harness.query_all_by_label(setting.label).next().is_some(), "{}", setting.label);
     }
+}
+
+#[test]
+fn a_typed_key_goes_into_the_line_to_copy() {
+    let mut harness = open(420.0, ready());
+    harness.get_by_label("Keyboard shortcuts").click();
+    harness.run();
+    assert!(harness.query_by_label("hl.bind(\"SUPER + F8\", hl.dsp.exec_cmd(\"silmaril screenshot\"))").is_some());
+
+    let field = harness.get_by_role_and_label(Role::TextInput, "Save a picture");
+    assert!(field.accesskit_node().description().is_some());
+    field.focus();
+    harness.run();
+    harness.get_by_role_and_label(Role::TextInput, "Save a picture").type_text(",\"X");
+    harness.run();
+
+    assert_eq!(harness.state().state.settings.shortcuts.screenshot, "SUPER + F8X", "only what can be a key is kept");
+    assert!(harness.query_by_label_contains("SUPER + F8X").is_some());
+}
+
+#[test]
+fn a_graphics_card_is_picked_among_those_of_the_computer() {
+    let mut state = ready();
+    state.search = SettingKey::GraphicsCard.definition().label.to_owned();
+    state.settings.graphics_card = "Old card".to_owned();
+    state.receive(Signal::GraphicsCards(vec!["Intel Arc".to_owned(), "NVIDIA GeForce RTX 5070 Ti".to_owned()]));
+    let mut harness = open(420.0, state);
+    let choice = harness.get_by_role_and_label(Role::ComboBox, "Graphics card");
+    assert_eq!(choice.accesskit_node().value(), Some("Old card, not on this computer".to_owned()));
+
+    choice.click();
+    harness.run();
+    harness.get_by_label("Intel Arc").click();
+    harness.run();
+
+    assert_eq!(harness.state().state.settings.graphics_card, "Intel Arc");
 }
 
 #[test]

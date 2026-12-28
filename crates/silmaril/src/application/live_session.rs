@@ -1,6 +1,9 @@
-use std::sync::{
-    Condvar, Mutex, MutexGuard, PoisonError,
-    mpsc::{Receiver, Sender, channel},
+use std::{
+    path::PathBuf,
+    sync::{
+        Condvar, Mutex, MutexGuard, PoisonError,
+        mpsc::{Receiver, Sender, channel},
+    },
 };
 
 use silmaril_settings::Settings;
@@ -10,6 +13,11 @@ use crate::domain::session::SessionStatus;
 pub enum Command {
     Apply(Box<Settings>),
     ReloadModels,
+    /// Writes what is shown into a file, then says how it went.
+    SavePicture {
+        path: PathBuf,
+        done: Sender<Result<(), String>>,
+    },
     Stop,
 }
 

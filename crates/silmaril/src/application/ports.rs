@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use silmaril_settings::{Network, Settings};
 
@@ -43,6 +43,8 @@ pub trait SessionControl: Send + Sync {
     fn apply(&self, settings: &Settings) -> AppResult<()>;
     /// Looks again at what is installed: the networks, and the RTX Video package.
     fn reload_models(&self) -> AppResult<()>;
+    /// Writes what the overlay shows into a PNG file that does not exist yet.
+    fn save_picture(&self, path: &Path) -> AppResult<()>;
     /// Returns once the overlay is gone, with whether there was one.
     fn stop(&self) -> AppResult<bool>;
 }
@@ -53,6 +55,12 @@ pub trait OverlayLauncher: Send + Sync {
 
 pub trait WindowCatalog: Send + Sync {
     fn windows(&self) -> AppResult<Vec<Window>>;
+}
+
+/// Where the saved pictures go.
+pub trait Album: Send + Sync {
+    /// A file that does not exist yet, in a folder that does.
+    fn next_place(&self) -> AppResult<PathBuf>;
 }
 
 /// Whether the first steps were explained already.
@@ -67,5 +75,8 @@ pub struct GpuReport {
 }
 
 pub trait GpuProbe: Send + Sync {
-    fn probe(&self) -> AppResult<GpuReport>;
+    /// The names of those that can be chosen.
+    fn cards(&self) -> Vec<String>;
+    /// The one named `card`, or the fastest when it is empty.
+    fn probe(&self, card: &str) -> AppResult<GpuReport>;
 }

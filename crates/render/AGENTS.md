@@ -22,7 +22,7 @@
 
 ## Stability
 
-- `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. Without that hardware there is no stability, and no home made search replaces it.
+- `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. `neural.motion` sets how careful it is, and `off` gives vectors of zero. Without that hardware there is no stability, and no home made search replaces it.
 - `stability.rs` averages what the network changed, never the picture: the source goes through untouched, so nothing of it can trail. Giving the network its own past, as NVIDIA's runtime does, was measured with the same motion: on film it shimmers more and trails more, alone or added to the average.
 - It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.
 - Nothing detects a cut: the shader trusts the past pixel by pixel, where the moved picture matches the new one. Settings that change what the network draws must be in `Recipe`, or the old look lingers.

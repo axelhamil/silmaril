@@ -1,7 +1,9 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line and the
 //! panel both read them here.
 
-use silmaril_settings::{LutInput, Network, OutputSize, SizeLimit, SourceRange, Style, Upscaler, VideoQuality};
+use silmaril_settings::{
+    LutInput, MotionSearch, Network, OutputSize, SizeLimit, SourceRange, Style, Upscaler, VideoQuality,
+};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -148,6 +150,41 @@ choices!(Network {
         summary: "Best for a stronger effect",
         detail: "Changes detail and light more. Needs a fast graphics card, or a lower work scale.",
         cost: None,
+        recommended: false,
+    },
+});
+
+choices!(MotionSearch {
+    Off => ChoiceOption {
+        name: "off",
+        label: "Off",
+        summary: "For slides and still shots",
+        detail: "Only what does not move gets steadier. What moves shimmers as without Stability.",
+        cost: Some("None"),
+        recommended: false,
+    },
+    Fast => ChoiceOption {
+        name: "fast",
+        label: "Fast",
+        summary: "For high frame rates",
+        detail: "The quickest search. Small or quick things can be lost, and shimmer.",
+        cost: Some("The lowest"),
+        recommended: false,
+    },
+    Balanced => ChoiceOption {
+        name: "balanced",
+        label: "Balanced",
+        summary: "Best for most videos",
+        detail: "Follows what moves well enough for steady detail.",
+        cost: Some("Low"),
+        recommended: true,
+    },
+    Precise => ChoiceOption {
+        name: "precise",
+        label: "Precise",
+        summary: "For films, at 24 frames per second",
+        detail: "The most careful search. The gain is small, on fine things that move.",
+        cost: Some("Moderate"),
         recommended: false,
     },
 });

@@ -1,7 +1,7 @@
 use std::ops::RangeInclusive;
 use std::path::Path;
 
-use silmaril_settings::{Block, Curve, Order, Settings, SourceHeight};
+use silmaril_settings::{Block, Curve, Order, Settings, Shortcuts, SourceHeight};
 
 use super::{choice::Choice, setting_catalog::SettingKey, step::Step};
 
@@ -31,6 +31,10 @@ pub enum Slot<'a> {
     Curve(&'a mut Curve),
     /// The full path of a file. Empty for none.
     File(&'a mut String),
+    /// The name of a graphics card, or a part of it. Empty for the fastest one.
+    Card(&'a mut String),
+    /// Keys pressed together. Empty for none.
+    Keys(&'a mut String),
 }
 
 /// How a number is shown.
@@ -50,6 +54,9 @@ pub struct Scale {
 
 /// How a limit that is not set is written, on the command line and in the files.
 pub const NO_LIMIT: &str = "none";
+
+/// The value that turns what is on off, and the other way round: one key is enough for both.
+const OTHER_WAY: &str = "toggle";
 
 impl SettingKey {
     pub fn name(self) -> &'static str {
@@ -105,7 +112,7 @@ impl SettingKey {
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
             Slot::Curve(value) => value.is_neutral(),
-            Slot::File(value) => value.is_empty(),
+            Slot::File(value) | Slot::Card(value) | Slot::Keys(value) => value.is_empty(),
             Slot::Count(..) | Slot::Height(..) | Slot::Choice(_) | Slot::Order(_) => false,
         }
     }
@@ -129,7 +136,9 @@ impl SettingKey {
             (Slot::Limit(value, ..), Slot::Limit(default, ..)) => *value = *default,
             (Slot::Order(value), Slot::Order(default)) => *value = *default,
             (Slot::Curve(value), Slot::Curve(default)) => value.clone_from(default),
-            (Slot::File(value), Slot::File(default)) => value.clone_from(default),
+            (Slot::File(value), Slot::File(default))
+            | (Slot::Card(value), Slot::Card(default))
+            | (Slot::Keys(value), Slot::Keys(default)) => value.clone_from(default),
             (Slot::Choice(value), Slot::Choice(default)) => {
                 value.select(default.selected().name);
             }
@@ -145,6 +154,7 @@ impl SettingKey {
 impl Slot<'_> {
     fn write(&mut self, text: &str) -> Option<()> {
         match self {
+            Self::Toggle(value) if text == OTHER_WAY => **value = !**value,
             Self::Toggle(value) => **value = parse_toggle(text)?,
             Self::Amount(value, range) | Self::Measure(value, range, _) => {
                 **value = parse_amount(text)?.clamp(*range.start(), *range.end());
@@ -156,8 +166,10 @@ impl Slot<'_> {
             Self::Choice(value) => value.select(text)?,
             Self::Order(value) => **value = parse_order(text)?,
             Self::Curve(value) => **value = text.parse().ok()?,
-            Self::File(value) if text == NO_LIMIT => value.clear(),
+            Self::File(value) | Self::Card(value) | Self::Keys(value) if text == NO_LIMIT => value.clear(),
             Self::File(value) => **value = Path::new(text).is_absolute().then(|| text.to_owned())?,
+            Self::Card(value) => **value = (!text.is_empty()).then(|| text.to_owned())?,
+            Self::Keys(value) => **value = Shortcuts::is_valid(text).then(|| text.to_owned())?,
         }
 
         Some(())
@@ -174,8 +186,8 @@ impl Slot<'_> {
             Self::Choice(value) => value.selected().name.to_owned(),
             Self::Order(value) => joined(value.blocks().map(Block::name)),
             Self::Curve(value) => value.to_string(),
-            Self::File(value) if value.is_empty() => NO_LIMIT.to_owned(),
-            Self::File(value) => value.to_string(),
+            Self::File(value) | Self::Card(value) | Self::Keys(value) if value.is_empty() => NO_LIMIT.to_owned(),
+            Self::File(value) | Self::Card(value) | Self::Keys(value) => value.to_string(),
         }
     }
 
@@ -192,14 +204,16 @@ impl Slot<'_> {
             Self::Order(value) => joined(value.blocks().map(|block| Step::of(block).words().title)),
             Self::Curve(value) if value.is_neutral() => "Straight".to_owned(),
             Self::Curve(value) => format!("{} points", value.points().len()),
-            Self::File(value) if value.is_empty() => "None".to_owned(),
+            Self::Card(value) if value.is_empty() => "Automatic".to_owned(),
+            Self::File(value) | Self::Keys(value) if value.is_empty() => "None".to_owned(),
+            Self::Card(value) | Self::Keys(value) => value.to_string(),
             Self::File(value) => file_name(value).to_owned(),
         }
     }
 
     fn expected(&self) -> String {
         match self {
-            Self::Toggle(_) => "on or off".to_owned(),
+            Self::Toggle(_) => format!("on, off or {OTHER_WAY}"),
             Self::Amount(_, range) | Self::Measure(_, range, _) => {
                 format!("a number from {} to {}", range.start(), range.end())
             }
@@ -214,6 +228,8 @@ impl Slot<'_> {
             }
             Self::Curve(_) => Curve::EXPECTED.to_owned(),
             Self::File(_) => format!("{NO_LIMIT}, or the full path of a file"),
+            Self::Card(_) => format!("{NO_LIMIT}, or the name of a graphics card, or a part of it"),
+            Self::Keys(_) => format!("{NO_LIMIT}, or keys joined by +, such as SUPER + F9"),
             Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
         }
     }
@@ -315,6 +331,30 @@ mod tests {
         assert!(SettingKey::LutFile.write_text(&mut settings, "warm.cube").is_err());
         SettingKey::LutFile.write_text(&mut settings, NO_LIMIT).expect("no file");
         SettingKey::CurveLuma.reset(&mut settings);
+        assert_eq!(settings, Settings::default());
+    }
+
+    #[test]
+    fn keys_cannot_carry_anything_else_into_the_settings_of_the_desktop() {
+        let mut settings = Settings::default();
+
+        SettingKey::KeysScreenshot.write_text(&mut settings, "SUPER + SHIFT + S").expect("keys");
+        for text in ["SUPER, S, exec, rm", "S\") hl.quit()", "S\nbind = x"] {
+            assert!(SettingKey::KeysScreenshot.write_text(&mut settings, text).is_err(), "{text}");
+        }
+        assert_eq!(settings.shortcuts.screenshot, "SUPER + SHIFT + S");
+
+        SettingKey::KeysScreenshot.write_text(&mut settings, NO_LIMIT).expect("no key");
+        assert_eq!(SettingKey::KeysScreenshot.shown_value(&settings), "None");
+    }
+
+    #[test]
+    fn one_key_turns_a_setting_on_and_off() {
+        let mut settings = Settings::default();
+
+        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("the other way");
+        assert!(!settings.neural.enabled);
+        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("and back");
         assert_eq!(settings, Settings::default());
     }
 

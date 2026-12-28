@@ -11,6 +11,7 @@
 //! `Processing::run`.
 
 mod anime4k;
+mod download;
 mod engine;
 mod gpu;
 mod grade;
@@ -35,8 +36,9 @@ mod text;
 mod timer;
 mod upscale;
 
+pub use download::Download;
 pub use engine::EngineState;
-pub use gpu::Gpu;
+pub use gpu::{Gpu, graphics_cards};
 pub use picture_rows::PictureRows;
 pub use renderer::{Renderer, Stats};
 pub use row_reader::RowReader;

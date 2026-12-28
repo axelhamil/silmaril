@@ -11,8 +11,9 @@
 | `silmaril stop` | arrête la surcouche |
 | `silmaril toggle [--window <texte>]` | arrête la surcouche, ou la démarre si aucune ne tourne |
 | `silmaril compare` | montre l'original à côté du résultat, ou cesse de le montrer |
-| `silmaril set <réglage> <valeur>` | change un réglage, maintenant et pour la prochaine fois |
-| `silmaril preset <nom>` | applique un préréglage |
+| `silmaril set <réglage> <valeur>` | change un réglage, maintenant et pour la prochaine fois. `toggle` inverse celui qui vaut `on` ou `off` |
+| `silmaril preset <nom>`, `next`, `previous` | applique un préréglage, ou passe au suivant ou au précédent |
+| `silmaril screenshot [<fichier>]` | enregistre ce que montre la surcouche dans un nouveau fichier PNG, dans `Silmaril` de votre dossier Images si vous n'en nommez pas un, et écrit où |
 | `silmaril windows` | liste les fenêtres possibles, `*` marque celle qui a le focus |
 | `silmaril model import <dll>`, `silmaril model status` | importe [le modèle DLSS 5](model.fr.md), ou dit ce qui est importé |
 | `silmaril rtx-video install`, `remove`, `status` | télécharge [RTX Video](rtx-video.fr.md) chez NVIDIA une fois sa licence acceptée, le supprime, ou dit s'il est là |
@@ -29,6 +30,9 @@ Dans `hyprland.lua` :
 ```lua
 hl.bind("SUPER + F9", hl.dsp.exec_cmd("silmaril toggle"))
 hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril compare"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril preset next"))
+hl.bind("SUPER + F12", hl.dsp.exec_cmd("silmaril set neural.enabled toggle"))
+hl.bind("SUPER + F8", hl.dsp.exec_cmd("silmaril screenshot"))
 ```
 
 Avec l'ancien `hyprland.conf` :
@@ -38,7 +42,7 @@ bind = SUPER, F9, exec, silmaril toggle
 bind = SUPER, F10, exec, silmaril compare
 ```
 
-Sur un autre compositeur ou sous macOS, liez `silmaril toggle` et `silmaril compare` dans les réglages du système. **Keyboard shortcuts**, en bas du panneau, copie ces lignes et deux autres : un préréglage et un réglage.
+Sur un autre compositeur ou sous macOS, liez ces commandes dans les réglages du système. **Keyboard shortcuts**, en bas du panneau, écrit les 5 lignes avec les touches que vous tapez, et les copie. Silmaril n'écoute aucune touche et ne modifie jamais les réglages de votre bureau : une ligne marche une fois que vous l'y avez mise.
 
 ## Panneau de contrôle
 
@@ -48,7 +52,7 @@ Une fenêtre d'au moins 860 px de large montre 2 colonnes, les étapes à droite
 2. Cliquez sur **Start**. C'est le seul marche et arrêt : **Stop** rend l'original.
 3. Sous **Presets**, prenez celui qui correspond à la vidéo. Chacun dit à quoi il sert et ce qu'il coûte.
 
-La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarrage), **On** (actif) ou **Waiting** (la vidéo est couverte ou hors de l'écran). Sa ligne **DLSS 5** dit pourquoi le réseau ne tourne pas et propose le remède : **Import**, **Turn on** ou **Try again**. Pendant que l'effet tourne, la carte montre le temps d'une image face au temps permis, à votre limite d'images, ou sinon à 60 images par seconde. Au-delà, des images sont sautées. **Result**, **Before and after** et **Original** choisissent ce que vous regardez ; **Before and after** ajoute **Split position**.
+La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarrage), **On** (actif) ou **Waiting** (la vidéo est couverte ou hors de l'écran). Sa ligne **DLSS 5** dit pourquoi le réseau ne tourne pas et propose le remède : **Import**, **Turn on** ou **Try again**. Pendant que l'effet tourne, la carte montre le temps d'une image face au temps permis, à votre limite d'images, ou sinon à 60 images par seconde. Au-delà, des images sont sautées. **Result**, **Before and after** et **Original** choisissent ce que vous regardez ; **Before and after** ajoute **Split position**. **Save a picture** garde ce que vous voyez, comparaison et chiffres compris.
 
 **Fine tuning** est facultatif. Ses 9 étapes suivent l'image, de haut en bas : source, bruit, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Chacune dit ce qu'elle coûte et combien de réglages vous avez changés ; **Open all** et **Close all** les déplient. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
 
@@ -75,6 +79,7 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
 | `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order denoise,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
+| `graphics-card` | `none`, un nom | `none` | Carte graphique qui travaille, par son nom ou une partie. `none` prend la plus rapide. Elle est lue au démarrage de la surcouche ; le panneau la relance pour vous. Essayé seulement sur un ordinateur à une carte |
 
 #### La hauteur de la vidéo
 
@@ -96,6 +101,7 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.intensity` | 0 à 5 | 0.7 | Mélange vers l'image du réseau. Au-dessus de 1, ce que le réseau a changé est multiplié ; au-dessus de 2, les visages durcissent |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
 | `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
+| `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | Le soin avec lequel `neural.stability` cherche où les choses sont allées. `off` ne calme que ce qui ne bouge pas |
 | `neural.passes` | 1 à 6 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
 | `neural.size-limit` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : presque 4 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |
 | `neural.work-scale` | 0.1 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |
@@ -192,6 +198,10 @@ Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | `compare.position` | 0 à 1 | 0.5 | Position de la séparation |
 | `show-stats` | `on`, `off` | `off` | Images par seconde et temps GPU dans un coin |
 
+### Touches
+
+`shortcuts.start`, `shortcuts.compare`, `shortcuts.next-preset`, `shortcuts.neural` et `shortcuts.screenshot` contiennent les touches que le panneau écrit dans [les lignes à copier](#raccourcis), comme `SUPER + F9`, ou `none`. Elles ne lient rien d'elles-mêmes.
+
 ## Préréglages
 
 | Préréglage | Pour |
@@ -204,7 +214,7 @@ Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | Old video | les sources de faible qualité : bruit et bandes retirés |
 | Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
 
-Ces 7 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare` et `show-stats`. Leur nom fait au plus 40 caractères, casse ignorée.
+Ces 7 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare`, `show-stats`, `graphics-card` et les touches. Leur nom fait au plus 40 caractères, casse ignorée ; `next` et `previous` sont pris par la commande.
 
 ## Fichiers
 

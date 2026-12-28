@@ -11,8 +11,9 @@
 | `silmaril stop` | stops the overlay |
 | `silmaril toggle [--window <text>]` | stops the overlay, or starts it when none runs |
 | `silmaril compare` | shows the original next to the result, or stops showing it |
-| `silmaril set <setting> <value>` | changes a setting, now and for the next time |
-| `silmaril preset <name>` | applies a preset |
+| `silmaril set <setting> <value>` | changes a setting, now and for the next time. `toggle` turns one that is `on` or `off` the other way |
+| `silmaril preset <name>`, `next`, `previous` | applies a preset, or goes to the one beside it |
+| `silmaril screenshot [<file>]` | saves what the overlay shows as a new PNG file, in `Silmaril` in your Pictures folder unless you name one, and prints where |
 | `silmaril windows` | lists the windows that can be enhanced, `*` marks the focused one |
 | `silmaril model import <dll>`, `silmaril model status` | imports [the DLSS 5 model](model.md), or says what is imported |
 | `silmaril rtx-video install`, `remove`, `status` | downloads [RTX Video](rtx-video.md) from NVIDIA once you agree to its licence, deletes it, or says whether it is there |
@@ -29,6 +30,9 @@ In `hyprland.lua`:
 ```lua
 hl.bind("SUPER + F9", hl.dsp.exec_cmd("silmaril toggle"))
 hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril compare"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril preset next"))
+hl.bind("SUPER + F12", hl.dsp.exec_cmd("silmaril set neural.enabled toggle"))
+hl.bind("SUPER + F8", hl.dsp.exec_cmd("silmaril screenshot"))
 ```
 
 With the older `hyprland.conf`:
@@ -38,7 +42,7 @@ bind = SUPER, F9, exec, silmaril toggle
 bind = SUPER, F10, exec, silmaril compare
 ```
 
-On another compositor or on macOS, bind `silmaril toggle` and `silmaril compare` in the system settings. **Keyboard shortcuts**, at the bottom of the panel, copies these lines and two more: a preset and one setting.
+On another compositor or on macOS, bind these commands in the system settings. **Keyboard shortcuts**, at the bottom of the panel, writes the 5 lines with the keys you type and copies them. Silmaril listens to no key and never touches the settings of your desktop: a line works once you put it there.
 
 ## Control panel
 
@@ -48,7 +52,7 @@ A window at least 860 px wide shows 2 columns, the steps on the right. A narrowe
 2. Press **Start**. That is the only on and off: **Stop** gives the original back.
 3. Under **Presets**, pick the one that matches the video. Each says what it is best for and what it costs.
 
-The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**.
+The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**. **Save a picture** keeps what you see, comparison and figures included.
 
 **Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, denoise, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
@@ -75,6 +79,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
 | `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
+| `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
 
 #### The height of the video
 
@@ -96,6 +101,7 @@ These need [the model](model.md).
 | `neural.intensity` | 0 to 5 | 0.7 | Blend towards the picture of the network. Above 1, what the network changed is multiplied; above 2, faces turn hard |
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
 | `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
+| `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | How carefully `neural.stability` looks for where things went. `off` only steadies what does not move |
 | `neural.passes` | 1 to 6 | 1 | Runs the network again on its own result; each pass costs as much as the first |
 | `neural.size-limit` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: almost 4 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
 | `neural.work-scale` | 0.1 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
@@ -192,6 +198,10 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | `compare.position` | 0 to 1 | 0.5 | Where the split is |
 | `show-stats` | `on`, `off` | `off` | Frame rate and GPU time in a corner |
 
+### Keys
+
+`shortcuts.start`, `shortcuts.compare`, `shortcuts.next-preset`, `shortcuts.neural` and `shortcuts.screenshot` hold the keys the panel writes in [the lines to copy](#key-bindings), such as `SUPER + F9`, or `none`. They bind nothing by themselves.
+
 ## Presets
 
 | Preset | For |
@@ -204,7 +214,7 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | Old video | low quality sources: noise and banding removed |
 | Performance | the network at half its usual size: 540 lines, on a 4K video too |
 
-These 7 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare` and `show-stats`. Their names have at most 40 characters, case ignored.
+These 7 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.
 
 ## Files
 

@@ -1,10 +1,11 @@
 use silmaril_settings::Settings;
 
-use super::{preset::with_moment_of, setting_catalog::SettingKey, step::Step};
+use super::{preset::with_moment_of, setting_catalog::SettingKey};
 
 const LONGEST: usize = 50;
 
-/// The past states of the picture settings. What belongs to the moment, such as the comparison, is not part of them.
+/// The past states of the picture settings. What belongs to the moment or to
+/// the computer, such as the comparison or the keys, is not part of them.
 #[derive(Debug, Clone, Default)]
 pub struct History {
     /// The state after the last change that is over.
@@ -53,7 +54,9 @@ impl History {
 /// The settings of the picture that differ, in the order of the chain.
 pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
     let differs = |key: &SettingKey| key.value_text(before) != key.value_text(after);
-    let is_of_the_moment = |key: &SettingKey| key.definition().step == Step::View || *key == SettingKey::ShowStats;
+    let is_of_the_moment = |key: &SettingKey| {
+        !key.definition().step.is_of_the_chain() || [SettingKey::ShowStats, SettingKey::GraphicsCard].contains(key)
+    };
 
     SettingKey::ALL.iter().copied().filter(|key| !is_of_the_moment(key) && differs(key)).collect()
 }

@@ -23,6 +23,8 @@ pub enum Step {
     Output,
     /// What is looked at, not a change of the picture.
     View,
+    /// The keys written in the lines to copy.
+    Shortcuts,
 }
 
 pub struct StepWords {
@@ -116,7 +118,17 @@ impl Step {
                 hint: "What you look at: the result, the original, or both.",
                 detail: "None of this changes the enhanced picture.",
             },
+            Self::Shortcuts => StepWords {
+                title: "Keyboard shortcuts",
+                hint: "Keys that work everywhere, even with the video in full screen.",
+                detail: "Your desktop listens to the keys, not Silmaril: each line goes in its settings.",
+            },
         }
+    }
+
+    /// Whether it changes the picture. The others are drawn elsewhere than in the chain.
+    pub fn is_of_the_chain(self) -> bool {
+        !matches!(self, Self::View | Self::Shortcuts)
     }
 
     pub fn keys(self) -> impl Iterator<Item = SettingKey> {
@@ -141,7 +153,7 @@ impl Step {
 
     pub fn is_on(self, settings: &Settings) -> bool {
         match self {
-            Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View => true,
+            Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View | Self::Shortcuts => true,
             Self::Neural => settings.neural.enabled,
             Self::Restore => settings.detail.restore,
             Self::Denoise => {
@@ -184,7 +196,7 @@ impl Step {
                 keys.into_iter().flatten().map(|key| key.shown_value(settings)).collect::<Vec<_>>().join(", ")
             }
             // Drawn apart, without a card.
-            Self::View => String::new(),
+            Self::View | Self::Shortcuts => String::new(),
             Self::Order => SettingKey::Order.shown_value(settings),
             Self::Restore => SettingKey::Restore.shown_value(settings),
             Self::Deband => SettingKey::Deband.shown_value(settings),
@@ -218,7 +230,7 @@ impl Step {
             Self::Neural if is_neural_unlimited(settings) => Cost::Heavy,
             Self::Neural => Cost::of_neural(&settings.neural),
             Self::Upscale if settings.upscaler == Upscaler::RtxVideo => Cost::Varies,
-            Self::Order | Self::View => Cost::None,
+            Self::Order | Self::View | Self::Shortcuts => Cost::None,
             _ => Cost::Light,
         }
     }

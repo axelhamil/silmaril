@@ -7,10 +7,10 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
-use silmaril_render::{EngineState, Gpu, Renderer};
+use silmaril_render::{Download, EngineState, Gpu, Renderer, graphics_cards};
 use silmaril_settings::{
-    Block, Change, Color, Compare, Curve, Curves, Detail, Local, Lut, LutInput, Mixer, Neural, Order, OutputSize,
-    Primaries, Repeat, Settings, SourceHeight, SourceRange, Upscaler, Wheels,
+    Block, Change, Color, Compare, Curve, Curves, Detail, Local, Lut, LutInput, Mixer, MotionSearch, Neural, Order,
+    OutputSize, Primaries, Repeat, Settings, SourceHeight, SourceRange, Upscaler, Wheels,
 };
 
 use support::{FORMAT, Picture, create_target, download, upload};
@@ -18,7 +18,7 @@ use support::{FORMAT, Picture, create_target, download, upload};
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 
 fn open_gpu() -> Option<Gpu> {
-    Gpu::new(None).inspect_err(|error| eprintln!("skipped, no GPU: {error:#}")).ok()
+    Gpu::new().inspect_err(|error| eprintln!("skipped, no GPU: {error:#}")).ok()
 }
 
 /// Every pixel differs from its neighbours, so a shift of one pixel shows.
@@ -453,7 +453,11 @@ fn picture_of(color: impl Fn(u32, u32) -> [u8; 3]) -> Picture {
 
 /// Renders `frames` in a row with the network alone, from an empty history, and returns what each of them became.
 fn enhance(gpu: &Gpu, models: &[Model], stability: f32, frames: &[Picture]) -> anyhow::Result<Vec<Picture>> {
-    let settings = Settings { neural: Neural { stability, ..Default::default() }, ..neutral() };
+    enhance_with(gpu, models, Neural { stability, ..Default::default() }, frames)
+}
+
+fn enhance_with(gpu: &Gpu, models: &[Model], neural: Neural, frames: &[Picture]) -> anyhow::Result<Vec<Picture>> {
+    let settings = Settings { neural, ..neutral() };
     let mut renderer = Renderer::new(gpu, models.to_vec(), settings.clone(), FORMAT)?;
     let target = create_target(gpu, CLIP.0, CLIP.1);
     let render = |renderer: &mut Renderer, frame: &Picture| {
@@ -517,6 +521,55 @@ fn stability_follows_a_moving_picture() -> anyhow::Result<()> {
     let (calmed, raw) = (shimmer(1.0)?, shimmer(0.0)?);
 
     assert!(calmed < raw * 0.6, "{calmed} against {raw}");
+    Ok(())
+}
+
+/// The search feeds the average: without one, a moving wall keeps its shimmer.
+#[test]
+fn the_motion_search_is_what_calms_a_moving_picture() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let wall = |x: u32, y: u32| {
+        let (x, y) = (x as f32, y as f32);
+        let shape = (x / 9.0).sin() * (y / 7.0).cos() + (x / 31.0 + y / 23.0).sin();
+        [(120.0 + 45.0 * shape) as u8; 3]
+    };
+    let pan: Vec<_> = (0..12).map(|index| picture_of(|x, y| wall(x + index * PAN, y))).collect();
+    let shimmer = |motion| {
+        let neural = Neural { stability: 1.0, motion, ..Default::default() };
+        let outputs = enhance_with(&gpu, &models, neural, &pan)?;
+        anyhow::Ok(difference_along_the_pan(&outputs[10], &outputs[11]))
+    };
+
+    let off = shimmer(MotionSearch::Off)?;
+    for search in [MotionSearch::Fast, MotionSearch::Balanced, MotionSearch::Precise] {
+        let searched = shimmer(search)?;
+        assert!(searched < off * 0.8, "{search:?}: {searched} against {off}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_graphics_card_is_opened_by_a_part_of_its_name() -> anyhow::Result<()> {
+    let Some(name) = graphics_cards().pop() else { return Ok(()) };
+
+    let named = Gpu::open(None, &name.to_uppercase()[1..])?;
+    let missing = Gpu::open(None, "a card nobody has")?;
+
+    assert_eq!(named.adapter.get_info().name, name);
+    assert_eq!(missing.adapter.get_info().name, Gpu::new()?.adapter.get_info().name);
+    Ok(())
+}
+
+#[test]
+fn a_picture_comes_back_whole_from_the_gpu() -> anyhow::Result<()> {
+    let Ok(gpu) = Gpu::new() else { return Ok(()) };
+    // A width whose rows are padded on their way back.
+    let picture = pattern(33, 5);
+
+    let back = Download::start(&gpu, &upload(&gpu, &picture))?.wait(&gpu.device)?;
+
+    let expected: Vec<u8> = picture.pixels.iter().flat_map(|[red, green, blue, _]| [*red, *green, *blue]).collect();
+    assert_eq!(back, expected);
     Ok(())
 }
 

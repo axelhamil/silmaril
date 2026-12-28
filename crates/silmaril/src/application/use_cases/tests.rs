@@ -16,6 +16,7 @@ use super::{
     remove_rtx_video::RemoveRtxVideo,
     rename_preset::RenamePreset,
     save_preset::SavePreset,
+    take_screenshot::TakeScreenshot,
     toggle_compare::ToggleCompare,
     toggle_session::ToggleSession,
     update_setting::UpdateSetting,
@@ -23,7 +24,10 @@ use super::{
 use crate::{
     application::{error::AppError, ports::VideoPackage},
     domain::{
-        preset::PresetError, session::WindowChoice, setting_catalog::SettingKey, setting_key::SettingError,
+        preset::{BuiltIn, Neighbor, PresetError},
+        session::WindowChoice,
+        setting_catalog::SettingKey,
+        setting_key::SettingError,
         window::Window,
     },
 };
@@ -193,6 +197,67 @@ fn a_user_preset_restores_the_height_it_was_saved_with() {
     let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old show").expect("exists");
 
     assert_eq!(applied, Settings { source_height: SourceHeight::Lines(360), ..sharpened(0.2) });
+}
+
+#[test]
+fn one_key_goes_through_every_preset_and_comes_back() {
+    let world = Arc::new(World::default());
+    let save = SavePreset::new(world.clone());
+    save.execute("Like natural", Settings::default()).expect("a free name");
+    save.execute("Evening", sharpened(0.2)).expect("a free name");
+    let apply = ApplyPreset::new(world.clone(), world.live_settings());
+    apply.execute("Natural").expect("exists");
+    let go = |side| apply.go_to(side).expect("a preset").to_string();
+
+    let seen: Vec<String> = (0..=BuiltIn::ALL.len()).map(|_| go(Neighbor::Next)).collect();
+
+    assert_eq!(seen[0], BuiltIn::ALL[1].words().label);
+    assert_eq!(seen[seen.len() - 2..], ["Evening", "Natural"], "a double is no trap");
+    assert_eq!(go(Neighbor::Previous), "Evening");
+}
+
+#[test]
+fn a_preset_keeps_the_graphics_card_and_the_keys() {
+    let world = Arc::new(World::default());
+    SavePreset::new(world.clone()).execute("Evening", sharpened(0.2)).expect("a free name");
+    let update = UpdateSetting::new(world.live_settings());
+    update.execute("graphics-card", "RTX 5070").expect("a name");
+    update.execute("shortcuts.start", "SUPER + V").expect("keys");
+    let apply = ApplyPreset::new(world.clone(), world.live_settings());
+
+    for name in ["Natural", "Evening"] {
+        let applied = apply.execute(name).expect("exists");
+        assert_eq!((applied.graphics_card.as_str(), applied.shortcuts.start.as_str()), ("RTX 5070", "SUPER + V"));
+    }
+}
+
+#[test]
+fn the_words_of_the_command_line_are_not_names_of_presets() {
+    let refusal = SavePreset::new(Arc::new(World::default())).execute("Next", Settings::default()).err();
+
+    assert!(matches!(refusal, Some(AppError::Preset(PresetError::Reserved(_)))));
+}
+
+#[test]
+fn a_picture_goes_where_it_is_asked_or_into_the_album() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let take = TakeScreenshot::new(world.clone(), world.clone());
+
+    let asked = take.execute(Some(Path::new("here.png"))).expect("taken");
+    let album = take.execute(None).expect("taken");
+
+    assert!(asked.is_absolute(), "the overlay runs in another folder");
+    assert_eq!(album, Path::new("/album/next.png"));
+    assert_eq!(world.pictures(), [asked, album]);
+}
+
+#[test]
+fn without_an_overlay_there_is_no_picture_to_take() {
+    let world = Arc::new(World::default());
+
+    let refusal = TakeScreenshot::new(world.clone(), world.clone()).execute(None).err();
+
+    assert!(matches!(refusal, Some(AppError::NothingRuns)));
 }
 
 #[test]

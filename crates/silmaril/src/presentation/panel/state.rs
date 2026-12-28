@@ -86,6 +86,8 @@ pub enum Intent {
     /// The user agreed to the licence of NVIDIA.
     InstallRtxVideo,
     FinishGuide,
+    /// Saves what is seen into a file.
+    TakeScreenshot,
 }
 
 impl PanelState {
@@ -171,6 +173,8 @@ impl PanelState {
                 self.rtx_video_install = Installation::Idle;
                 self.notice = Some(Notice::Problem(problem));
             }
+            Signal::PictureSaved(path) => self.notice = Some(Notice::Info(format!("Saved as {path}"))),
+            Signal::GraphicsCards(cards) => self.machine.graphics_cards = cards,
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
             Signal::SettingsChanged | Signal::PresetsChanged | Signal::LookChosen(_) => {}
         }

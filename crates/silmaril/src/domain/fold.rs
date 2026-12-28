@@ -2,6 +2,8 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Fold {
     Edges,
+    Machine,
+    Motion,
     ChangeParts,
     ChangeLimits,
     LaterPasses,
@@ -20,8 +22,10 @@ pub enum Fold {
 }
 
 impl Fold {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 18] = [
+        Self::Machine,
         Self::Edges,
+        Self::Motion,
         Self::ChangeParts,
         Self::ChangeLimits,
         Self::LaterPasses,
@@ -42,6 +46,8 @@ impl Fold {
     pub fn title(self) -> &'static str {
         match self {
             Self::Edges => "Edges of games",
+            Self::Machine => "This computer",
+            Self::Motion => "Motion",
             Self::ChangeParts => "Parts of the change",
             Self::ChangeLimits => "Limits and protections",
             Self::LaterPasses => "Later passes",
@@ -64,6 +70,8 @@ impl Fold {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Edges => "For the stairs that games and old CGI draw along slanted lines.",
+            Self::Machine => "Which graphics card does the work, for a computer that has several.",
+            Self::Motion => "How Stability follows what moves.",
             Self::ChangeParts => "How strong each part of what DLSS 5 changes is: light, color, shadows, detail.",
             Self::ChangeLimits => "Keeps DLSS 5 from going too far, everywhere or where it usually spoils the picture.",
             Self::LaterPasses => "When DLSS 5 runs several times, the next passes can have settings of their own.",

@@ -53,7 +53,7 @@ impl Diagnose {
     }
 
     fn gpu(&self) -> Vec<Check> {
-        let report = match self.gpu.probe() {
+        let report = match self.gpu.probe(&self.card()) {
             Ok(report) => report,
             Err(error) => return vec![blocks("GPU", error)],
         };
@@ -64,6 +64,11 @@ impl Diagnose {
         };
 
         vec![works("GPU", report.name), neural]
+    }
+
+    /// Settings that cannot be read are told by `files`.
+    fn card(&self) -> String {
+        self.settings.load().map(|settings| settings.graphics_card).unwrap_or_default()
     }
 
     fn model(&self) -> Check {

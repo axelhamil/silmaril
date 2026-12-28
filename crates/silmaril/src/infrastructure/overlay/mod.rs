@@ -8,6 +8,7 @@ mod held_frame;
 #[cfg(target_os = "linux")]
 mod open_files;
 mod screen;
+mod snapshot;
 
 use std::{any::Any, sync::Arc};
 
@@ -57,7 +58,7 @@ impl InProcessOverlay {
         let _way_in = (self.serve)(live.clone())?;
 
         let mut session = Session::open(&target)?;
-        let gpu = Gpu::new(session.display()).context("cannot open the GPU")?;
+        let gpu = Gpu::open(session.display(), &settings.graphics_card).context("cannot open the GPU")?;
         let screen = Screen::new(&gpu, session.surface(&gpu.instance)?, session.size())?;
         let installed = Installed { models: &self.models, rtx_video: &self.rtx_video };
         let window = Window { name, process: session.process() };

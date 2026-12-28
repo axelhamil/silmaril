@@ -14,10 +14,29 @@ pub enum PresetError {
     InvalidName,
     #[error("\"{0}\" is a built-in preset: pick another name")]
     BuiltIn(PresetName),
+    #[error("\"{0}\" is a word of the command line: pick another name")]
+    Reserved(PresetName),
     #[error("a preset named \"{0}\" already exists")]
     NameTaken(PresetName),
     #[error("no preset is named \"{0}\"")]
     NotFound(PresetName),
+}
+
+/// The preset before or after the current one, all of them in a circle.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Neighbor {
+    Next,
+    Previous,
+}
+
+impl Neighbor {
+    pub fn named(text: &str) -> Option<Self> {
+        match text.trim().to_lowercase().as_str() {
+            "next" => Some(Self::Next),
+            "previous" => Some(Self::Previous),
+            _ => None,
+        }
+    }
 }
 
 /// Two names that only differ by case are the same name.
@@ -70,16 +89,23 @@ pub struct Preset {
 }
 
 impl Preset {
-    /// The current settings with this preset on top. What belongs to the moment (on or off, comparison, statistics)
-    /// stays as it is.
+    /// The current settings with this preset on top. What belongs to the moment (on or off, comparison, statistics) or
+    /// to the computer (graphics card, keys) stays as it is.
     pub fn applied_to(&self, current: &Settings) -> Settings {
         with_moment_of(self.settings.clone(), current)
     }
 }
 
-/// These settings, with what belongs to the moment taken from `current`.
+/// These settings, with what belongs to the moment and to the computer taken from `current`.
 pub fn with_moment_of(settings: Settings, current: &Settings) -> Settings {
-    Settings { enabled: current.enabled, compare: current.compare.clone(), show_stats: current.show_stats, ..settings }
+    Settings {
+        enabled: current.enabled,
+        compare: current.compare.clone(),
+        show_stats: current.show_stats,
+        graphics_card: current.graphics_card.clone(),
+        shortcuts: current.shortcuts.clone(),
+        ..settings
+    }
 }
 
 /// A look shipped with the application, in the default order. It keeps the frame limit and the output size, which depend

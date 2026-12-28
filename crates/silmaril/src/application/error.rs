@@ -9,6 +9,8 @@ pub enum AppError {
     Setting(#[from] SettingError),
     #[error(transparent)]
     Preset(#[from] PresetError),
+    #[error("nothing is running: start the effect first")]
+    NothingRuns,
     #[error("{0:#}")]
     Storage(anyhow::Error),
     #[error("{0:#}")]

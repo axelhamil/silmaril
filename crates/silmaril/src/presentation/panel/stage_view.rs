@@ -125,6 +125,14 @@ fn view_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         ViewMode::ALL[index].apply(&mut state.settings);
     }
 
+    let help = "Saves what you see over the video, as a PNG file in your Pictures folder.";
+    let is_running = state.session.is_some();
+    ui.add_enabled_ui(is_running, |ui| {
+        if Button::new("Save a picture", Variant::Outline).small().show(ui).tooltip(help).clicked() {
+            intents.push(Intent::TakeScreenshot);
+        }
+    });
+
     if ViewMode::of(&state.settings) == ViewMode::Split {
         setting_row::show(ui, SettingKey::ComparePosition, state, intents);
     }

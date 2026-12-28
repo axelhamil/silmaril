@@ -2,7 +2,7 @@
 //! shimmer. Everything works at the size of the network, wherever the picture comes from.
 
 use silmaril_neural::Conditioning;
-use silmaril_settings::Settings;
+use silmaril_settings::{MotionSearch, Settings};
 
 use crate::gpu::Gpu;
 use crate::layout::Size;
@@ -24,7 +24,7 @@ pub(crate) struct Stability {
     past_layout: wgpu::BindGroupLayout,
     history: Option<History>,
     /// The size at which the GPU could not find the motion, not to try again at every frame.
-    refused: Option<Size>,
+    refused: Option<(Size, MotionSearch)>,
 }
 
 /// What the network was asked for. Its changes only average with those made alike.
@@ -32,6 +32,7 @@ pub(crate) struct Stability {
 struct Recipe {
     key: Key,
     passes: u32,
+    search: MotionSearch,
     /// Of the first pass, then of the others.
     conditionings: [Conditioning; 2],
 }
@@ -71,10 +72,11 @@ impl Stability {
             return 0.0;
         }
 
-        let recipe = Recipe { key, passes: neural.passes, conditionings: conditionings(settings) };
+        let recipe =
+            Recipe { key, passes: neural.passes, search: neural.motion, conditionings: conditionings(settings) };
         match &mut self.history {
             Some(history) if history.recipe == recipe => {}
-            Some(history) if history.recipe.key.size == key.size => {
+            Some(history) if history.recipe.key.size == key.size && history.recipe.search == recipe.search => {
                 history.recipe = recipe;
                 history.is_empty = true;
             }
@@ -122,12 +124,13 @@ impl Stability {
     /// Without the motion there is no history, and the picture is shown as the network made it.
     fn open(&mut self, gpu: &Gpu, recipe: Recipe) -> Option<History> {
         let size = recipe.key.size;
-        if self.refused == Some(size) {
+        let wanted = (size, recipe.search);
+        if self.refused == Some(wanted) {
             return None;
         }
 
-        let motion = Motion::new(gpu, &self.motion, size);
-        self.refused = motion.is_err().then_some(size);
+        let motion = Motion::new(gpu, &self.motion, size, recipe.search);
+        self.refused = motion.is_err().then_some(wanted);
         motion
             .inspect_err(|error| log::warn!("no stability at {size:?}: {error:#}"))
             .ok()

@@ -24,6 +24,7 @@ use crate::{
             import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
             preview_settings::PreviewSettings, rename_preset::RenamePreset, save_preset::SavePreset,
             save_settings::SaveSettings, start_session::StartSession, stop_session::StopSession,
+            take_screenshot::TakeScreenshot,
         },
     },
     domain::{
@@ -41,6 +42,7 @@ const SAVE_DELAY: Duration = Duration::from_millis(300);
 pub struct PanelUseCases {
     pub start: StartSession,
     pub stop: StopSession,
+    pub take_screenshot: TakeScreenshot,
     pub windows: ListWindows,
     pub preview: PreviewSettings,
     pub save: SaveSettings,
@@ -187,12 +189,23 @@ impl PanelController {
     /// Opening the GPU takes a while: not on the thread that draws.
     fn probe_gpu(&self) {
         let (gpu, emit) = (self.use_cases.gpu.clone(), self.emit.clone());
+        let card = self.state.settings.graphics_card.clone();
 
         thread::spawn(move || {
-            if let Some(reason) = gpu.probe().ok().and_then(|report| report.neural_unavailable) {
+            emit(Signal::GraphicsCards(gpu.cards()));
+            if let Some(reason) = gpu.probe(&card).ok().and_then(|report| report.neural_unavailable) {
                 emit(Signal::NeuralUnsupported(reason));
             }
         });
+    }
+
+    /// The overlay opens its graphics card when it starts, and another one may not run DLSS 5.
+    fn change_graphics_card(&mut self) {
+        self.state.machine.neural_obstacle = None;
+        self.probe_gpu();
+        if self.state.session.is_some() {
+            self.start();
+        }
     }
 
     fn carry_out(&mut self, intent: Intent) {
@@ -212,6 +225,7 @@ impl PanelController {
             Intent::ChooseLook => self.choose_look(),
             Intent::InstallRtxVideo => self.install_rtx_video(),
             Intent::FinishGuide => self.finish_guide(),
+            Intent::TakeScreenshot => self.take_screenshot(),
         }
     }
 
@@ -225,6 +239,16 @@ impl PanelController {
         self.state.notice = None;
         let start = self.use_cases.start.clone();
         self.in_background(move || start.execute(Some(&window)));
+    }
+
+    fn take_screenshot(&mut self) {
+        let take = self.use_cases.take_screenshot.clone();
+        let emit = self.emit.clone();
+        self.in_background(move || {
+            let path = take.execute(None)?;
+            emit(Signal::PictureSaved(path.display().to_string()));
+            Ok(())
+        });
     }
 
     fn stop(&mut self) {
@@ -356,6 +380,9 @@ impl eframe::App for PanelController {
         let intents = view::show(ui, &mut self.state, self.keys);
         if self.state.settings != before {
             self.on_settings_changed();
+        }
+        if self.state.settings.graphics_card != before.graphics_card {
+            self.change_graphics_card();
         }
 
         intents.into_iter().for_each(|intent| self.carry_out(intent));
