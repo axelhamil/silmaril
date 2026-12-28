@@ -18,12 +18,25 @@ const BUFFERS: u32 = 5;
 const META: u32 = 6;
 
 const MEDIA_TYPE: u32 = 1;
+const VIDEO: u32 = 2;
 const MEDIA_SUBTYPE: u32 = 2;
+const RAW: u32 = 1;
 const VIDEO_FORMAT: u32 = 0x20001;
 const VIDEO_MODIFIER: u32 = 0x20002;
 const VIDEO_SIZE: u32 = 0x20003;
 const VIDEO_RATE: u32 = 0x20004;
 const VIDEO_MAX_RATE: u32 = 0x20005;
+
+/// Pixel formats, in the order of the bytes. X is a byte without a meaning.
+pub const RGBX: u32 = 7;
+pub const BGRX: u32 = 8;
+pub const RGBA: u32 = 11;
+pub const BGRA: u32 = 12;
+
+const BUFFERS_BLOCKS: u32 = 2;
+const BUFFERS_DATA_KINDS: u32 = 6;
+const META_KIND: u32 = 1;
+const META_SIZE: u32 = 2;
 
 const MANDATORY: u32 = 1 << 3;
 const DONT_FIXATE: u32 = 1 << 4;
@@ -72,8 +85,8 @@ pub struct Agreed {
 /// One pixel format, shared on the graphics card with one of `modifiers`, or through memory when there is none.
 pub fn offer(format: u32, modifiers: &[u64]) -> Pod {
     let mut properties = vec![
-        plain(MEDIA_TYPE, id(2)),
-        plain(MEDIA_SUBTYPE, id(1)),
+        plain(MEDIA_TYPE, id(VIDEO)),
+        plain(MEDIA_SUBTYPE, id(RAW)),
         plain(VIDEO_FORMAT, id(format)),
         plain(VIDEO_SIZE, range(RECTANGLE, [(1920, 1080), (1, 1), LARGEST].map(pair))),
         plain(VIDEO_RATE, range(FRACTION, [(0, 1), (0, 1), FASTEST].map(pair))),
@@ -92,12 +105,12 @@ pub fn buffers(shared: bool) -> Pod {
     let kinds = if shared { 1 << DMABUF } else { (1 << MEM_FD) | (1 << MEM_PTR) };
     let kinds = Value::Choice(Choice::Flags, INT, vec![int(kinds)]);
 
-    object(BUFFERS_OBJECT, BUFFERS, &[plain(2, one(INT, int(1))), plain(6, kinds)])
+    object(BUFFERS_OBJECT, BUFFERS, &[plain(BUFFERS_BLOCKS, one(INT, int(1))), plain(BUFFERS_DATA_KINDS, kinds)])
 }
 
 /// Which part of the image is the window, for the compositors whose images are larger.
 pub fn crop() -> Pod {
-    object(META_OBJECT, META, &[plain(1, id(VIDEO_CROP)), plain(2, one(INT, int(REGION_SIZE)))])
+    object(META_OBJECT, META, &[plain(META_KIND, id(VIDEO_CROP)), plain(META_SIZE, one(INT, int(REGION_SIZE)))])
 }
 
 /// Reads a `Format` parameter. `None` when it is not one.

@@ -48,7 +48,7 @@ impl Plan {
 fn has_work(block: Block, settings: &Settings) -> bool {
     let Settings { neural, detail, .. } = settings;
     match block {
-        Block::Edges => detail.edge_smoothing > 0.0,
+        Block::EdgeSmoothing => detail.edge_smoothing > 0.0,
         Block::Restore => detail.restore,
         Block::Neural => neural.enabled && neural.intensity > 0.0,
         Block::Deband => detail.deband > 0.0,
@@ -91,7 +91,7 @@ mod tests {
             Block::Upscale,
             Block::Neural,
             Block::Color,
-            Block::Edges,
+            Block::EdgeSmoothing,
             Block::Restore,
             Block::Deband,
         ];

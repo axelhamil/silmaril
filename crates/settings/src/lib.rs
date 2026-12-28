@@ -10,6 +10,7 @@ mod source_height;
 
 use std::ops::RangeInclusive;
 
+use amounts::amounts;
 use serde::{Deserialize, Serialize};
 
 pub use change::Change;
@@ -132,7 +133,6 @@ pub enum StabilityMethod {
     Nvidia,
     /// Temporal antialiasing of what the network changed, by [`Neural::stability`].
     #[default]
-    #[serde(alias = "average")]
     Taa,
     Off,
 }
@@ -148,7 +148,7 @@ pub enum SourceRange {
     Limited,
 }
 
-/// A missing field takes its default, so an older file always loads.
+/// A missing field takes its default, so a file only needs to hold what differs.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Settings {
@@ -213,7 +213,7 @@ pub struct Neural {
     /// How far from the present [`StabilityMethod::Taa`] lets the past be.
     pub stability_tolerance: f32,
     /// Only with `stability`.
-    pub motion: MotionSearch,
+    pub motion_search: MotionSearch,
 }
 
 /// What the passes of the network after the first one are asked for, when `custom` is on. Otherwise, the same as it.
@@ -221,10 +221,10 @@ pub struct Neural {
 #[serde(default, rename_all = "kebab-case")]
 pub struct Repeat {
     pub custom: bool,
-    pub pass_style: Style,
-    pub pass_light: f32,
-    pub pass_texture: f32,
-    pub pass_skin_texture: f32,
+    pub style: Style,
+    pub light: f32,
+    pub texture: f32,
+    pub skin_texture: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -252,18 +252,19 @@ pub struct Detail {
     pub vignette: f32,
 }
 
-/// Grading of the result. Every value is neutral at 0.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case")]
-pub struct Color {
-    pub brightness: f32,
-    pub contrast: f32,
-    pub saturation: f32,
-    /// Saturation of the dull colours only.
-    pub vibrance: f32,
-    pub warmth: f32,
-    /// Lifts the shadows, or crushes them.
-    pub shadows: f32,
+amounts! {
+    /// Grading of the result.
+    Color {
+        brightness, BRIGHTNESS: 0.0 in -2.0..=2.0;
+        /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
+        contrast, CONTRAST: 0.0 in -1.0..=1.0;
+        saturation, SATURATION: 0.0 in -1.0..=2.0;
+        /// Saturation of the dull colors only.
+        vibrance, VIBRANCE: 0.0 in -1.0..=2.0;
+        warmth, WARMTH: 0.0 in -2.0..=2.0;
+        /// Lifts the shadows, or crushes them.
+        shadows, SHADOWS: 0.0 in -1.0..=1.0;
+    }
 }
 
 /// The original on the left, the result on the right.
@@ -323,7 +324,7 @@ impl Default for Neural {
             stability_method: StabilityMethod::default(),
             stability: 0.9,
             stability_tolerance: 0.5,
-            motion: MotionSearch::default(),
+            motion_search: MotionSearch::default(),
         }
     }
 }
@@ -331,13 +332,7 @@ impl Default for Neural {
 impl Default for Repeat {
     fn default() -> Self {
         let Neural { style, light, texture, skin_texture, .. } = Neural::default();
-        Self {
-            custom: false,
-            pass_style: style,
-            pass_light: light,
-            pass_texture: texture,
-            pass_skin_texture: skin_texture,
-        }
+        Self { custom: false, style, light, texture, skin_texture }
     }
 }
 
@@ -347,13 +342,13 @@ impl Default for Detail {
             sharpness: 0.35,
             edge_smoothing: 0.0,
             edge_threshold: 0.12,
+            restore: true,
+            deband: 0.0,
             deband_range: 1.0,
+            grain: 0.0,
             grain_size: 1.0,
             grain_color: 0.0,
             vignette: 0.0,
-            restore: true,
-            deband: 0.0,
-            grain: 0.0,
         }
     }
 }
@@ -377,6 +372,15 @@ impl Neural {
 }
 
 impl Detail {
+    /// Of the sharpness, the debanding and the grain.
+    pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
+    /// Of the edge smoothing and the color of the grain.
+    pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
+    pub const EDGE_THRESHOLD: RangeInclusive<f32> = 0.02..=0.3;
+    pub const DEBAND_RANGE: RangeInclusive<f32> = 0.25..=4.0;
+    pub const GRAIN_SIZE: RangeInclusive<f32> = 0.5..=4.0;
+    pub const VIGNETTE: RangeInclusive<f32> = -1.0..=1.0;
+
     /// How much less RCAS shows at half its strength than half of what it shows at full strength: its result is
     /// `strength / (1 - BEND * strength)`, measured on films and streams enlarged from 1080 to 2160 lines.
     const BEND: f32 = 2.0 / 3.0;
@@ -386,29 +390,6 @@ impl Detail {
         let shown = self.sharpness;
         if shown >= 1.0 { shown } else { shown / (1.0 - Self::BEND + Self::BEND * shown) }
     }
-
-    /// The sharpness that gives the picture of this strength of RCAS, which is what the files once held.
-    pub fn sharpness_of_strength(strength: f32) -> f32 {
-        if strength >= 1.0 { strength } else { strength * (1.0 - Self::BEND) / (1.0 - Self::BEND * strength) }
-    }
-
-    /// Of every amount.
-    pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
-    pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
-    pub const EDGE_THRESHOLD: RangeInclusive<f32> = 0.02..=0.3;
-    pub const DEBAND_RANGE: RangeInclusive<f32> = 0.25..=4.0;
-    pub const GRAIN_SIZE: RangeInclusive<f32> = 0.5..=4.0;
-    pub const VIGNETTE: RangeInclusive<f32> = -1.0..=1.0;
-}
-
-impl Color {
-    /// Of most amounts.
-    pub const AMOUNT: RangeInclusive<f32> = -1.0..=2.0;
-    pub const BRIGHTNESS: RangeInclusive<f32> = -2.0..=2.0;
-    /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
-    pub const CONTRAST: RangeInclusive<f32> = -1.0..=1.0;
-    pub const WARMTH: RangeInclusive<f32> = -2.0..=2.0;
-    pub const SHADOWS: RangeInclusive<f32> = -1.0..=1.0;
 }
 
 impl Compare {
@@ -430,7 +411,7 @@ impl Settings {
         self.repeat.sanitize(&default.repeat);
         self.change.sanitize();
         self.detail.sanitize(&default.detail);
-        self.color.sanitize(&default.color);
+        self.color.sanitize();
         self.tone.sanitize();
         self.mixer.sanitize();
         self.wheels.sanitize();
@@ -458,9 +439,9 @@ impl Neural {
 
 impl Repeat {
     fn sanitize(&mut self, default: &Self) {
-        fix(&mut self.pass_light, Neural::LIGHT, default.pass_light);
-        fix(&mut self.pass_texture, Neural::TEXTURE, default.pass_texture);
-        fix(&mut self.pass_skin_texture, Neural::SKIN_TEXTURE, default.pass_skin_texture);
+        fix(&mut self.light, Neural::LIGHT, default.light);
+        fix(&mut self.texture, Neural::TEXTURE, default.texture);
+        fix(&mut self.skin_texture, Neural::SKIN_TEXTURE, default.skin_texture);
     }
 }
 
@@ -478,17 +459,23 @@ impl Detail {
     }
 }
 
-impl Color {
-    fn sanitize(&mut self, default: &Self) {
-        fix(&mut self.brightness, Self::BRIGHTNESS, default.brightness);
-        fix(&mut self.contrast, Self::CONTRAST, default.contrast);
-        fix(&mut self.saturation, Self::AMOUNT, default.saturation);
-        fix(&mut self.vibrance, Self::AMOUNT, default.vibrance);
-        fix(&mut self.warmth, Self::WARMTH, default.warmth);
-        fix(&mut self.shadows, Self::SHADOWS, default.shadows);
-    }
-}
-
 fn fix(value: &mut f32, range: RangeInclusive<f32>, default: f32) {
     *value = if value.is_nan() { default } else { value.clamp(*range.start(), *range.end()) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What RCAS shows at a strength is measured: see `Detail::BEND`.
+    #[test]
+    fn each_part_of_the_sharpness_shows_as_much_as_the_others() {
+        let shown = |strength: f32| strength * (1.0 - Detail::BEND) / (1.0 - Detail::BEND * strength);
+
+        for sharpness in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let strength = Detail { sharpness, ..Detail::default() }.sharpness_strength();
+            assert!((shown(strength) - sharpness).abs() < 1e-6, "{sharpness}");
+        }
+        assert_eq!(Detail { sharpness: 1.7, ..Detail::default() }.sharpness_strength(), 1.7);
+    }
 }

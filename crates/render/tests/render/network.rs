@@ -140,7 +140,7 @@ fn later_passes_follow_their_own_settings() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let frame = colorful();
     let draw = |passes, custom| {
-        let repeat = Repeat { custom, pass_light: -1.0, ..Default::default() };
+        let repeat = Repeat { custom, light: -1.0, ..Default::default() };
         let settings = strong(Change::default());
         let neural = Neural { passes, ..settings.neural };
         render_settings_with_network(&gpu, &models, Settings { neural, repeat, ..settings }, &frame)

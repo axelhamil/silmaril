@@ -17,8 +17,14 @@ use super::{
     theme::{self, Weight},
 };
 use crate::domain::{
-    chain_advice, choice::Choice, cost::Cost, fold::Fold, session::StepTime, setting_catalog::SettingKey,
-    setting_search::search, step::Step,
+    chain_advice,
+    choice::Choice,
+    cost::Cost,
+    fold::Fold,
+    session::StepTime,
+    setting_catalog::SettingKey,
+    setting_search::search,
+    step::{Step, changed_words},
 };
 
 /// Between two settings of the same step.
@@ -32,26 +38,40 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
 
     let query = state.search.trim().to_owned();
     if query.is_empty() {
-        let movables: Vec<Movable> =
-            steps.filter_map(|step| card(ui, step, &step.keys().collect::<Vec<_>>(), state, intents)).collect();
-        order_view::follow(ui, &movables, &mut state.settings.order);
-        return;
+        every_step(ui, steps, state, intents);
+    } else {
+        found_settings(ui, &query, steps, state, intents);
+    }
+}
+
+fn every_step(ui: &mut Ui, steps: impl Iterator<Item = Step>, state: &mut PanelState, intents: &mut Vec<Intent>) {
+    let movables: Vec<Movable> =
+        steps.filter_map(|step| card(ui, step, &step.keys().collect::<Vec<_>>(), state, intents)).collect();
+
+    order_view::follow(ui, &movables, &mut state.settings.order);
+}
+
+fn found_settings(
+    ui: &mut Ui,
+    query: &str,
+    steps: impl Iterator<Item = Step>,
+    state: &mut PanelState,
+    intents: &mut Vec<Intent>,
+) {
+    let found = search(query);
+    let found_in =
+        |step: Step| -> Vec<SettingKey> { found.iter().copied().filter(|key| key.definition().step == step).collect() };
+    if found.iter().all(|key| key.definition().step == Step::View) {
+        nothing_found(ui, query, state);
     }
 
-    let found = search(&query);
-    if found.iter().all(|key| key.definition().step == Step::View) {
-        nothing_found(ui, &query, state);
-    }
-    if found.contains(&SettingKey::Order) {
-        setting_row::show(ui, SettingKey::Order, state, intents);
-        ui.add_space(theme::GAP);
-    }
-    for key in found.iter().filter(|key| key.definition().step == Step::Shortcuts) {
-        setting_row::show(ui, *key, state, intents);
+    // These have no card.
+    for key in [Step::Order, Step::Shortcuts].into_iter().flat_map(found_in) {
+        setting_row::show(ui, key, state, intents);
         ui.add_space(theme::GAP);
     }
     for step in steps {
-        let keys: Vec<SettingKey> = found.iter().copied().filter(|key| key.definition().step == step).collect();
+        let keys = found_in(step);
         if !keys.is_empty() {
             card(ui, step, &keys, state, intents);
         }
@@ -126,13 +146,12 @@ impl CardWords {
         let is_idle = idle.is_some();
         let cost = if is_idle { Cost::None } else { step.cost(settings) };
         let time = state.session.as_ref().and_then(|session| session.times.as_ref()).map(|times| times.of(step));
-        let changed = step.changed(settings);
         let block = step.block().filter(|_| !is_idle);
 
         Self {
             summary: idle.map_or_else(|| summary(step, state), str::to_owned),
             cost: cost_words(cost, time),
-            changes: (changed > 0).then(|| format!("{changed} changed")),
+            changes: changed_words(step.changed(settings)),
             warning: block.and_then(|block| chain_advice::warning(block, settings, state.found_height())),
             help: setting_help::of_step(step, cost, time),
             is_idle,
@@ -243,7 +262,7 @@ fn folds(ui: &mut Ui, keys: &[SettingKey], state: &mut PanelState, intents: &mut
         }
 
         let changed = keys.iter().filter(|key| !key.is_default(&state.settings)).count();
-        let note = if changed > 0 { format!("{changed} changed") } else { String::new() };
+        let note = changed_words(changed).unwrap_or_default();
         let fold = Collapsible { title: fold.title(), note: &note, is_open_at_first: false, help: fold.hint() };
         fold.show(ui, |ui| {
             for key in keys {

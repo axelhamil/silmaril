@@ -615,7 +615,15 @@ fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
     harness.run();
     assert_eq!(
         order(&harness),
-        [Block::Edges, Block::Restore, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color,]
+        [
+            Block::EdgeSmoothing,
+            Block::Restore,
+            Block::Deband,
+            Block::Upscale,
+            Block::Sharpness,
+            Block::Neural,
+            Block::Color,
+        ]
     );
     assert!(harness.query_by_label("DLSS 5 will exaggerate sharpened edges.").is_some());
 
@@ -698,7 +706,7 @@ fn the_arrows_move_a_step_which_keeps_the_focus() {
 fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
     let mut harness = open(420.0, ready());
     assert!(harness.query_by_label("Reset order").is_none());
-    assert!(harness.get_by_label("Move Smooth edges up").accesskit_node().is_disabled());
+    assert!(harness.get_by_label("Move Edge smoothing up").accesskit_node().is_disabled());
 
     harness.get_by_label("Move Color up").click();
     harness.run();

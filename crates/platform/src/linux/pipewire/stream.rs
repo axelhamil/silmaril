@@ -10,8 +10,7 @@ use rustix::event::{EventfdFlags, eventfd};
 
 use super::library::{
     AUTOCONNECT, CoreMethods, DIRECTION_INPUT, DONT_RECONNECT, Dictionary, Hook, Interface, Library, MAP_BUFFERS,
-    Methods, NEWEST_STATE_WITHOUT_STREAM, NodeEvents, NodeInfo, Opaque, PAUSED, PwBuffer, RegistryEvents, StreamEvents,
-    library,
+    Methods, NodeEvents, NodeInfo, Opaque, PAUSED, PwBuffer, RegistryEvents, StreamEvents, UNCONNECTED, library,
 };
 use super::pod::{self, Agreed, Pod};
 
@@ -235,7 +234,8 @@ impl Locked<'_> {
 
     /// Starts the negotiation again with other offers.
     pub fn renegotiate(&self, offers: &[Pod]) {
-        update(self.0.library, self.0.stream, offers);
+        // SAFETY: the stream is alive and locked.
+        unsafe { update(self.0.library, self.0.stream, offers) };
     }
 }
 
@@ -310,7 +310,7 @@ unsafe extern "C" fn on_state(data: *mut c_void, _: c_int, state: c_int, error: 
     let mut news = shared.news();
 
     news.was_ready |= state >= PAUSED;
-    let is_over = state < NEWEST_STATE_WITHOUT_STREAM || (state == NEWEST_STATE_WITHOUT_STREAM && news.was_ready);
+    let is_over = state < UNCONNECTED || (state == UNCONNECTED && news.was_ready);
     if is_over {
         // SAFETY: null or a string that lives through the call.
         let error = (!error.is_null()).then(|| unsafe { CStr::from_ptr(error) }.to_string_lossy().into_owned());
@@ -336,7 +336,8 @@ unsafe extern "C" fn on_param(data: *mut c_void, id: u32, param: *const u32) {
         news.agreed = Some(agreed);
         std::ptr::with_exposed_provenance_mut(news.stream)
     };
-    update(shared.library, stream, &[pod::buffers(agreed.modifier.is_some()), pod::crop()]);
+    // SAFETY: this is a callback of that stream.
+    unsafe { update(shared.library, stream, &[pod::buffers(agreed.modifier.is_some()), pod::crop()]) };
 }
 
 unsafe extern "C" fn on_global(
@@ -394,9 +395,11 @@ unsafe extern "C" fn on_process(data: *mut c_void) {
     unsafe { shared(data) }.wake();
 }
 
-/// The stream must be locked, or this must run in one of its callbacks.
-fn update(library: &Library, stream: Opaque, params: &[Pod]) {
+/// # Safety
+///
+/// `stream` must be alive, and locked unless this runs in one of its callbacks.
+unsafe fn update(library: &Library, stream: Opaque, params: &[Pod]) {
     let params: Vec<*const u64> = params.iter().map(|param| param.as_ptr()).collect();
-    // SAFETY: the stream is alive, and the parameters are copied by the call.
+    // SAFETY: the caller answers for the stream, and the parameters are copied by the call.
     unsafe { (library.pw_stream_update_params)(stream, params.as_ptr(), params.len() as u32) };
 }

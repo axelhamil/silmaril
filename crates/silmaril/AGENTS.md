@@ -40,10 +40,6 @@
 - The label, summary, cost and recommended mark of an option live in `domain/choice.rs`. The command line and the panel both read them.
 - `domain/cost.rs` holds the one cost rule of DLSS 5. An option or a preset whose cost depends on other settings asks it, and writes no cost of its own.
 
-## Files
-
-- `settings_table.rs` writes `format` in each file and preset. When the meaning of a value changes, raise it and convert there: a file without it is of the first format.
-
 ## What packaging depends on
 
 - `silmaril` without arguments opens the panel.

@@ -54,7 +54,7 @@ A window at least 860 px wide shows 2 columns, the steps on the right. A narrowe
 
 The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. Its **RTX Video** line says whether NVIDIA's package is installed, installs it once you agree to the licence, and names the reason when FSR 1 stands in. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**. **Save a picture** keeps what you see, comparison and figures included.
 
-**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, smooth edges, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
+**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, edge smoothing, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
 - Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
 - Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why. A setting that would change nothing now, because another is at 0 or because of the size of the video, says so under its line.
@@ -75,8 +75,6 @@ To turn it off, use **Check for new versions**, in the **Source** step under **T
 
 Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`. A name that is no setting is left out, with a warning that names it.
 
-The file holds `format = 2`, and so do the settings of each preset. Keep that line, and write it in a file made by hand: without it, `detail.sharpness` is read on its older scale, where 0.6 is the 0.35 of today, and converted.
-
 ### Video
 
 | Setting | Values | Default | What it does |
@@ -87,7 +85,7 @@ The file holds `format = 2`, and so do the settings of each preset. Keep that li
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
-| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after all those it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
+| `order` | `edge-smoothing`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edge-smoothing,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after all those it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most. Below the frame rate of the video, half or a third of it gives the most even motion |
 | `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
 | `check-updates` | `on`, `off` | `on` | The panel [asks GitHub for the latest version](#new-versions), once a day at most. `off` asks nothing |
@@ -114,7 +112,7 @@ These need [the model](model.md).
 | `neural.stability-method` | `nvidia`, `taa`, `off` | `taa` | How the detail of the network is kept alike from one frame to the next. `nvidia` gives the network its own previous picture, as in games, with 1 pass only. `taa` is temporal antialiasing on what the network changed, along the motion of the video: calmer on films, and faces change less. Both use the optical flow hardware of the card |
 | `neural.stability` | 0 to 1 | 0.9 | For `taa`, how much of the past is kept, so that detail stops shimmering. 0 turns it off |
 | `neural.stability-tolerance` | 0 to 1 | 0.5 | For `taa`, how different the past may be from the present before it is dropped. Higher is steadier, lower follows changes faster |
-| `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | How carefully `neural.stability` looks for where things went. `off` only steadies what does not move |
+| `neural.motion-search` | `off`, `fast`, `balanced`, `precise` | `balanced` | How carefully `neural.stability` looks for where things went. `off` only steadies what does not move |
 | `neural.passes` | 1 to 6 | 1 | Runs the network again on its own result; each pass costs as much as the first |
 | `neural.size-limit` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: almost 4 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
 | `neural.work-scale` | 0.1 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
@@ -132,7 +130,7 @@ What the network changed, its picture minus the source, can be shaped before it 
 | `change.darken` | 0 to 3.5 | 1 | What gets darker |
 | `change.chroma` | 0 to 3.5 | 1 | The change of saturation |
 
-`repeat.custom on` gives the passes after the first one settings of their own, with the values of those of the first: `repeat.pass-style`, `repeat.pass-light`, `repeat.pass-texture` and `repeat.pass-skin-texture`.
+`repeat.custom on` gives the passes after the first one settings of their own, with the values of those of the first: `repeat.style`, `repeat.light`, `repeat.texture` and `repeat.skin-texture`.
 
 ### Detail
 
@@ -195,7 +193,7 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | **Where you watch** | |
 | YouTube | 1080p that was compressed, often with a face: more detail, natural skin, fewer stripes |
 | Twitch | live games: detail as steady as it gets, smooth edges, blocks and stripes held back |
-| Netflix | clean films: the full network, bright areas kept, open shadows, no stripes in the dark |
+| Netflix | clean films: the full network, bright areas kept, lighter shadows, no stripes in the dark |
 | Prime Video | the small picture browsers get on Linux: rebuilt gently, so that faces stay right |
 | Disney+ | bright films and animation: smooth skin and flat areas, firm lines, livelier colors |
 | **What you watch** | |

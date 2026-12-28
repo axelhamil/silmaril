@@ -4,6 +4,7 @@ use std::os::fd::BorrowedFd;
 use std::time::{Duration, Instant};
 
 use super::ports::{Compositor, Found, View};
+use crate::title_or_app;
 
 /// Some compositors send no event when a window is moved, resized or raised.
 const POLL: Duration = Duration::from_millis(50);
@@ -22,6 +23,10 @@ impl Tracker {
 
     pub fn events(&self) -> Option<BorrowedFd<'_>> {
         self.compositor.events()
+    }
+
+    pub fn title(&self) -> &str {
+        title_or_app(&self.target.title, &self.target.app)
     }
 
     pub fn process(&self) -> Option<u32> {

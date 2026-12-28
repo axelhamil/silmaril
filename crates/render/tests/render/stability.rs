@@ -53,7 +53,7 @@ fn the_motion_search_is_what_calms_a_moving_picture() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let pan = turning_shot();
     let shimmer = |motion| {
-        let neural = Neural { stability: 1.0, motion, ..Default::default() };
+        let neural = Neural { stability: 1.0, motion_search: motion, ..Default::default() };
         let outputs = enhance_with(&gpu, &models, neural, &pan)?;
         anyhow::Ok(difference_along_the_pan(&outputs[10], &outputs[11]))
     };
