@@ -15,6 +15,13 @@
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`UpscalerState`).
 - FSR 1 is ported MIT code: its notice (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
 
+## Stability
+
+- `stability.rs` averages what the network changed, never the picture: the source goes through untouched, so nothing of it can trail. Giving the network its own past, as NVIDIA's runtime does, was measured and is worse on video.
+- It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.
+- Cuts, seeks and a return from hidden are recognised from the picture. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
+- A frame delivered twice returns the same result. The engine still runs on it.
+
 ## Testing
 
 - Tests return early, and pass, without a GPU: green CI proves nothing about the picture. Run them on a real one, with `SILMARIL_MODELS=<imported models folder>` for the network test.

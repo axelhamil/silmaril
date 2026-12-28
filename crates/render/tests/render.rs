@@ -3,9 +3,10 @@
 mod support;
 
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use silmaril_neural::model::{self, Network};
+use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
 use silmaril_settings::{Color, Compare, Detail, Neural, Settings, Upscaler};
 
@@ -158,13 +159,21 @@ fn without_its_network_the_picture_is_still_rendered() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Needs the imported networks: `SILMARIL_MODELS` is the directory holding them.
+/// Two instances of Vulkan cannot run a network at the same time in one process.
+static NETWORK: Mutex<()> = Mutex::new(());
+
+/// For the tests that need a network: `SILMARIL_MODELS` is the directory holding the imported ones.
+fn open_network() -> Option<(MutexGuard<'static, ()>, Gpu, Vec<Model>)> {
+    let root = std::env::var_os("SILMARIL_MODELS").map(PathBuf::from)?;
+    let turn = NETWORK.lock().unwrap_or_else(PoisonError::into_inner);
+    let models = [Network::Small, Network::Full].into_iter().filter_map(|network| model::find(&root, network));
+    Some((turn, open_gpu()?, models.collect()))
+}
+
 #[test]
 fn changing_network_does_not_freeze_the_picture() -> anyhow::Result<()> {
-    let Some(root) = std::env::var_os("SILMARIL_MODELS").map(PathBuf::from) else { return Ok(()) };
-    let Some(gpu) = open_gpu() else { return Ok(()) };
-    let models = [Network::Small, Network::Full].into_iter().filter_map(|network| model::find(&root, network));
-    let mut renderer = Renderer::new(&gpu, models.collect(), Settings::default(), FORMAT)?;
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let mut renderer = Renderer::new(&gpu, models, Settings::default(), FORMAT)?;
     let frame = upload(&gpu, &pattern(1920, 1080));
     let target = create_target(&gpu, 1920, 1080);
     run_until_ready(&mut renderer, &gpu, &frame, &target)?;
@@ -212,4 +221,136 @@ fn without_its_package_rtx_video_leaves_the_picture_to_fsr_and_says_so() -> anyh
         assert!(download(&gpu, &target)? == render(&gpu, neutral(), &frame, size)?);
     }
     Ok(())
+}
+
+const CLIP: (u32, u32) = (640, 360);
+
+/// Smooth shapes under a noise of 2 levels at most, another one for each `seed`: a still shot, once compressed.
+fn noisy_shot(seed: u32) -> Picture {
+    let level = |x: u32, y: u32| {
+        let shape = 110.0 + 60.0 * (x as f32 / 23.0).sin() * (y as f32 / 17.0).cos();
+        let noise = (x * 7919 + y * 104_729 + seed * 1_299_709).wrapping_mul(2_654_435_761) >> 16;
+        (shape as u32 + noise % 5) as u8
+    };
+    picture_of(|x, y| [level(x, y); 3])
+}
+
+/// A bright textured square on a dark textured wall.
+fn square_at(left: u32) -> Picture {
+    picture_of(|x, y| {
+        let texture = ((x * 13 + y * 29) % 17) as u8;
+        let is_inside = (left..left + 120).contains(&x) && (120..240).contains(&y);
+        let light = if is_inside { 200 } else { 40 };
+        [light + texture, light, light - texture]
+    })
+}
+
+fn picture_of(color: impl Fn(u32, u32) -> [u8; 3]) -> Picture {
+    let (width, height) = CLIP;
+    let pixel = |x, y| {
+        let [red, green, blue] = color(x, y);
+        [red, green, blue, 255]
+    };
+    let pixels = (0..height).flat_map(|y| (0..width).map(move |x| (x, y))).map(|(x, y)| pixel(x, y)).collect();
+    Picture { width, height, pixels }
+}
+
+/// Renders `frames` in a row with the network alone, from an empty history, and returns what each of them became.
+fn enhance(gpu: &Gpu, models: &[Model], stability: f32, frames: &[Picture]) -> anyhow::Result<Vec<Picture>> {
+    let settings = Settings { neural: Neural { stability, ..Default::default() }, ..neutral() };
+    let mut renderer = Renderer::new(gpu, models.to_vec(), settings.clone(), FORMAT)?;
+    let target = create_target(gpu, CLIP.0, CLIP.1);
+    let render = |renderer: &mut Renderer, frame: &Picture| {
+        renderer.render(gpu, &upload(gpu, frame), &target)?;
+        download(gpu, &target)
+    };
+
+    // Without history while the network is built, or the frames would follow this one.
+    renderer.set_settings(Settings { neural: Neural { stability: 0.0, ..Default::default() }, ..settings.clone() });
+    while renderer.neural_state() != NeuralState::Running {
+        assert!(!matches!(renderer.neural_state(), NeuralState::Unavailable(_)));
+        render(&mut renderer, &frames[0])?;
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    renderer.set_settings(settings);
+
+    frames.iter().map(|frame| render(&mut renderer, frame)).collect()
+}
+
+fn mean_difference(one: &Picture, other: &Picture) -> f32 {
+    let levels = one.pixels.as_flattened().iter().zip(other.pixels.as_flattened());
+    levels.map(|(a, b)| f32::from(a.abs_diff(*b))).sum::<f32>() / one.pixels.len() as f32
+}
+
+#[test]
+fn stability_calms_a_still_shot() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let shot: Vec<_> = (0..12).map(noisy_shot).collect();
+    // What the network adds to the noise of the shot itself.
+    let shimmer = |stability| {
+        let outputs = enhance(&gpu, &models, stability, &shot)?;
+        let change = |index: usize| {
+            let pairs = outputs[index].pixels.as_flattened().iter().zip(shot[index].pixels.as_flattened());
+            pairs.map(|(output, source)| f32::from(*output) - f32::from(*source)).collect::<Vec<_>>()
+        };
+        let moves = change(11).into_iter().zip(change(10)).map(|(now, before)| (now - before).abs());
+        anyhow::Ok(moves.sum::<f32>())
+    };
+
+    let (calmed, raw) = (shimmer(1.0)?, shimmer(0.0)?);
+
+    assert!(calmed < raw * 0.6, "{calmed} against {raw}");
+    Ok(())
+}
+
+#[test]
+fn a_frame_delivered_twice_does_not_move() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let [first, second, third] = [0, 1, 2].map(noisy_shot);
+
+    let once = enhance(&gpu, &models, 1.0, &[first.clone(), second.clone(), third.clone()])?;
+    let twice = enhance(&gpu, &models, 1.0, &[first, second.clone(), second, third])?;
+
+    assert!(twice[2] == twice[1]);
+    assert!(twice[3] == once[2]);
+    Ok(())
+}
+
+#[test]
+fn a_new_shot_keeps_nothing_of_the_last_one() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let shot = pattern(CLIP.0, CLIP.1);
+
+    let after_a_cut = enhance(&gpu, &models, 1.0, &[noisy_shot(0), noisy_shot(1), shot.clone()])?;
+    let alone = enhance(&gpu, &models, 1.0, &[shot])?;
+
+    assert!(after_a_cut[2] == alone[0]);
+    Ok(())
+}
+
+/// The last step is 3 times longer, as when frames are dropped.
+#[test]
+fn a_moving_object_leaves_no_trail() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frames = [100, 116, 132, 148, 196].map(square_at);
+
+    let steady = enhance(&gpu, &models, 1.0, &frames)?;
+    let raw = enhance(&gpu, &models, 0.0, &frames)?;
+
+    for (index, (steady, raw)) in steady.iter().zip(&raw).enumerate() {
+        let trail = uncovered(steady, raw, index);
+        assert!(trail < 1.0, "{trail} levels on frame {index}");
+    }
+    Ok(())
+}
+
+/// Mean difference on the strip the square of [`a_moving_object_leaves_no_trail`] has just left.
+fn uncovered(steady: &Picture, raw: &Picture, index: usize) -> f32 {
+    let strips = [100..100, 100..116, 116..132, 132..148, 148..196];
+    let strip = |picture: &Picture| {
+        let rows = picture.pixels.chunks(CLIP.0 as usize).skip(120).take(120);
+        let pixels: Vec<_> = rows.flat_map(|row| row[strips[index].clone()].to_vec()).collect();
+        Picture { width: strips[index].len() as u32, height: 120, pixels }
+    };
+    if strips[index].is_empty() { 0.0 } else { mean_difference(&strip(steady), &strip(raw)) }
 }

@@ -21,6 +21,7 @@ pub(crate) enum Draw {
     Denoise,
     ToWork,
     Blend,
+    BlendSteady,
     SmoothEdges,
     Deband,
     ToScreen,
@@ -29,11 +30,12 @@ pub(crate) enum Draw {
 
 impl Draw {
     /// In the order of the declaration, which indexes the pipelines.
-    const ALL: [Self; 8] = [
+    const ALL: [Self; 9] = [
         Self::ToSource,
         Self::Denoise,
         Self::ToWork,
         Self::Blend,
+        Self::BlendSteady,
         Self::SmoothEdges,
         Self::Deband,
         Self::ToScreen,
@@ -47,6 +49,7 @@ impl Draw {
             Self::Denoise => "denoise",
             Self::ToWork => "to_work",
             Self::Blend => "blend",
+            Self::BlendSteady => "blend_steady",
             Self::SmoothEdges => "smooth_edges",
             Self::Deband => "deband",
             Self::ToScreen => "to_screen",
@@ -58,7 +61,7 @@ impl Draw {
         match self {
             Self::ToSource | Self::ToWork | Self::ToScreen => shader!("scale"),
             Self::Denoise => shader!("denoise"),
-            Self::Blend => shader!("blend"),
+            Self::Blend | Self::BlendSteady => shader!("blend"),
             Self::SmoothEdges => shader!("smooth"),
             Self::Deband => shader!("deband"),
             Self::Present => shader!("present"),
@@ -99,7 +102,6 @@ pub(crate) struct ComputePass {
 pub(crate) struct Passes {
     draws: Vec<DrawPass>,
     exchanges: Vec<ComputePass>,
-    plain: wgpu::PipelineLayout,
     pictures: wgpu::BindGroupLayout,
     writable_field: wgpu::BindGroupLayout,
     readable_field: wgpu::BindGroupLayout,
@@ -113,14 +115,12 @@ impl Passes {
         let writable_field = field_layout(device, wgpu::ShaderStages::COMPUTE, false);
         let readable_field = field_layout(device, wgpu::ShaderStages::FRAGMENT, true);
 
-        let plain = pipeline_layout(device, &[Some(&pictures)]);
-        let reading = pipeline_layout(device, &[Some(&pictures), Some(&readable_field)]);
         let writing = pipeline_layout(device, &[Some(&pictures), Some(&writable_field)]);
 
         let draw = |draw: Draw| {
-            let layout = if matches!(draw, Draw::Blend) { &reading } else { &plain };
+            let extra: &[_] = if matches!(draw, Draw::Blend) { &[&readable_field] } else { &[] };
             let format = if matches!(draw, Draw::Present) { target_format } else { WORKING_FORMAT };
-            draw_pass(device, layout, draw.label(), draw.source(), format)
+            draw_pass(device, &pictures, extra, draw.label(), draw.source(), format)
         };
         let exchange_module = module(device, "neural_io", shader!("neural_io"));
 
@@ -130,7 +130,6 @@ impl Passes {
                 .into_iter()
                 .map(|exchange| compute_pass(device, &writing, &exchange_module, exchange.label()))
                 .collect(),
-            plain,
             pictures,
             writable_field,
             readable_field,
@@ -148,15 +147,22 @@ impl Passes {
         }
     }
 
-    /// A pass drawing to a picture of `format`, bound as those of [`Draw`]. `label` is also its entry point.
+    /// A pass on the working pictures, bound as those of [`Draw`], then on the `extra` groups. `label` is also its
+    /// entry point.
     pub fn create_draw(
         &self,
         device: &wgpu::Device,
         label: &'static str,
         source: &'static str,
         format: wgpu::TextureFormat,
+        extra: &[&wgpu::BindGroupLayout],
     ) -> DrawPass {
-        draw_pass(device, &self.plain, label, source, format)
+        draw_pass(device, &self.pictures, extra, label, source, format)
+    }
+
+    /// Layout of the buffers of the network once it ran.
+    pub fn readable_field(&self) -> &wgpu::BindGroupLayout {
+        &self.readable_field
     }
 
     pub fn draw(&self, draw: Draw) -> &DrawPass {
@@ -211,14 +217,16 @@ impl Passes {
     }
 }
 
+/// What a pass reads as a picture.
+pub(crate) const PICTURE: wgpu::BindingType = wgpu::BindingType::Texture {
+    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+    view_dimension: wgpu::TextureViewDimension::D2,
+    multisampled: false,
+};
+
 fn pictures_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     let visibility = wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE;
     let entry = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility, ty, count: None };
-    let picture = wgpu::BindingType::Texture {
-        sample_type: wgpu::TextureSampleType::Float { filterable: true },
-        view_dimension: wgpu::TextureViewDimension::D2,
-        multisampled: false,
-    };
     let params = wgpu::BindingType::Buffer {
         ty: wgpu::BufferBindingType::Uniform,
         has_dynamic_offset: false,
@@ -229,8 +237,8 @@ fn pictures_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         label: Some("pictures"),
         entries: &[
             entry(0, params),
-            entry(1, picture),
-            entry(2, picture),
+            entry(1, PICTURE),
+            entry(2, PICTURE),
             entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
         ],
     })
@@ -274,15 +282,18 @@ fn module(device: &wgpu::Device, label: &str, source: &'static str) -> wgpu::Sha
 
 fn draw_pass(
     device: &wgpu::Device,
-    layout: &wgpu::PipelineLayout,
+    pictures: &wgpu::BindGroupLayout,
+    extra: &[&wgpu::BindGroupLayout],
     label: &'static str,
     source: &'static str,
     format: wgpu::TextureFormat,
 ) -> DrawPass {
+    let groups: Vec<_> = std::iter::once(pictures).chain(extra.iter().copied()).map(Some).collect();
+    let layout = pipeline_layout(device, &groups);
     let module = module(device, label, source);
     let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some(label),
-        layout: Some(layout),
+        layout: Some(&layout),
         vertex: wgpu::VertexState {
             module: &module,
             entry_point: Some("fullscreen"),

@@ -46,7 +46,7 @@ impl RtxVideo {
             access: access(device, package),
             quality,
             stage: Stage::Idle,
-            quantize: passes.create_draw(device, "quantize", shader!("quantize"), FORMAT),
+            quantize: passes.create_draw(device, "quantize", shader!("quantize"), FORMAT, &[]),
             stand_in: Fsr::new(device, passes),
             device: device.clone(),
         }
@@ -207,7 +207,7 @@ impl Engine {
         picture: &Picture,
     ) -> anyhow::Result<Picture> {
         let Self { input, output, .. } = self;
-        recorder.draw(quantize, &picture.view, &picture.view, &input.view, None);
+        recorder.draw(quantize, &picture.view, &picture.view, &input.view, &[]);
         recorder.encoder().copy_texture_to_buffer(
             input.texture.as_image_copy(),
             input.as_buffer_copy(),

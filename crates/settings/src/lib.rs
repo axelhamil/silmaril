@@ -83,6 +83,8 @@ pub struct Neural {
     pub skin_structure: f32,
     /// How much of the source's hue and saturation is kept, 0..=1. At 1 the network only changes detail and light.
     pub keep_colors: f32,
+    /// How much the network's change is averaged over time, 0..=1, so that detail stops shimmering. 0 skips the passes.
+    pub stability: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -152,6 +154,7 @@ impl Default for Neural {
             local_structure: 1.0,
             skin_structure: -1.0,
             keep_colors: 1.0,
+            stability: 0.8,
         }
     }
 }
@@ -186,6 +189,7 @@ impl Settings {
         fix(&mut self.neural.local_structure, -1.0, 1.0, default.neural.local_structure);
         fix(&mut self.neural.skin_structure, -1.0, 1.0, default.neural.skin_structure);
         fix(&mut self.neural.keep_colors, 0.0, 1.0, default.neural.keep_colors);
+        fix(&mut self.neural.stability, 0.0, 1.0, default.neural.stability);
 
         fix(&mut self.detail.sharpness, 0.0, 1.0, default.detail.sharpness);
         fix(&mut self.detail.denoise, 0.0, 1.0, 0.0);

@@ -37,7 +37,7 @@ impl<'a> Recorder<'a> {
         picture: &wgpu::TextureView,
         reference: &wgpu::TextureView,
         output: &wgpu::TextureView,
-        field: Option<&wgpu::BindGroup>,
+        extra: &[&wgpu::BindGroup],
     ) {
         let DrawPass { label, pipeline } = pass;
         let pictures = self.passes.bind_pictures(&self.gpu.device, picture, reference);
@@ -55,8 +55,8 @@ impl<'a> Recorder<'a> {
         });
         pass.set_pipeline(pipeline);
         pass.set_bind_group(0, &pictures, &[]);
-        if let Some(field) = field {
-            pass.set_bind_group(1, field, &[]);
+        for (index, group) in (1..).zip(extra) {
+            pass.set_bind_group(index, *group, &[]);
         }
         pass.draw(0..3, 0..1);
     }

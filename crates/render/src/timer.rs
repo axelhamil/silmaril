@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
-const PASSES: u32 = 24;
+const PASSES: u32 = 32;
 const BYTES: u64 = PASSES as u64 * 2 * size_of::<u64>() as u64;
 /// Frames whose timings may be on their way back at once.
 const IN_FLIGHT: usize = 4;

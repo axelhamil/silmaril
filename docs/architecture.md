@@ -16,7 +16,7 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
 2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. The network and FSR both want the real pixels of the video, not those the browser enlarged.
 3. **Denoise**, optional.
-4. **Neural pass**, optional: the network runs at the source size times `neural.work-scale`, and its result is blended by `neural.intensity` and `neural.keep-colors`.
+4. **Neural pass**, optional: the network runs at the source size times `neural.work-scale`, and its result is blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer.
 5. **Edge smoothing and debanding**, optional.
 6. **Upscale** to the overlay with EASU, the upscaler of FSR 1, RTX Video, or bilinear.
 7. **Present**, in a single draw: letterbox, RCAS sharpening, colours, grain, comparison and statistics.

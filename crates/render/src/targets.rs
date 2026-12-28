@@ -38,7 +38,7 @@ impl Targets {
             return target.view.clone();
         }
 
-        let view = create_view(device, size);
+        let view = create_view(device, size, WORKING_FORMAT);
         *entry = Some(Target { size, view: view.clone(), is_used: true });
         view
     }
@@ -51,14 +51,18 @@ impl Targets {
     }
 }
 
-fn create_view(device: &wgpu::Device, (width, height): Size) -> wgpu::TextureView {
+pub(crate) fn create_view(
+    device: &wgpu::Device,
+    (width, height): Size,
+    format: wgpu::TextureFormat,
+) -> wgpu::TextureView {
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("working picture"),
         size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
         mip_level_count: 1,
         sample_count: 1,
         dimension: wgpu::TextureDimension::D2,
-        format: WORKING_FORMAT,
+        format,
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
         view_formats: &[],
         texture_binding_view_dimension: None,

@@ -24,6 +24,7 @@ struct Params {
   neural_stride: u32,
   text_scale: f32,
   text_length: f32,
+  stability: f32,
   padding: vec2f,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,

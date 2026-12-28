@@ -10,6 +10,7 @@ Lancez d'abord `silmaril doctor` : il dit ce qui marche sur cette machine et ce 
 | L'image est molle | `source-height` n'est pas la hauteur de la vidéo. Regardez la qualité dans le lecteur (720p, 1080p) et mettez le même nombre. |
 | Des halos autour des bords | Trop de netteté : baissez `detail.sharpness`. Les halos déjà présents dans la vidéo ressortent aussi davantage. |
 | Les visages ou les couleurs sont faux | Baissez `neural.intensity`, et gardez `neural.keep-colors` à 1. Le réseau a été entraîné pour les jeux. |
+| Le détail scintille | Montez `neural.stability`, ou baissez `neural.intensity`. |
 | L'image saccade | Activez `show-stats`. Si le temps GPU dépasse la durée d'une image (16,7 ms à 60 images par seconde), prenez le petit réseau, 1 passe, un `neural.work-scale` plus bas, ou le préréglage Performance. |
 | Les boutons et le texte sont étranges | Toute la fenêtre est traitée. Mettez la vidéo en plein écran. |
 

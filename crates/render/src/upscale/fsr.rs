@@ -11,7 +11,7 @@ pub(super) struct Fsr {
 
 impl Fsr {
     pub fn new(device: &wgpu::Device, passes: &Passes) -> Self {
-        Self { easu: passes.create_draw(device, "easu", shader!("easu"), WORKING_FORMAT) }
+        Self { easu: passes.create_draw(device, "easu", shader!("easu"), WORKING_FORMAT, &[]) }
     }
 }
 
@@ -24,7 +24,7 @@ impl Upscale for Fsr {
         wanted: Size,
     ) -> Picture {
         let view = targets.get(recorder.device(), Slot::Upscaled, wanted);
-        recorder.draw(&self.easu, &picture.view, &picture.view, &view, None);
+        recorder.draw(&self.easu, &picture.view, &picture.view, &view, &[]);
         Picture { view, size: wanted }
     }
 }

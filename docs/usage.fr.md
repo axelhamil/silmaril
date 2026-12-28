@@ -79,6 +79,7 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.network` | `small`, `full` | `small` | `full` a un effet plus marqué et prend environ 1,7 fois plus de temps |
 | `neural.intensity` | 0 à 1 | 0.7 | Mélange vers l'image du réseau |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
+| `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive |
 | `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
 | `neural.work-scale` | 0.25 à 1 | 1 | Taille à laquelle le réseau travaille, par rapport à la source. Plus bas, plus rapide |
 | `neural.local-tone` | -1 à 1 | 1 | Conditionnement du réseau : lumière |

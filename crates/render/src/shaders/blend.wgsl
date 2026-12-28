@@ -41,10 +41,21 @@ fn recolor(tinted: vec3f, lit: vec3f) -> vec3f {
   return to_srgb(max(mix(vec3f(light), color, kept), vec3f(0.0)));
 }
 
-@fragment
-fn blend(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  let source = clamp(load(picture, vec2i(position.xy)), vec3f(0.0), vec3f(1.0));
-  let neural = clamp(source + change(position.xy), vec3f(0.0), vec3f(1.0));
+fn apply(change: vec3f, at: vec2f) -> vec4f {
+  let source = clamp(load(picture, vec2i(at)), vec3f(0.0), vec3f(1.0));
+  let neural = clamp(source + change, vec3f(0.0), vec3f(1.0));
   let toned = mix(neural, recolor(source, neural), params.keep_colors);
   return vec4f(mix(source, toned, params.intensity), 1.0);
+}
+
+@fragment
+fn blend(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  return apply(change(position.xy), position.xy);
+}
+
+// `reference` is the change itself, once stabilized.
+@fragment
+fn blend_steady(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  let steady = textureSampleLevel(reference, linear_sampler, position.xy / params.source_size, 0.0).rgb;
+  return apply(steady, position.xy);
 }

@@ -199,6 +199,18 @@ catalog! {
         cost: "None.",
         recommended: "100%",
     },
+    Stability => Setting {
+        name: "neural.stability",
+        step: Step::Neural,
+        slot: |settings| Slot::Amount(&mut settings.neural.stability, UNIT),
+        label: "Stability",
+        hint: "Calms the detail DLSS 5 adds, which would shimmer from one frame to the next.",
+        more: "Steadier detail.",
+        less: "The detail of each frame on its own, which can shimmer. 0% turns it off.",
+        when: "Raise it if walls, hair or grass shimmer.",
+        cost: "About 0.7 ms.",
+        recommended: "80%",
+    },
     LocalTone => Setting {
         name: "neural.local-tone",
         step: Step::Neural,

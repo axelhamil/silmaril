@@ -40,7 +40,7 @@ type Build = JoinHandle<anyhow::Result<NeuralPass>>;
 pub(crate) struct NeuralStage {
     models: Vec<Model>,
     access: Result<VulkanHandles, String>,
-    engine: Option<(Key, Engine)>,
+    engine: Option<Engine>,
     build: Option<(Key, Build)>,
     failure: Option<(Key, String)>,
     pending: Option<(Key, Instant)>,
@@ -66,7 +66,7 @@ impl NeuralStage {
         if self.should_build(wanted) {
             self.start_build(wanted);
         }
-        self.engine.as_mut().map(|(_, engine)| engine)
+        self.engine.as_mut()
     }
 
     pub fn state(&self, wanted: Option<Key>) -> NeuralState {
@@ -84,13 +84,13 @@ impl NeuralStage {
     /// Stops running a network that failed on a frame.
     pub fn give_up(&mut self, error: &anyhow::Error) {
         log::error!("the neural pass failed: {error:#}");
-        if let Some((key, _)) = self.engine.take() {
-            self.failure = Some((key, format!("{error:#}")));
+        if let Some(engine) = self.engine.take() {
+            self.failure = Some((engine.key, format!("{error:#}")));
         }
     }
 
     fn should_build(&mut self, wanted: Key) -> bool {
-        let is_current = self.engine.as_ref().is_some_and(|(key, _)| *key == wanted);
+        let is_current = self.engine.as_ref().is_some_and(|engine| engine.key == wanted);
         let has_failed = self.failure.as_ref().is_some_and(|(key, _)| *key == wanted);
         if is_current || has_failed || self.build.is_some() || self.access.is_err() {
             self.pending = None;
@@ -145,8 +145,8 @@ impl NeuralStage {
         let pass = build.join().unwrap_or_else(|_| Err(anyhow!("the build of the network crashed")));
         let is_stale = wanted.is_some_and(|wanted| wanted != key);
 
-        match pass.and_then(|pass| Engine::new(&self.device, passes, pass, key.size)) {
-            Ok(engine) if !is_stale => self.engine = Some((key, engine)),
+        match pass.and_then(|pass| Engine::new(&self.device, passes, pass, key)) {
+            Ok(engine) if !is_stale => self.engine = Some(engine),
             Ok(_) => {}
             Err(error) => self.fail(key, &error),
         }
@@ -169,7 +169,7 @@ impl Drop for NeuralStage {
 /// A network ready to run and its buffers, as seen by wgpu. The buffers belong to the pass, so they are declared, and
 /// dropped, before it.
 pub(crate) struct Engine {
-    pub size: Size,
+    pub key: Key,
     pub stride: u32,
     pub writable: wgpu::BindGroup,
     pub readable: wgpu::BindGroup,
@@ -179,11 +179,11 @@ pub(crate) struct Engine {
 }
 
 impl Engine {
-    fn new(device: &wgpu::Device, passes: &Passes, pass: NeuralPass, size: Size) -> anyhow::Result<Self> {
-        let (input, output) = interop::import_neural_buffers(device, &pass, size)?;
+    fn new(device: &wgpu::Device, passes: &Passes, pass: NeuralPass, key: Key) -> anyhow::Result<Self> {
+        let (input, output) = interop::import_neural_buffers(device, &pass, key.size)?;
         let (writable, readable) = passes.bind_field(device, &input, &output);
         let stride = pass.full_size().0;
-        Ok(Self { size, stride, writable, readable, _buffers: (input, output), pass, device: device.clone() })
+        Ok(Self { key, stride, writable, readable, _buffers: (input, output), pass, device: device.clone() })
     }
 
     /// Runs the network on what the input holds, waits for it and returns its GPU time. The frame work writing that input must be over.

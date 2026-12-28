@@ -10,6 +10,7 @@ Run `silmaril doctor` first: it says what works on this machine and what is miss
 | The picture is soft | `source-height` is not the height of the video. Check the quality in the player (720p, 1080p) and set the same number. |
 | Halos around edges | Too much sharpening: lower `detail.sharpness`. Halos already in the video get stronger too. |
 | Faces or colours look wrong | Lower `neural.intensity`, and keep `neural.keep-colors` at 1. The network was trained for games. |
+| Detail shimmers | Raise `neural.stability`, or lower `neural.intensity`. |
 | It stutters | Turn on `show-stats`. If the GPU time is over the length of a frame (16.7 ms at 60 fps), use the small network, 1 pass, a lower `neural.work-scale`, or the Performance preset. |
 | Buttons and text look odd | The whole window is processed. Put the video in full screen. |
 

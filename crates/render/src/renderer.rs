@@ -12,6 +12,7 @@ use crate::pacer::Pacer;
 use crate::params::{FrameContext, Params};
 use crate::passes::{Draw, Exchange, Passes};
 use crate::recorder::{Recorder, attachment};
+use crate::stability::Stability;
 use crate::targets::{Slot, Targets};
 use crate::text::StatsLine;
 use crate::timer::{Timer, Timing};
@@ -40,6 +41,7 @@ pub struct Renderer {
     /// Replaced while they were loading: dropped once they have finished, so that no frame waits.
     retired: Vec<Box<dyn Upscale>>,
     neural: NeuralStage,
+    stability: Stability,
     wanted: Option<Key>,
     timer: Option<Timer>,
     timings: Vec<Timing>,
@@ -68,6 +70,7 @@ impl Renderer {
             rtx_video: None,
             upscale: upscale::create(&settings, None, &gpu.device, &passes),
             retired: Vec::new(),
+            stability: Stability::new(&gpu.device, &passes),
             settings: settings.sanitized(),
             format,
             passes,
@@ -136,11 +139,16 @@ impl Renderer {
         let source = self.source_size(frame_size);
         self.wanted = self.wanted_network(source);
         let engine = if is_new { self.neural.advance(&self.passes, self.wanted) } else { None };
+        let stability = match &engine {
+            Some(engine) => self.stability.follow(&gpu.device, &self.settings.neural, engine.key),
+            None => 0.0,
+        };
         let context = FrameContext {
             source,
-            work: engine.as_ref().map_or(source, |engine| engine.size),
+            work: engine.as_ref().map_or(source, |engine| engine.key.size),
             rect,
             neural_stride: engine.as_ref().map_or(0, |engine| engine.stride),
+            stability,
             seed: self.frames,
             linear_target: self.format.has_srgb_suffix(),
         };
@@ -157,6 +165,7 @@ impl Renderer {
             context: &context,
             targets: &mut self.targets,
             upscale: self.upscale.as_mut(),
+            stability: &mut self.stability,
         };
         let (shown, neural) = match held {
             Some(held) => (held, Ok(None)),
@@ -165,7 +174,7 @@ impl Renderer {
 
         let target_view = target.create_view(&Default::default());
         let reference = shown.original.as_ref().unwrap_or(&view);
-        recorder.draw(self.passes.draw(Draw::Present), &shown.picture, reference, &target_view, None);
+        recorder.draw(self.passes.draw(Draw::Present), &shown.picture, reference, &target_view, &[]);
         let cpu = recorder.finish(started);
 
         if is_new {
@@ -255,6 +264,7 @@ struct Processing<'a> {
     context: &'a FrameContext,
     targets: &'a mut Targets,
     upscale: &'a mut dyn Upscale,
+    stability: &'a mut Stability,
 }
 
 impl Processing<'_> {
@@ -355,24 +365,29 @@ impl Processing<'_> {
             local_structure: neural.local_structure,
             skin_structure: neural.skin_structure,
         };
-        let work = if engine.size == self.context.source {
+        let work = if engine.key.size == self.context.source {
             picture.clone()
         } else {
-            self.step(recorder, Draw::ToWork, Slot::Work, engine.size, picture)
+            self.step(recorder, Draw::ToWork, Slot::Work, engine.key.size, picture)
         };
 
         let pictures = recorder.passes().bind_pictures(recorder.device(), &work, &work);
         let mut elapsed = Duration::ZERO;
         for pass in 0..neural.passes {
             let exchange = if pass == 0 { Exchange::Fill } else { Exchange::FeedBack };
-            recorder.compute(recorder.passes().exchange(exchange), &[&pictures, &engine.writable], engine.size);
+            recorder.compute(recorder.passes().exchange(exchange), &[&pictures, &engine.writable], engine.key.size);
             recorder.submit_and_wait()?;
             elapsed += engine.run(&conditioning)?;
             recorder.see_other_queue();
         }
 
         let blended = self.targets.get(recorder.device(), Slot::Blended, self.context.source);
-        recorder.draw(recorder.passes().draw(Draw::Blend), picture, &work, &blended, Some(&engine.readable));
+        match self.stability.record(recorder, &work, &engine.readable) {
+            Some(steady) => recorder.draw(recorder.passes().draw(Draw::BlendSteady), picture, &steady, &blended, &[]),
+            None => {
+                recorder.draw(recorder.passes().draw(Draw::Blend), picture, &work, &blended, &[&engine.readable]);
+            }
+        }
         Ok((blended, elapsed))
     }
 
@@ -385,7 +400,7 @@ impl Processing<'_> {
         picture: &wgpu::TextureView,
     ) -> wgpu::TextureView {
         let output = self.targets.get(recorder.device(), slot, size);
-        recorder.draw(recorder.passes().draw(draw), picture, picture, &output, None);
+        recorder.draw(recorder.passes().draw(draw), picture, picture, &output, &[]);
         output
     }
 }
