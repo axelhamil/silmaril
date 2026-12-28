@@ -98,9 +98,11 @@ mod tests {
 
     #[test]
     fn a_tensor_missing_or_cut_anywhere_is_refused() {
-        for (network, block_count) in [(Network::Small, 31), (Network::Full, 71)] {
+        for (network, block_count, tensor_count) in [(Network::Small, 31, 76), (Network::Full, 71, 152)] {
             let sound: Vec<_> = needed(network).collect();
+            assert_eq!(sound.len(), tensor_count, "as many as in the DLL of NVIDIA");
             assert_eq!(problem(network, block_count, &sound), None);
+            assert!(problem(network, 50, &sound).is_some(), "another architecture");
 
             for index in 0..sound.len() {
                 let mut cut = sound.clone();
@@ -111,15 +113,12 @@ mod tests {
                 let (name, _) = missing.remove(index);
                 assert_eq!(problem(network, block_count, &missing), Some(format!("{name} is missing")));
             }
+
+            for place in [0, sound.len()] {
+                let mut twice = sound.clone();
+                twice.insert(place, ("block4.layer0.layer".to_owned(), 16));
+                assert!(problem(network, block_count, &twice).is_some(), "hidden by a sound one");
+            }
         }
-    }
-
-    #[test]
-    fn a_cut_tensor_cannot_hide_behind_a_sound_one_nor_another_architecture() {
-        let mut twice: Vec<_> = needed(Network::Small).collect();
-        assert!(problem(Network::Small, 71, &twice).is_some());
-
-        twice.push(("block4.layer0.layer".to_owned(), 16));
-        assert!(problem(Network::Small, 31, &twice).is_some());
     }
 }

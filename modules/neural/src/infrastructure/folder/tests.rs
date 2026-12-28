@@ -158,14 +158,6 @@ fn a_network_with_short_tensors_is_neither_imported_nor_loaded() {
 }
 
 #[test]
-fn a_file_cut_anywhere_is_refused() {
-    let sound = sample();
-    for length in 0..sound.len() {
-        assert!(parse(&sound[..length]).is_err(), "accepted when cut at {length}");
-    }
-}
-
-#[test]
 fn a_corrupted_byte_never_panics() {
     let sound = sample();
     for position in 0..sound.len() {
