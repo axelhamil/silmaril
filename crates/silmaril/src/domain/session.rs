@@ -25,7 +25,7 @@ pub enum Phase {
     #[default]
     Starting,
     Running,
-    /// The enhanced window is not in front: the overlay is transparent.
+    /// The enhanced window is covered or not on screen: the overlay is transparent.
     Hidden,
 }
 

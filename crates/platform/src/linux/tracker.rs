@@ -9,22 +9,25 @@ use super::hyprland::Hyprland;
 use super::overlay::Placement;
 use super::wayland::{ManagedToplevel, Toplevel, Wayland};
 
-/// Hyprland sends no event while a window is dragged or resized.
-const POLL_WHILE_WINDOWED: Duration = Duration::from_millis(50);
+/// Hyprland sends no event when a window is moved, resized or raised.
+const POLL: Duration = Duration::from_millis(50);
 
 pub struct View {
     pub visible: bool,
     /// `None` leaves the overlay where it is.
     pub placement: Option<Placement>,
+    /// Whether a window moved without an event could change this answer.
+    pub can_change_silently: bool,
 }
 
 impl View {
-    pub const HIDDEN: Self = Self { visible: false, placement: None };
+    pub const HIDDEN: Self = Self { visible: false, placement: None, can_change_silently: false };
 }
 
 pub struct Tracker {
     source: Source,
     refreshed_at: Instant,
+    can_change_silently: bool,
 }
 
 enum Source {
@@ -51,7 +54,7 @@ impl Tracker {
             Err(error) => Source::generic(wayland, &format!("{error:#}"))?,
         };
 
-        Ok(Self { source, refreshed_at: Instant::now() })
+        Ok(Self { source, refreshed_at: Instant::now(), can_change_silently: false })
     }
 
     pub fn events(&self) -> Option<BorrowedFd<'_>> {
@@ -73,10 +76,10 @@ impl Tracker {
         Ok(toplevel.map(|toplevel| toplevel.identifier.clone()))
     }
 
-    pub fn refresh_due(&mut self, windowed: bool) -> bool {
+    pub fn refresh_due(&mut self) -> bool {
         match &mut self.source {
             Source::Hyprland(hyprland) => {
-                hyprland.drain() || (windowed && self.refreshed_at.elapsed() >= POLL_WHILE_WINDOWED)
+                hyprland.drain() || (self.can_change_silently && self.refreshed_at.elapsed() >= POLL)
             }
             Source::Generic => true,
         }
@@ -84,10 +87,13 @@ impl Tracker {
 
     pub fn view(&mut self, wayland: &Wayland, target: &Toplevel) -> anyhow::Result<View> {
         self.refreshed_at = Instant::now();
-        match &self.source {
-            Source::Hyprland(hyprland) => hyprland.view(target),
-            Source::Generic => Ok(generic_view(wayland, target)),
-        }
+        let view = match &self.source {
+            Source::Hyprland(hyprland) => hyprland.view(target)?,
+            Source::Generic => generic_view(wayland, target),
+        };
+        self.can_change_silently = view.can_change_silently;
+
+        Ok(view)
     }
 }
 
@@ -105,6 +111,7 @@ fn generic_view(wayland: &Wayland, target: &Toplevel) -> View {
     View {
         visible: managed.fullscreen && !managed.minimized && on_show,
         placement: output.map(|output| Placement { output: output.name.clone(), window: None }),
+        can_change_silently: false,
     }
 }
 

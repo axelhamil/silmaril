@@ -21,7 +21,7 @@
 
 `<texte>` est une partie du titre ou du nom de l'application. Sans lui, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
 
-Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. Quand la fenêtre n'est pas devant, la surcouche est transparente.
+Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. L'effet reste actif pendant que vous travaillez dans une autre fenêtre. La surcouche ne devient transparente que si sa fenêtre est couverte, même en partie, ou n'est pas à l'écran. Sur un autre compositeur Wayland que Hyprland, la surcouche demande une fenêtre en plein écran, et devient transparente quand une autre fenêtre de cet écran prend le focus.
 
 ### Raccourcis sous Hyprland
 

@@ -131,7 +131,7 @@ impl Session {
             flow
         };
 
-        if self.tracker.refresh_due(self.visible && self.overlay.follows_window()) {
+        if self.tracker.refresh_due() {
             let view = self.tracker.view(&self.wayland, &self.target)?;
             if self.overlay.place(&mut self.wayland, view.placement)? {
                 capture.redeliver();

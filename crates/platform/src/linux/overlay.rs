@@ -75,10 +75,6 @@ impl Overlay {
         self.physical
     }
 
-    pub fn follows_window(&self) -> bool {
-        self.placement.window.is_some()
-    }
-
     /// Follows the window; tells whether the overlay lost its image on the way.
     pub fn place(&mut self, wayland: &mut Wayland, placement: Option<Placement>) -> anyhow::Result<bool> {
         let Some(placement) = placement else { return Ok(false) };

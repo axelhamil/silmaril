@@ -1,4 +1,4 @@
-//! What Wayland does not tell: where the target is and whether it is the one on show, asked to Hyprland's own socket.
+//! What Wayland does not tell: where the target is and whether something covers it, asked to Hyprland's own socket.
 
 use std::io::{ErrorKind, Read, Write};
 use std::os::unix::net::UnixStream;
@@ -19,7 +19,6 @@ pub struct Hyprland {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Client {
-    address: String,
     at: (i32, i32),
     size: (i32, i32),
     workspace: Workspace,
@@ -27,6 +26,13 @@ struct Client {
     class: String,
     title: String,
     fullscreen: u8,
+    floating: bool,
+    pinned: bool,
+    mapped: bool,
+    hidden: bool,
+    /// False for the background tab of a group and for what a fullscreen or maximized window hides.
+    #[serde(default = "yes")]
+    accepts_input: bool,
     #[serde(rename = "focusHistoryID")]
     focus_history: i64,
     stable_id: Option<String>,
@@ -48,13 +54,23 @@ struct Workspace {
     name: String,
 }
 
-#[derive(Deserialize)]
-struct WorkspaceContent {
-    name: String,
-    lastwindow: String,
+/// What Hyprland draws from back to front. Inside a plane, the last window of `j/clients` is in front.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Plane {
+    Tiled,
+    Fullscreen,
+    Floating,
+    SpecialTiled,
+    SpecialFullscreen,
+    SpecialFloating,
+    Pinned,
 }
 
 const FULLSCREEN: u8 = 2;
+
+fn yes() -> bool {
+    true
+}
 
 impl Hyprland {
     /// `None` when the compositor is not Hyprland, an error when it is but cannot be reached.
@@ -98,7 +114,7 @@ impl Hyprland {
     }
 
     pub fn view(&self, target: &Toplevel) -> anyhow::Result<View> {
-        let answer = self.ask("[[BATCH]]j/clients;j/monitors;j/workspaces")?;
+        let answer = self.ask("[[BATCH]]j/clients;j/monitors")?;
         view(&answer, |client| client.is(target)).context("unexpected answer from Hyprland")
     }
 
@@ -123,15 +139,26 @@ fn view(answer: &str, is_target: impl Fn(&Client) -> bool) -> anyhow::Result<Vie
 
     let clients: Vec<Client> = serde_json::from_value(next()?)?;
     let monitors: Vec<Monitor> = serde_json::from_value(next()?)?;
-    let workspaces: Vec<WorkspaceContent> = serde_json::from_value(next()?)?;
 
-    let Some(client) = clients.iter().find(|client| is_target(client)) else { return Ok(View::HIDDEN) };
-    let Some(monitor) = monitors.iter().find(|monitor| monitor.id == client.monitor) else { return Ok(View::HIDDEN) };
+    let Some(index) = clients.iter().position(is_target) else { return Ok(View::HIDDEN) };
+    let target = &clients[index];
+    let Some(monitor) = monitors.iter().find(|monitor| monitor.id == target.monitor) else { return Ok(View::HIDDEN) };
 
-    let workspace = workspaces.iter().find(|workspace| workspace.name == client.workspace.name);
-    let is_active = workspace.is_some_and(|workspace| workspace.lastwindow == client.address);
+    let is_on_show = target.is_on_show(&monitors);
+    let depth = (target.plane(), index);
+    let above: Vec<&Client> = clients
+        .iter()
+        .enumerate()
+        .filter(|(index, client)| (client.plane(), *index) > depth && client.is_on_show(&monitors))
+        .map(|(_, client)| client)
+        .collect();
+    let is_covered = above.iter().any(|client| client.covers(target));
 
-    Ok(View { visible: is_active && monitor.shows(&client.workspace), placement: Some(client.placement(monitor)) })
+    Ok(View {
+        visible: is_on_show && !is_covered,
+        placement: Some(target.placement(monitor)),
+        can_change_silently: is_on_show && (target.fullscreen != FULLSCREEN || !above.is_empty()),
+    })
 }
 
 impl Client {
@@ -140,6 +167,44 @@ impl Client {
             Some(id) => *id == target.identifier,
             None => self.class == target.app && self.title == target.title,
         }
+    }
+
+    fn is_on_show(&self, monitors: &[Monitor]) -> bool {
+        let is_drawn = self.mapped && !self.hidden && self.accepts_input;
+
+        is_drawn && monitors.iter().any(|monitor| monitor.id == self.monitor && monitor.shows(&self.workspace))
+    }
+
+    fn plane(&self) -> Plane {
+        if self.pinned {
+            return Plane::Pinned;
+        }
+
+        match (self.workspace.is_special(), self.fullscreen > 0, self.floating) {
+            (false, true, _) => Plane::Fullscreen,
+            (false, false, true) => Plane::Floating,
+            (false, false, false) => Plane::Tiled,
+            (true, true, _) => Plane::SpecialFullscreen,
+            (true, false, true) => Plane::SpecialFloating,
+            (true, false, false) => Plane::SpecialTiled,
+        }
+    }
+
+    /// For a window drawn after `target`. Tiled windows share the screen: only an animation or a rounding makes them
+    /// overlap.
+    fn covers(&self, target: &Self) -> bool {
+        let is_neighbour = self.plane() == target.plane() && !self.floating && self.fullscreen == 0;
+
+        !is_neighbour && self.overlaps(target)
+    }
+
+    fn overlaps(&self, other: &Self) -> bool {
+        let shares = |start: i32, length: i32, other_start: i32, other_length: i32| {
+            start < other_start + other_length && other_start < start + length
+        };
+
+        shares(self.at.0, self.size.0, other.at.0, other.size.0)
+            && shares(self.at.1, self.size.1, other.at.1, other.size.1)
     }
 
     fn placement(&self, monitor: &Monitor) -> Placement {
@@ -156,9 +221,13 @@ impl Client {
 
 impl Monitor {
     fn shows(&self, workspace: &Workspace) -> bool {
-        let front =
-            if self.special_workspace.name.is_empty() { &self.active_workspace } else { &self.special_workspace };
-        front == workspace
+        self.active_workspace == *workspace || self.special_workspace == *workspace
+    }
+}
+
+impl Workspace {
+    fn is_special(&self) -> bool {
+        self.name.starts_with("special:")
     }
 }
 
@@ -168,26 +237,39 @@ mod tests {
 
     use super::*;
 
-    fn window(address: &str, monitor: i64, workspace: &str, fullscreen: u8) -> Value {
-        json!({
-            "address": address, "at": [2570, 40], "size": [1200, 700], "workspace": { "name": workspace },
-            "monitor": monitor, "class": "brave", "title": "video", "fullscreen": fullscreen,
-            "focusHistoryID": 0, "stableId": address,
-        })
+    const BESIDE: [i32; 2] = [3800, 40];
+    const OVER: [i32; 2] = [3000, 300];
+
+    /// A tiled window of the workspace on show, on the second screen, with what `changes` says instead.
+    fn window(id: &str, at: [i32; 2], changes: &Value) -> Value {
+        let mut window = json!({
+            "at": at, "size": [1200, 700], "workspace": { "name": "1" }, "monitor": 1,
+            "class": "brave", "title": "video", "fullscreen": 0, "floating": false, "pinned": false, "mapped": true,
+            "hidden": false, "acceptsInput": true, "focusHistoryID": 0, "stableId": id,
+        });
+        if let (Some(window), Some(changes)) = (window.as_object_mut(), changes.as_object()) {
+            window.extend(changes.clone());
+        }
+        window
     }
 
-    /// The target is the window `a`, on the workspace `1` of the second screen.
-    fn target_view(fullscreen: u8, front: &str, special: &str, last: &str) -> View {
-        let clients = json!([window("b", 1, "1", 0), window("a", 1, "1", fullscreen)]);
+    fn target(changes: &Value) -> Value {
+        window("target", [2570, 40], changes)
+    }
+
+    fn view_of(clients: &[Value], special: &str) -> View {
         let monitors = json!([
             { "id": 0, "name": "DP-1", "x": 0, "y": 0,
               "activeWorkspace": { "name": "2" }, "specialWorkspace": { "name": "" } },
             { "id": 1, "name": "DP-2", "x": 2560, "y": 0,
-              "activeWorkspace": { "name": front }, "specialWorkspace": { "name": special } },
+              "activeWorkspace": { "name": "1" }, "specialWorkspace": { "name": special } },
         ]);
-        let workspaces = json!([{ "name": "2", "lastwindow": "c" }, { "name": "1", "lastwindow": last }]);
-        let answer = format!("{clients}\n\n{monitors}\n\n{workspaces}");
-        view(&answer, |client| client.address == "a").unwrap_or(View::HIDDEN)
+        let answer = format!("{}\n\n{monitors}", json!(clients));
+        view(&answer, |client| client.stable_id.as_deref() == Some("target")).expect("a valid answer")
+    }
+
+    fn shows(clients: &[Value]) -> bool {
+        view_of(clients, "").visible
     }
 
     #[test]
@@ -201,22 +283,137 @@ mod tests {
 
     #[test]
     fn covers_the_window_from_the_corner_of_its_own_screen() {
-        let view = target_view(0, "1", "", "a");
         let window = Rect { x: 10, y: 40, width: 1200, height: 700 };
 
-        assert!(view.visible);
-        assert_eq!(view.placement, Some(Placement { output: "DP-2".into(), window: Some(window) }));
+        let placement = view_of(&[target(&json!({}))], "").placement;
+
+        assert_eq!(placement, Some(Placement { output: "DP-2".into(), window: Some(window) }));
     }
 
     #[test]
     fn covers_the_screen_when_fullscreen() {
-        assert_eq!(target_view(2, "1", "", "a").placement, Some(Placement { output: "DP-2".into(), window: None }));
+        let placement = view_of(&[target(&json!({ "fullscreen": 2 }))], "").placement;
+
+        assert_eq!(placement, Some(Placement { output: "DP-2".into(), window: None }));
     }
 
     #[test]
-    fn hides_behind_another_window_or_workspace() {
-        assert!(!target_view(2, "1", "", "b").visible, "another window of the workspace is active");
-        assert!(!target_view(2, "3", "", "a").visible, "another workspace is on show");
-        assert!(!target_view(2, "1", "special:notes", "a").visible, "a special workspace is open above");
+    fn stays_when_a_tiled_neighbour_has_the_focus() {
+        let unfocused = target(&json!({ "focusHistoryID": 1 }));
+
+        assert!(shows(&[unfocused.clone(), window("panel", BESIDE, &json!({}))]));
+        assert!(shows(&[unfocused, window("panel", OVER, &json!({}))]), "tiled windows never cover each other");
+    }
+
+    #[test]
+    fn hides_when_its_workspace_is_not_on_show() {
+        assert!(!shows(&[target(&json!({ "workspace": { "name": "3" } }))]));
+        assert!(!shows(&[target(&json!({ "workspace": { "name": "special:notes" } }))]));
+    }
+
+    #[test]
+    fn hides_as_a_background_tab_or_when_unmapped() {
+        assert!(!shows(&[target(&json!({ "acceptsInput": false }))]), "the background tab of a group");
+        assert!(!shows(&[target(&json!({ "hidden": true }))]));
+        assert!(!shows(&[target(&json!({ "mapped": false }))]));
+    }
+
+    #[test]
+    fn hides_under_a_fullscreen_or_maximized_window_of_its_workspace() {
+        for fullscreen in [1, 2] {
+            let covering = window("other", [2560, 0], &json!({ "fullscreen": fullscreen }));
+
+            assert!(!shows(&[covering.clone(), target(&json!({}))]), "fullscreen {fullscreen}");
+            assert!(shows(&[covering, target(&json!({ "floating": true }))]), "floating above it");
+        }
+    }
+
+    #[test]
+    fn hides_under_a_floating_window_only_where_they_overlap() {
+        for changes in [json!({ "floating": true }), json!({ "floating": true, "pinned": true })] {
+            assert!(!shows(&[window("other", OVER, &changes), target(&json!({}))]), "over, {changes}");
+            assert!(shows(&[target(&json!({})), window("other", BESIDE, &changes)]), "beside, {changes}");
+        }
+    }
+
+    #[test]
+    fn a_window_that_only_touches_the_edge_does_not_cover() {
+        assert!(shows(&[target(&json!({})), window("other", [3770, 40], &json!({ "floating": true }))]));
+        assert!(!shows(&[target(&json!({})), window("other", [3769, 40], &json!({ "floating": true }))]));
+    }
+
+    #[test]
+    fn a_floating_window_that_is_not_on_show_does_not_cover() {
+        let elsewhere = json!({ "floating": true, "workspace": { "name": "3" } });
+        let below_fullscreen = json!({ "floating": true, "acceptsInput": false });
+
+        assert!(shows(&[target(&json!({})), window("other", OVER, &elsewhere)]));
+        assert!(shows(&[target(&json!({ "fullscreen": 2 })), window("other", OVER, &below_fullscreen)]));
+    }
+
+    #[test]
+    fn a_floating_window_that_sticks_out_of_the_other_screen_covers() {
+        let astride = json!({ "floating": true, "monitor": 0, "workspace": { "name": "2" } });
+
+        assert!(!shows(&[target(&json!({})), window("other", [2000, 40], &astride)]));
+    }
+
+    #[test]
+    fn an_open_special_workspace_covers_where_its_windows_are() {
+        let special = json!({ "workspace": { "name": "special:notes" } });
+        let clients = |at| [window("notes", at, &special), target(&json!({ "floating": true }))];
+
+        assert!(!view_of(&clients(OVER), "special:notes").visible);
+        assert!(view_of(&clients(BESIDE), "special:notes").visible);
+        assert!(view_of(&clients(OVER), "").visible, "closed");
+    }
+
+    #[test]
+    fn a_target_in_the_open_special_workspace_shows_above_the_others() {
+        let clients = [
+            target(&json!({ "workspace": { "name": "special:notes" } })),
+            window("other", OVER, &json!({ "floating": true })),
+        ];
+
+        assert!(view_of(&clients, "special:notes").visible);
+    }
+
+    #[test]
+    fn a_fullscreen_target_ignores_the_focus_elsewhere_but_not_a_window_above_it() {
+        let fullscreen =
+            target(&json!({ "at": [2560, 0], "size": [2560, 1440], "fullscreen": 2, "focusHistoryID": 1 }));
+        let other_screen = window("other", [0, 0], &json!({ "monitor": 0, "workspace": { "name": "2" } }));
+        let above = window("other", OVER, &json!({ "floating": true }));
+
+        assert!(shows(&[fullscreen.clone(), other_screen]));
+        assert!(!shows(&[above, fullscreen]));
+    }
+
+    #[test]
+    fn the_last_of_two_floating_windows_is_the_one_in_front() {
+        let floating = json!({ "floating": true });
+        let other = window("other", OVER, &floating);
+
+        assert!(shows(&[other.clone(), target(&floating)]));
+        assert!(!shows(&[target(&floating), other]));
+    }
+
+    #[test]
+    fn a_pinned_window_is_in_front_of_any_other() {
+        let pinned = json!({ "floating": true, "pinned": true });
+
+        assert!(shows(&[target(&pinned), window("other", OVER, &json!({ "floating": true }))]));
+        assert!(!shows(&[window("other", OVER, &pinned), target(&json!({ "floating": true }))]));
+    }
+
+    #[test]
+    fn keeps_looking_only_while_a_silent_move_can_change_the_answer() {
+        let fullscreen = json!({ "fullscreen": 2 });
+        let above = window("other", OVER, &json!({ "floating": true }));
+
+        assert!(view_of(&[target(&json!({})), above.clone()], "").can_change_silently, "covered, may be uncovered");
+        assert!(view_of(&[target(&fullscreen), above], "").can_change_silently);
+        assert!(!view_of(&[target(&fullscreen)], "").can_change_silently);
+        assert!(!view_of(&[target(&json!({ "workspace": { "name": "3" } }))], "").can_change_silently);
     }
 }

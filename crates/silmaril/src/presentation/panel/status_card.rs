@@ -65,9 +65,7 @@ fn message(state: &PanelState) -> String {
 
     match (session.phase, &session.neural_off) {
         (Phase::Starting, _) => "Opening the overlay.".to_owned(),
-        (Phase::Hidden, _) => "The overlay waits for its window to be the active one. Move this panel to another \
-                               screen to see changes live."
-            .to_owned(),
+        (Phase::Hidden, _) => "The video is covered or not on screen. The effect comes back with it.".to_owned(),
         (Phase::Running, Some(reason)) => format!("DLSS 5 is not running: {reason}."),
         (Phase::Running, None) if session.neural_ms > 0.0 => {
             format!("DLSS 5 takes {:.1} ms of each frame.", session.neural_ms)

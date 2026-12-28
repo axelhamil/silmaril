@@ -35,7 +35,7 @@ pub enum Event<'a> {
     Frame(&'a wgpu::Texture),
     /// The overlay changed size, in physical pixels.
     Resized { width: u32, height: u32 },
-    /// The target left or came back to the front of its screen. While hidden the overlay must be transparent.
+    /// The target got covered or left the screen, or came back. While hidden the overlay must be transparent.
     Visible(bool),
     /// Nothing happened for a while (at most 50 ms): time to look at commands.
     Idle,

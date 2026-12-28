@@ -6,6 +6,9 @@ The overlay must be transparent while hidden, and let every input through.
 
 - Under an opaque overlay, Hyprland 0.57.2 keeps the window playing and leaves the overlay out of its capture: no alpha trick needed.
 - The compositor copies the window at every screen refresh, changed or not, and presenting the overlay causes one more. Identical frames must be dropped before `Event::Frame`, or a paused video is processed for ever.
+- Hyprland 0.57.2 draws tiled, then fullscreen, floating, special workspace and pinned windows. Inside each of these, `j/clients` goes from back to front. `focusHistoryID` does not tell the stacking: a floating window can have the focus and stay below.
+- In `j/clients`, the background tab of a group has `hidden: false`: only `acceptsInput` tells it, and also what a fullscreen or maximized window hides.
+- Hyprland sends no event for a window moved, resized or raised: `tracker.rs` asks again every 50 ms while that can change the answer.
 - Test with your own windows, never by changing the user's windows or compositor config.
 
 ## macOS
