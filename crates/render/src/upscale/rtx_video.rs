@@ -2,11 +2,11 @@ use std::time::Instant;
 
 use anyhow::Context;
 use silmaril_settings::VideoQuality;
-use silmaril_vsr::{Level, Package, SuperResolution, VulkanDevice};
+use silmaril_vsr::{Level, LoadedEffect, Package, SuperResolution, VulkanDevice};
 
 use super::fsr::Fsr;
 use super::{Picture, Upscale};
-use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
+use crate::engine::{BackgroundLoad, EngineState, take_video_memory, wait_for_last_frames};
 use crate::gpu::interop;
 use crate::layout::Size;
 use crate::passes::{DrawPass, Passes, shader};
@@ -101,7 +101,11 @@ impl RtxVideo {
         let load = move || {
             let started = Instant::now();
             // SAFETY: the handles come from `device`, kept alive by this clone, then by the engine.
-            let effect = unsafe { SuperResolution::new(vulkan, &package, job.from, job.to, job.level) };
+            let loaded = unsafe { LoadedEffect::new(vulkan, &package, job.from, job.to, job.level) };
+            let effect = loaded.and_then(|loaded| {
+                let _alone = take_video_memory();
+                loaded.prepare()
+            });
             drop(device);
             if effect.is_ok() {
                 log::info!("{job:?} loaded in {} ms", started.elapsed().as_millis());

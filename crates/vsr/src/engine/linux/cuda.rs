@@ -69,6 +69,7 @@ driver! {
     device_uuid = b"cuDeviceGetUuid_v2\0" (*mut [u8; 16], c_int);
     retain_context = b"cuDevicePrimaryCtxRetain\0" (*mut RawContext, c_int);
     release_context = b"cuDevicePrimaryCtxRelease_v2\0" (c_int);
+    memory = b"cuMemGetInfo_v2\0" (*mut usize, *mut usize);
     set_current = b"cuCtxSetCurrent\0" (RawContext);
     create_stream = b"cuStreamCreate\0" (*mut Stream, c_uint);
     synchronize = b"cuStreamSynchronize\0" (Stream);
@@ -161,6 +162,14 @@ impl Context {
     pub fn make_current(&self) -> anyhow::Result<()> {
         // SAFETY: the context is retained for as long as `self`.
         self.driver.check("enter the context", unsafe { (self.driver.set_current)(self.raw) })
+    }
+
+    /// The video memory no program holds, in bytes. The context must be current.
+    pub fn free_memory(&self) -> anyhow::Result<u64> {
+        let (mut free, mut total) = (0, 0);
+        // SAFETY: both are live.
+        self.driver.check("read the free memory", unsafe { (self.driver.memory)(&mut free, &mut total) })?;
+        Ok(u64::try_from(free)?)
     }
 
     pub fn wait(&self) -> anyhow::Result<()> {

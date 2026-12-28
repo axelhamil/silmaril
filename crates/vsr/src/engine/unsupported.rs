@@ -23,6 +23,10 @@ impl Effect {
         match self.0 {}
     }
 
+    pub fn free_memory(&self) -> anyhow::Result<u64> {
+        match self.0 {}
+    }
+
     pub fn run(&mut self) -> anyhow::Result<()> {
         match self.0 {}
     }

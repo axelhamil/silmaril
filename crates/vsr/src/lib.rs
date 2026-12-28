@@ -7,6 +7,7 @@
 #[cfg_attr(all(target_os = "linux", target_arch = "x86_64"), path = "engine/linux/mod.rs")]
 #[cfg_attr(not(all(target_os = "linux", target_arch = "x86_64")), path = "engine/unsupported.rs")]
 mod engine;
+mod memory;
 mod package;
 
 use ash::vk;
@@ -42,17 +43,23 @@ pub enum Level {
     Ultra,
 }
 
-/// The effect for one input size, one output size and one level.
+/// The effect with its network, before it has the memory it works in.
+pub struct LoadedEffect {
+    effect: engine::Effect,
+    needed: u64,
+}
+
+/// The effect for one input size, one output size and one level, with all the memory it will ever take.
 pub struct SuperResolution {
     effect: engine::Effect,
 }
 
-impl SuperResolution {
+impl LoadedEffect {
     /// Loads the libraries the first time, then the network. Takes a noticeable time: never call it per frame.
     ///
     /// # Safety
     /// The handles of `device` must be live and outlive the effect. Before the drop, the caller's own work on
-    /// [`Self::input`] and [`Self::output`] must be complete: the drop frees them.
+    /// [`SuperResolution::input`] and [`SuperResolution::output`] must be complete: the drop frees them.
     pub unsafe fn new(
         device: VulkanDevice,
         package: &Package,
@@ -62,9 +69,22 @@ impl SuperResolution {
     ) -> anyhow::Result<Self> {
         // SAFETY: the same contract.
         let effect = unsafe { engine::Effect::new(device, package, input, output, level) }?;
-        Ok(Self { effect })
+        Ok(Self { effect, needed: memory::needed(input, output, level) })
     }
 
+    /// Takes the working memory, or refuses when the card has too little left. Nothing else in the process may take
+    /// video memory meanwhile: between the check and the use, it would take the place that was found.
+    ///
+    /// NVIDIA's library takes that memory on its first run and keeps it: no later run takes any. When some is missing it
+    /// says nothing and computes at addresses that lead nowhere, which kills every CUDA context of the process.
+    pub fn prepare(mut self) -> anyhow::Result<SuperResolution> {
+        memory::check(self.effect.free_memory()?, self.needed)?;
+        self.effect.run()?;
+        Ok(SuperResolution { effect: self.effect })
+    }
+}
+
+impl SuperResolution {
     /// To fill before [`Self::run`].
     pub fn input(&self) -> PictureBuffer {
         self.effect.input()

@@ -7,7 +7,7 @@ use silmaril_neural::model::{Model, Network};
 use silmaril_neural::{Conditioning, NeuralPass, VulkanHandles};
 use silmaril_settings::{Settings, Style};
 
-use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
+use crate::engine::{BackgroundLoad, EngineState, take_video_memory, wait_for_last_frames};
 use crate::gpu::{Gpu, interop};
 use crate::layout::Size;
 use crate::passes::Passes;
@@ -138,6 +138,7 @@ impl NeuralStage {
         let device = self.device.clone();
 
         let build = move || {
+            let _alone = take_video_memory();
             let started = Instant::now();
             // SAFETY: the handles come from `device`, opened with the features of the engine and kept alive by this
             // clone, then by the stage. Its queue is reserved to the engine and only one pass exists at a time.

@@ -88,6 +88,14 @@ impl EngineError {
     }
 }
 
+/// The engine only gives the call that failed and its `VkResult`.
+fn failure(message: &str) -> anyhow::Error {
+    if message.ends_with(&format!("failed: {}", vk::Result::ERROR_OUT_OF_DEVICE_MEMORY.as_raw())) {
+        return anyhow!("not enough video memory for the network");
+    }
+    anyhow!("the neural engine failed to start: {message}")
+}
+
 #[repr(C)]
 struct RawPass {
     _opaque: [u8; 0],
@@ -135,7 +143,7 @@ impl Pass {
         // SAFETY: the caller vouches for the handles, and the other pointers are live for the call; the assets the
         // engine keeps are never freed.
         let raw = unsafe { silmaril_pass_create(&info, &mut layout, &mut error) };
-        let raw = NonNull::new(raw).ok_or_else(|| anyhow!("the neural engine failed to start: {}", error.message()))?;
+        let raw = NonNull::new(raw).ok_or_else(|| failure(&error.message()))?;
 
         Ok(Self { raw, layout })
     }
