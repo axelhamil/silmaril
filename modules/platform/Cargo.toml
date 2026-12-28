@@ -36,7 +36,7 @@ objc2-screen-capture-kit = "0.3.2"
 [target.'cfg(target_os = "linux")'.dependencies]
 async-io = "2"
 futures-lite = "2"
-libloading = "0.8"
+libloading = "0.9"
 ash.workspace = true
 rustix = { version = "1", features = ["event", "fs", "mm", "time"] }
 serde.workspace = true
