@@ -13,7 +13,7 @@ mod snapshot;
 use std::{any::Any, sync::Arc};
 
 use anyhow::Context;
-use silmaril_platform::{Platform, Session};
+use silmaril_platform::{Platform, Session, Target};
 use silmaril_render::Gpu;
 use silmaril_settings::Settings;
 
@@ -21,14 +21,14 @@ use self::{
     frame_loop::{FrameLoop, Installed, Window},
     screen::Screen,
 };
-use super::{desktop::to_target, model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
+use super::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
 use crate::{
     application::{
         error::{AppError, AppResult},
         ports::overlay_launcher::OverlayLauncher,
         services::live_session::LiveSession,
     },
-    domain::session::{SessionStatus, WindowChoice},
+    domain::session::SessionStatus,
 };
 
 /// Opens the way in for those who drive the overlay. What it returns closes it when dropped.
@@ -47,15 +47,15 @@ impl InProcessOverlay {
         Self { models, rtx_video, serve }
     }
 
-    fn run(&self, window: &WindowChoice, settings: Settings) -> anyhow::Result<()> {
+    fn run(&self, target: &Target, settings: Settings) -> anyhow::Result<()> {
         #[cfg(target_os = "linux")]
         open_files::raise_limit();
 
-        let (live, commands) = LiveSession::new(wanted(window));
+        let (live, commands) = LiveSession::new(wanted(target));
         let live = Arc::new(live);
         let _way_in = (self.serve)(live.clone())?;
 
-        let mut session = Session::open(&to_target(window))?;
+        let mut session = Session::open(target)?;
         let name = session.title().to_owned();
         live.publish(SessionStatus { window: name.clone(), ..SessionStatus::default() });
 
@@ -70,16 +70,16 @@ impl InProcessOverlay {
 }
 
 impl OverlayLauncher for InProcessOverlay {
-    fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()> {
-        self.run(window, settings).map_err(AppError::Session)
+    fn launch(&self, target: &Target, settings: Settings) -> AppResult<()> {
+        self.run(target, settings).map_err(AppError::Session)
     }
 }
 
 /// Only until the window is found, which can take the user a while when the desktop asks which one to share.
-fn wanted(window: &WindowChoice) -> SessionStatus {
-    let window = match window {
-        WindowChoice::Matching(text) => text.clone(),
-        WindowChoice::Focused => "the focused window".to_owned(),
+fn wanted(target: &Target) -> SessionStatus {
+    let window = match target {
+        Target::Matching(text) => text.clone(),
+        Target::Focused => "the focused window".to_owned(),
     };
 
     SessionStatus { window, ..SessionStatus::default() }

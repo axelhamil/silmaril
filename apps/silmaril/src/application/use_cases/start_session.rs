@@ -1,13 +1,11 @@
 use std::sync::Arc;
 
+use silmaril_platform::{Target, WindowCatalog};
 use silmaril_settings::SettingsRepository;
 
-use crate::{
-    application::{
-        error::AppResult,
-        ports::{overlay_launcher::OverlayLauncher, session_control::SessionControl, window_catalog::WindowCatalog},
-    },
-    domain::session::WindowChoice,
+use crate::application::{
+    error::AppResult,
+    ports::{overlay_launcher::OverlayLauncher, session_control::SessionControl},
 };
 
 /// One overlay at a time: the one that runs makes way for the new one, once that one is known to have a window.
@@ -30,12 +28,12 @@ impl StartSession {
     }
 
     pub fn execute(&self, window: Option<&str>) -> AppResult<()> {
-        let window = WindowChoice::from_text(window);
+        let target = Target::from_text(window);
         let settings = self.settings.load()?;
-        self.windows.check(&window)?;
+        self.windows.check(&target)?;
 
         self.session.stop()?;
 
-        self.launcher.launch(&window, settings)
+        self.launcher.launch(&target, settings)
     }
 }

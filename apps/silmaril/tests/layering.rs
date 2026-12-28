@@ -13,7 +13,7 @@ const FORBIDDEN: [(&str, &[&str]); 4] = [
             "application",
             "infrastructure",
             "presentation",
-            "silmaril_platform",
+            "silmaril_platform::Session",
             "silmaril_render",
             "silmaril_neural",
             "silmaril_vsr",
@@ -27,7 +27,7 @@ const FORBIDDEN: [(&str, &[&str]); 4] = [
         &[
             "infrastructure",
             "presentation",
-            "silmaril_platform",
+            "silmaril_platform::Session",
             "silmaril_render",
             "silmaril_neural",
             "silmaril_vsr",
@@ -39,7 +39,14 @@ const FORBIDDEN: [(&str, &[&str]); 4] = [
     ("infrastructure", &["presentation", "egui"]),
     (
         "presentation",
-        &["infrastructure", "silmaril_platform", "silmaril_render", "silmaril_neural", "silmaril_vsr", "wgpu::"],
+        &[
+            "infrastructure",
+            "silmaril_platform::Session",
+            "silmaril_render",
+            "silmaril_neural",
+            "silmaril_vsr",
+            "wgpu::",
+        ],
     ),
 ];
 

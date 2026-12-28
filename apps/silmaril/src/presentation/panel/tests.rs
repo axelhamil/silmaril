@@ -5,6 +5,7 @@ use egui_kittest::{
     Harness,
     kittest::{NodeT, Queryable},
 };
+use silmaril_platform::WindowInfo;
 use silmaril_settings::{
     Block, History, Network, Order, PresetName, SettingKey, Settings, Step, Upscaler, VideoQuality,
 };
@@ -19,7 +20,6 @@ use crate::{
     domain::{
         machine::{Machine, rtx_video::RtxVideoPackage},
         session::{Phase, SessionStatus},
-        window::Window,
     },
 };
 
@@ -50,8 +50,8 @@ fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
     harness
 }
 
-pub fn window(title: &str) -> Window {
-    Window { id: title.to_owned(), app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
+pub fn window(title: &str) -> WindowInfo {
+    WindowInfo { id: title.to_owned(), app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
 }
 
 /// A computer that can do everything, with a video open and every step unfolded.
@@ -585,7 +585,7 @@ fn the_chosen_window_stays_chosen_until_it_closes() {
     state.show_windows(vec![window("Twitch"), window("YouTube")]);
     assert_eq!(state.window, Some(window("YouTube")));
 
-    let next_video = Window { title: "The next video".to_owned(), ..window("YouTube") };
+    let next_video = WindowInfo { title: "The next video".to_owned(), ..window("YouTube") };
     state.receive(Signal::Windows(vec![window("Twitch"), next_video.clone()]));
     assert_eq!(state.window, Some(next_video));
 

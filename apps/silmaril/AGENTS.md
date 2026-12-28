@@ -4,7 +4,7 @@
 
 `presentation` → `application` (use cases, event handlers, ports) → `domain`. `infrastructure` implements the ports. `main.rs` only wires them.
 
-- `domain` and `application` touch no file, socket, GPU or screen, and do not depend on the platform, render, neural or vsr crates. `presentation` names no adapter either. `tests/layering.rs` enforces it.
+- `domain` and `application` touch no file, socket, GPU or screen. `application` and `presentation` take the domain types, ports and use cases of the modules as they are, never one of their adapters. `tests/layering.rs` enforces it.
 - What the user asks for, from the command line or the panel, goes through a use case, of the app when it joins several modules, of the module otherwise. A call that would only be passed on goes to the port.
 - A use case of a module ends on a fact (`SettingsChanged`), and what the app does about it is a handler of `application/event_handlers/`, wired in `main.rs`. A fact exists only if someone listens. `Signal` is how the panel hears, the socket messages how 2 processes talk: neither is a fact.
 - The frame loop is infrastructure and calls the renderer directly: no use case or port per frame.

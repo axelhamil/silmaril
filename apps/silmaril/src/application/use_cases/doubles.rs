@@ -5,6 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use silmaril_platform::{Mechanism, PlatformError, PlatformResult, Target, WindowCatalog, WindowInfo};
 use silmaril_settings::{Network, Settings, TomlPresets, TomlSettings};
 use tempfile::TempDir;
 
@@ -22,13 +23,11 @@ use crate::{
             session_control::SessionControl,
             update_record_repository::UpdateRecordRepository,
             video_package::VideoPackage,
-            window_catalog::{DesktopReport, WindowCatalog},
         },
     },
     domain::{
-        session::{SessionStatus, WindowChoice},
+        session::SessionStatus,
         update::{record::UpdateRecord, version::Version},
-        window::Window,
     },
 };
 
@@ -49,7 +48,7 @@ pub struct World {
     pub has_rtx_video: Mutex<bool>,
     pub overlay: Mutex<Option<Overlay>>,
     pub pictures: Mutex<Vec<PathBuf>>,
-    pub windows: Vec<Window>,
+    pub windows: Vec<WindowInfo>,
     /// The latest release, `None` when the network fails.
     pub release: Mutex<Option<&'static str>>,
     /// How many times it was asked for.
@@ -63,7 +62,7 @@ pub struct World {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Overlay {
-    pub window: WindowChoice,
+    pub target: Target,
     pub settings: Settings,
     pub models: Vec<Network>,
     pub has_rtx_video: bool,
@@ -72,7 +71,7 @@ pub struct Overlay {
 impl World {
     pub fn with_overlay_on(self, window: &str) -> Self {
         let overlay = Overlay {
-            window: WindowChoice::Matching(window.to_owned()),
+            target: Target::Matching(window.to_owned()),
             settings: Settings::default(),
             models: Vec::new(),
             has_rtx_video: false,
@@ -184,34 +183,34 @@ impl SessionControl for World {
 }
 
 impl OverlayLauncher for World {
-    fn launch(&self, window: &WindowChoice, settings: Settings) -> AppResult<()> {
+    fn launch(&self, target: &Target, settings: Settings) -> AppResult<()> {
         let mut overlay = lock(&self.overlay);
         if overlay.is_some() {
             return Err(AppError::Session(anyhow::anyhow!("an overlay already runs")));
         }
 
         *overlay =
-            Some(Overlay { window: window.clone(), settings, models: Vec::new(), has_rtx_video: self.is_installed() });
+            Some(Overlay { target: target.clone(), settings, models: Vec::new(), has_rtx_video: self.is_installed() });
         Ok(())
     }
 }
 
 impl WindowCatalog for World {
-    fn windows(&self) -> AppResult<Vec<Window>> {
+    fn windows(&self) -> PlatformResult<Vec<WindowInfo>> {
         Ok(self.windows.clone())
     }
 
-    fn check(&self, window: &WindowChoice) -> AppResult<()> {
-        let is_there = match window {
-            WindowChoice::Focused => true,
-            WindowChoice::Matching(text) => self.windows.iter().any(|window| window.title.contains(text)),
+    fn check(&self, target: &Target) -> PlatformResult<()> {
+        let is_there = match target {
+            Target::Focused => true,
+            Target::Matching(text) => self.windows.iter().any(|window| window.title.contains(text)),
         };
 
-        if is_there { Ok(()) } else { Err(AppError::Session(anyhow::anyhow!("no such window"))) }
+        if is_there { Ok(()) } else { Err(PlatformError::Target(anyhow::anyhow!("no such window"))) }
     }
 
-    fn desktop(&self) -> AppResult<DesktopReport> {
-        Ok(DesktopReport { name: "Test desktop".to_owned(), limit: self.desktop_limit.map(str::to_owned) })
+    fn mechanism(&self) -> PlatformResult<Mechanism> {
+        Ok(Mechanism { name: "Test desktop", limit: self.desktop_limit.map(str::to_owned) })
     }
 }
 

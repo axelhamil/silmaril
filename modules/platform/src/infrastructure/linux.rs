@@ -13,20 +13,23 @@ mod tracker;
 mod wayland;
 mod x11;
 
-use std::ops::ControlFlow;
-use std::time::{Duration, Instant};
+use std::{
+    ops::ControlFlow,
+    time::{Duration, Instant},
+};
 
-use self::contracts::{Capture, Display, Screen, Source};
-use self::desktop::Desktop;
 pub use self::shared_buffers::Browser;
-use self::tracker::Tracker;
-use crate::domain::view::Found;
-use crate::{Event, Mechanism, Platform, Target, WindowInfo};
+use self::{
+    contracts::{Capture, Display, Screen, Source},
+    desktop::Desktop,
+    tracker::Tracker,
+};
+use crate::{Mechanism, Platform, SessionEvent, Target, WindowInfo, domain::view::Found};
 
 const IDLE_AFTER: Duration = Duration::from_millis(50);
 
 type Flow = anyhow::Result<ControlFlow<()>>;
-type OnEvent<'a> = &'a mut dyn FnMut(Event<'_>) -> Flow;
+type OnEvent<'a> = &'a mut dyn FnMut(SessionEvent<'_>) -> Flow;
 
 pub struct Session {
     screen: Box<dyn Screen>,
@@ -97,7 +100,7 @@ impl Platform for Session {
         &mut self,
         device: &wgpu::Device,
         queue: &wgpu::Queue,
-        on_event: &mut dyn FnMut(Event<'_>) -> anyhow::Result<ControlFlow<()>>,
+        on_event: &mut dyn FnMut(SessionEvent<'_>) -> anyhow::Result<ControlFlow<()>>,
     ) -> anyhow::Result<()> {
         let capture = self.source.start(device, queue)?;
         let mut running = Running { session: self, capture, on_event, notified: Instant::now() };
@@ -126,7 +129,7 @@ impl Running<'_> {
         }
 
         self.capture.pause();
-        self.notify(Event::Visible(false))
+        self.notify(SessionEvent::Visible(false))
     }
 
     fn turn(&mut self) -> Flow {
@@ -147,7 +150,7 @@ impl Running<'_> {
         self.show_frame()
     }
 
-    /// Until something happens on the desktop, or it is time for [`Event::Idle`].
+    /// Until something happens on the desktop, or it is time for [`SessionEvent::Idle`].
     fn wait(&self) -> anyhow::Result<()> {
         let events = [self.session.tracker.events(), self.capture.events()];
         let others: Vec<_> = events.into_iter().flatten().collect();
@@ -168,31 +171,31 @@ impl Running<'_> {
         self.session.visible = view.visible;
         self.session.screen.show(view.visible)?;
         self.capture.pause();
-        self.notify(Event::Visible(view.visible))
+        self.notify(SessionEvent::Visible(view.visible))
     }
 
     fn update_size(&mut self) -> Flow {
         let Some((width, height)) = self.session.screen.update() else { return Ok(ControlFlow::Continue(())) };
 
         self.capture.redeliver();
-        self.notify(Event::Resized { width, height })
+        self.notify(SessionEvent::Resized { width, height })
     }
 
     fn show_frame(&mut self) -> Flow {
         let frame = if self.session.visible { self.capture.take()? } else { None };
         if let Some(frame) = frame {
             self.session.screen.fit((frame.width(), frame.height()));
-            return self.notify(Event::Frame(&frame));
+            return self.notify(SessionEvent::Frame(&frame));
         }
         if self.notified.elapsed() < IDLE_AFTER {
             return Ok(ControlFlow::Continue(()));
         }
 
         self.notified = Instant::now();
-        (self.on_event)(Event::Idle)
+        (self.on_event)(SessionEvent::Idle)
     }
 
-    fn notify(&mut self, event: Event<'_>) -> Flow {
+    fn notify(&mut self, event: SessionEvent<'_>) -> Flow {
         let flow = (self.on_event)(event);
         self.notified = Instant::now();
         flow

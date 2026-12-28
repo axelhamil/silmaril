@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use silmaril_platform::WindowInfo;
 use silmaril_settings::{History, PresetBook, SettingKey, Settings, Step};
 
 use crate::{
@@ -8,7 +9,6 @@ use crate::{
         machine::{Machine, neural_standing::NeuralStanding, rtx_video::RtxVideoPackage},
         session::SessionStatus,
         update::version::Version,
-        window::Window,
     },
 };
 
@@ -23,10 +23,10 @@ pub struct PanelState {
     pub session: Option<SessionStatus>,
     /// Between the click on start and the first news of the overlay.
     pub is_launching: bool,
-    pub windows: Vec<Window>,
+    pub windows: Vec<WindowInfo>,
     /// What the user must know before starting on this desktop.
     pub desktop_limit: Option<String>,
-    pub window: Option<Window>,
+    pub window: Option<WindowInfo>,
     pub machine: Machine,
     pub is_importing: bool,
     /// What NVIDIA offers, on a system where RTX Video can run.
@@ -186,7 +186,7 @@ impl PanelState {
     }
 
     /// Keeps the chosen window while it is open. Otherwise takes the first of the list.
-    pub fn show_windows(&mut self, windows: Vec<Window>) {
+    pub fn show_windows(&mut self, windows: Vec<WindowInfo>) {
         let still_open = self.window.as_ref().and_then(|chosen| windows.iter().find(|window| window.is_same(chosen)));
 
         self.window = still_open.or(windows.first()).cloned();

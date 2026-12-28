@@ -1,8 +1,8 @@
 //! The adapters of the ports.
 
-pub mod desktop;
 pub mod detached_overlay;
 pub mod github_releases;
+pub mod graphics_cards;
 pub mod guide_mark;
 pub mod model_folder;
 pub mod overlay;

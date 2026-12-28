@@ -7,15 +7,13 @@ use std::{
 };
 
 use anyhow::Context;
+use silmaril_platform::Target;
 use silmaril_settings::Settings;
 
-use crate::{
-    application::{
-        error::{AppError, AppResult},
-        ports::overlay_launcher::OverlayLauncher,
-        signals::{Emit, Signal},
-    },
-    domain::session::WindowChoice,
+use crate::application::{
+    error::{AppError, AppResult},
+    ports::overlay_launcher::OverlayLauncher,
+    signals::{Emit, Signal},
 };
 
 /// Runs the overlay as `silmaril start` in a process of its own, with its own GPU device: the panel can redraw, freeze
@@ -30,7 +28,7 @@ impl DetachedOverlay {
         Self { log, emit }
     }
 
-    fn spawn(&self, window: &WindowChoice) -> anyhow::Result<()> {
+    fn spawn(&self, target: &Target) -> anyhow::Result<()> {
         if let Some(folder) = self.log.parent() {
             fs::create_dir_all(folder)?;
         }
@@ -38,7 +36,7 @@ impl DetachedOverlay {
 
         let mut command = Command::new(std::env::current_exe()?);
         command.arg("start").stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).process_group(0);
-        if let WindowChoice::Matching(text) = window {
+        if let Target::Matching(text) = target {
             command.arg(format!("--window={text}"));
         }
         let child = command.spawn().context("cannot start the overlay")?;
@@ -51,8 +49,8 @@ impl DetachedOverlay {
 }
 
 impl OverlayLauncher for DetachedOverlay {
-    fn launch(&self, window: &WindowChoice, _settings: Settings) -> AppResult<()> {
-        self.spawn(window).map_err(AppError::Session)
+    fn launch(&self, target: &Target, _settings: Settings) -> AppResult<()> {
+        self.spawn(target).map_err(AppError::Session)
     }
 }
 

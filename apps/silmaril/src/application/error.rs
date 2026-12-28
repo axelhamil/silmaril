@@ -1,3 +1,4 @@
+use silmaril_platform::PlatformError;
 use silmaril_settings::SettingsError;
 
 pub type AppResult<T> = Result<T, AppError>;
@@ -7,6 +8,8 @@ pub type AppResult<T> = Result<T, AppError>;
 pub enum AppError {
     #[error(transparent)]
     Settings(#[from] SettingsError),
+    #[error(transparent)]
+    Platform(#[from] PlatformError),
     #[error("nothing is running: start the effect first")]
     NothingRuns,
     #[error("{0:#}")]
@@ -19,8 +22,6 @@ pub enum AppError {
     Releases(anyhow::Error),
     #[error("{0:#}")]
     Session(anyhow::Error),
-    #[error("cannot list the windows: {0:#}")]
-    Windows(anyhow::Error),
     #[error("{0:#}")]
     Gpu(anyhow::Error),
 }

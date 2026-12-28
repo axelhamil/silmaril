@@ -7,24 +7,6 @@ use silmaril_settings::Upscaler;
 
 use self::step_times::StepTimes;
 
-/// The window to enhance.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum WindowChoice {
-    #[default]
-    Focused,
-    /// First window whose application or title contains the text.
-    Matching(String),
-}
-
-impl WindowChoice {
-    pub fn from_text(text: Option<&str>) -> Self {
-        match text.map(str::trim) {
-            None | Some("") => Self::Focused,
-            Some(text) => Self::Matching(text.to_owned()),
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Phase {

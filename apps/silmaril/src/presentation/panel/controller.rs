@@ -10,6 +10,7 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+use silmaril_platform::{ListWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, BuiltIn, DeletePreset, History, LiveSettings, PresetBook, PresetPick, PresetRepository, RenamePreset,
     SavePreset, SettingsResult,
@@ -30,8 +31,7 @@ use crate::{
         signals::{Emit, Signal},
         use_cases::{
             dismiss_update::DismissUpdate, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
-            list_windows::ListWindows, look_for_update::LookForUpdate, start_session::StartSession,
-            take_screenshot::TakeScreenshot,
+            look_for_update::LookForUpdate, start_session::StartSession, take_screenshot::TakeScreenshot,
         },
     },
     domain::{
@@ -50,7 +50,8 @@ pub struct PanelUseCases {
     pub start: StartSession,
     pub session: Arc<dyn SessionControl>,
     pub take_screenshot: TakeScreenshot,
-    pub windows: ListWindows,
+    pub list_windows: ListWindows,
+    pub windows: Arc<dyn WindowCatalog>,
     pub live_settings: LiveSettings,
     pub apply_preset: ApplyPreset,
     pub save_preset: SavePreset,
@@ -103,7 +104,7 @@ impl PanelController {
         let state = PanelState {
             machine: Machine { imported: use_cases.models.imported(), ..Machine::default() },
             rtx_video_offer: use_cases.rtx_video.offer().ok(),
-            desktop_limit: use_cases.windows.limit(),
+            desktop_limit: use_cases.windows.mechanism().ok().and_then(|mechanism| mechanism.limit),
             is_guided: !use_cases.guide.is_done(),
             ..PanelState::default()
         };
@@ -152,7 +153,7 @@ impl PanelController {
     }
 
     fn refresh_windows(&mut self) {
-        if let Some(windows) = self.attempt(|use_cases| use_cases.windows.execute()) {
+        if let Some(windows) = self.attempt(|use_cases| use_cases.list_windows.execute()) {
             self.state.show_windows(windows);
         }
     }
@@ -171,8 +172,8 @@ impl PanelController {
             return;
         }
 
-        let (windows, emit) = (self.use_cases.windows.clone(), self.emit.clone());
-        let reader = thread::spawn(move || match windows.execute() {
+        let (list, emit) = (self.use_cases.list_windows.clone(), self.emit.clone());
+        let reader = thread::spawn(move || match list.execute() {
             Ok(windows) => emit(Signal::Windows(windows)),
             // Told when the user asks for the list.
             Err(error) => log::debug!("{error}"),

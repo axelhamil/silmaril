@@ -6,6 +6,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+use silmaril_platform::{Target, WindowInfo};
 use silmaril_settings::{Network, Settings, SettingsRepository};
 
 use super::{
@@ -14,26 +15,22 @@ use super::{
     doubles::World,
     import_model::ImportModel,
     install_rtx_video::{InstallOutcome, InstallRtxVideo},
-    list_windows::ListWindows,
     look_for_update::LookForUpdate,
     remove_rtx_video::RemoveRtxVideo,
     take_screenshot::TakeScreenshot,
     toggle_session::ToggleSession,
 };
-use crate::{
-    application::{error::AppError, ports::video_package::VideoPackage},
-    domain::{session::WindowChoice, window::Window},
-};
+use crate::application::{error::AppError, ports::video_package::VideoPackage};
 
 #[test]
 fn starting_replaces_the_running_overlay() {
-    let windows = vec![Window { title: "YouTube".to_owned(), ..Window::default() }];
+    let windows = vec![WindowInfo { title: "YouTube".to_owned(), ..WindowInfo::default() }];
     let world = Arc::new(World { windows, ..World::default() }.with_overlay_on("Twitch"));
 
     world.start().execute(Some("YouTube")).expect("the first overlay makes way");
 
     let overlay = world.overlay().expect("an overlay runs");
-    assert_eq!(overlay.window, WindowChoice::Matching("YouTube".to_owned()));
+    assert_eq!(overlay.target, Target::Matching("YouTube".to_owned()));
 }
 
 #[test]
@@ -56,7 +53,7 @@ fn starting_without_a_window_takes_the_focused_one_and_the_saved_settings() {
     world.start().execute(None).expect("starts");
 
     let overlay = world.overlay().expect("an overlay runs");
-    assert_eq!(overlay.window, WindowChoice::Focused);
+    assert_eq!(overlay.target, Target::Focused);
     assert_eq!(overlay.settings, saved);
 }
 
@@ -102,20 +99,6 @@ fn an_imported_model_reaches_the_running_overlay() {
 
     let overlay = world.overlay().expect("still running");
     assert_eq!(overlay.models, [Network::Small, Network::Full]);
-}
-
-#[test]
-fn the_window_list_starts_with_the_focused_one_and_skips_the_panel() {
-    let window = |app: &str, focused| Window { app: app.to_owned(), focused, ..Window::default() };
-    let world = World {
-        windows: vec![window("mpv", false), window("silmaril", false), window("brave-browser", true)],
-        ..World::default()
-    };
-
-    let windows = ListWindows::new(Arc::new(world), "silmaril").execute().expect("listed");
-
-    let apps: Vec<&str> = windows.iter().map(|window| window.app.as_str()).collect();
-    assert_eq!(apps, ["brave-browser", "mpv"]);
 }
 
 #[test]

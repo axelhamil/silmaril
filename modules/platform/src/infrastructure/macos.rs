@@ -2,20 +2,25 @@ mod capture;
 mod overlay;
 mod window_list;
 
-use std::ops::ControlFlow;
-use std::time::{Duration, Instant};
+use std::{
+    ops::ControlFlow,
+    time::{Duration, Instant},
+};
 
 use anyhow::{Context, bail};
-use objc2::MainThreadMarker;
-use objc2::rc::autoreleasepool;
+use objc2::{MainThreadMarker, rc::autoreleasepool};
 use objc2_app_kit::{NSApplication, NSEventMask};
 use objc2_core_foundation::{CFRunLoop, kCFRunLoopDefaultMode};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 use objc2_foundation::NSDefaultRunLoopMode;
 
-use crate::domain::stack::{self, Window};
-use crate::domain::window::{matches, title_or_app};
-use crate::{Event, Mechanism, Platform, Target, WindowInfo};
+use crate::{
+    Mechanism, Platform, SessionEvent, Target, WindowInfo,
+    domain::{
+        stack::{self, Window},
+        window::{matches, title_or_app},
+    },
+};
 use capture::{Capture, Stop};
 use overlay::Overlay;
 
@@ -25,7 +30,7 @@ const IDLE_AFTER: Duration = Duration::from_millis(50);
 const TRACK_EVERY: Duration = Duration::from_millis(16);
 
 type Flow = anyhow::Result<ControlFlow<()>>;
-type OnEvent<'a> = &'a mut dyn FnMut(Event<'_>) -> Flow;
+type OnEvent<'a> = &'a mut dyn FnMut(SessionEvent<'_>) -> Flow;
 
 pub struct Session {
     target: u32,
@@ -109,7 +114,7 @@ impl Platform for Session {
         &mut self,
         device: &wgpu::Device,
         _queue: &wgpu::Queue,
-        on_event: &mut dyn FnMut(Event<'_>) -> anyhow::Result<ControlFlow<()>>,
+        on_event: &mut dyn FnMut(SessionEvent<'_>) -> anyhow::Result<ControlFlow<()>>,
     ) -> anyhow::Result<()> {
         let app = NSApplication::sharedApplication(main_thread()?);
         let capture = Capture::start(self.target, self.size)?;
@@ -158,7 +163,7 @@ impl Running<'_> {
             return Ok(ControlFlow::Break(()));
         }
         if self.notified.elapsed() >= IDLE_AFTER {
-            return self.notify(Event::Idle);
+            return self.notify(SessionEvent::Idle);
         }
 
         Ok(ControlFlow::Continue(()))
@@ -209,7 +214,7 @@ impl Running<'_> {
 
         self.session.size = size;
         self.stale = true;
-        self.notify(Event::Resized { width: size.0, height: size.1 })
+        self.notify(SessionEvent::Resized { width: size.0, height: size.1 })
     }
 
     fn update_visible(&mut self, visible: bool) -> Flow {
@@ -219,7 +224,7 @@ impl Running<'_> {
 
         self.session.visible = visible;
         self.stale = true;
-        self.notify(Event::Visible(visible))
+        self.notify(SessionEvent::Visible(visible))
     }
 
     fn show_frame(&mut self) -> Flow {
@@ -235,10 +240,10 @@ impl Running<'_> {
         // wgpu textures are handles: this clones a reference, not the pixels.
         let Some(frame) = self.frame.clone() else { return Ok(ControlFlow::Continue(())) };
         self.stale = false;
-        self.notify(Event::Frame(&frame))
+        self.notify(SessionEvent::Frame(&frame))
     }
 
-    fn notify(&mut self, event: Event<'_>) -> Flow {
+    fn notify(&mut self, event: SessionEvent<'_>) -> Flow {
         let flow = (self.on_event)(event);
         self.notified = Instant::now();
         flow

@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use silmaril_platform::Event;
+use silmaril_platform::SessionEvent;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
 use silmaril_settings::{Block, Settings, SourceHeight};
 
@@ -110,24 +110,26 @@ impl<'a> FrameLoop<'a> {
         })
     }
 
-    pub fn on_event(&mut self, event: Event<'_>) -> anyhow::Result<ControlFlow<()>> {
+    pub fn on_event(&mut self, event: SessionEvent<'_>) -> anyhow::Result<ControlFlow<()>> {
         if self.obey()?.is_break() {
             return Ok(ControlFlow::Break(()));
         }
 
         match event {
-            Event::Frame(frame) => self.on_frame(frame)?,
-            Event::Resized { width, height } => {
+            SessionEvent::Frame(frame) => self.on_frame(frame)?,
+            SessionEvent::Resized { width, height } => {
                 self.screen.resize(width, height);
                 self.refresh()?;
             }
-            Event::Visible(is_visible) => {
+            SessionEvent::Visible(is_visible) => {
                 self.is_visible = is_visible;
                 self.status_due = Instant::now();
                 self.refresh()?;
             }
-            Event::Idle if self.is_stale && self.pacer.accepts_idle(self.came_at, Instant::now()) => self.refresh()?,
-            Event::Idle => {}
+            SessionEvent::Idle if self.is_stale && self.pacer.accepts_idle(self.came_at, Instant::now()) => {
+                self.refresh()?
+            }
+            SessionEvent::Idle => {}
         }
         self.follow_height();
         self.report();

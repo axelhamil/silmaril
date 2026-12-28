@@ -5,4 +5,3 @@ pub mod pacing;
 pub mod session;
 pub mod update;
 pub mod video_height;
-pub mod window;

@@ -16,6 +16,7 @@ use std::{
 };
 
 use clap::Parser;
+use silmaril_platform::{ListWindows, SystemWindows, WindowCatalog};
 use silmaril_settings::{
     ApplyPreset, DeletePreset, LiveSettings, PresetRepository, RenamePreset, SavePreset, SettingsRepository,
     ToggleCompare, TomlPresets, TomlSettings, UpdateSetting,
@@ -32,16 +33,15 @@ use crate::{
         signals::Emit,
         use_cases::{
             diagnose::Diagnose, dismiss_update::DismissUpdate, import_model::ImportModel,
-            install_rtx_video::InstallRtxVideo, list_windows::ListWindows, look_for_update::LookForUpdate,
-            remove_rtx_video::RemoveRtxVideo, start_session::StartSession, take_screenshot::TakeScreenshot,
-            toggle_session::ToggleSession,
+            install_rtx_video::InstallRtxVideo, look_for_update::LookForUpdate, remove_rtx_video::RemoveRtxVideo,
+            start_session::StartSession, take_screenshot::TakeScreenshot, toggle_session::ToggleSession,
         },
     },
     infrastructure::{
-        desktop::Desktop, detached_overlay::DetachedOverlay, github_releases::GithubReleases, guide_mark::GuideMark,
-        model_folder::ModelFolder, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
-        rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch, socket_client::SocketClient,
-        toml_update_record::TomlUpdateRecord,
+        detached_overlay::DetachedOverlay, github_releases::GithubReleases, graphics_cards::GraphicsCards,
+        guide_mark::GuideMark, model_folder::ModelFolder, overlay::InProcessOverlay, paths::Paths,
+        picture_album::PictureAlbum, rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch,
+        socket_client::SocketClient, toml_update_record::TomlUpdateRecord,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -86,7 +86,8 @@ struct Adapters {
     session: Arc<dyn SessionControl>,
     show_settings: Arc<ShowSettings>,
     socket: SocketClient,
-    desktop: Arc<Desktop>,
+    windows: Arc<dyn WindowCatalog>,
+    graphics_cards: Arc<GraphicsCards>,
     album: Arc<PictureAlbum>,
 }
 
@@ -105,7 +106,8 @@ impl Adapters {
             show_settings: Arc::new(ShowSettings::new(session.clone())),
             session,
             socket,
-            desktop: Arc::new(Desktop),
+            windows: Arc::new(SystemWindows),
+            graphics_cards: Arc::new(GraphicsCards),
             album: Arc::new(PictureAlbum::new(paths.pictures.clone())),
         }
     }
@@ -115,7 +117,7 @@ impl Adapters {
     }
 
     fn start(&self, launcher: Arc<dyn OverlayLauncher>) -> StartSession {
-        StartSession::new(self.session.clone(), self.settings.clone(), self.desktop.clone(), launcher)
+        StartSession::new(self.session.clone(), self.settings.clone(), self.windows.clone(), launcher)
     }
 
     fn take_screenshot(&self) -> TakeScreenshot {
@@ -123,7 +125,7 @@ impl Adapters {
     }
 
     fn list_windows(&self) -> ListWindows {
-        ListWindows::new(self.desktop.clone(), panel::APP_ID)
+        ListWindows::new(self.windows.clone(), panel::APP_ID)
     }
 
     fn import_model(&self) -> ImportModel {
@@ -144,8 +146,8 @@ impl Adapters {
 
     fn diagnose(&self) -> Diagnose {
         Diagnose {
-            windows: self.desktop.clone(),
-            gpu: self.desktop.clone(),
+            windows: self.windows.clone(),
+            gpu: self.graphics_cards.clone(),
             models: self.models.clone(),
             rtx_video: self.rtx_video(),
             settings: self.settings.clone(),
@@ -173,7 +175,7 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         update: UpdateSetting::new(adapters.live_settings()),
         apply_preset: adapters.apply_preset(),
         take_screenshot: adapters.take_screenshot(),
-        windows: adapters.list_windows(),
+        list_windows: adapters.list_windows(),
         import_model: adapters.import_model(),
         models: adapters.models.clone(),
         install_rtx_video: adapters.install_rtx_video(),
@@ -196,7 +198,8 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         start: adapters.start(Arc::new(launcher)),
         session: adapters.session.clone(),
         take_screenshot: adapters.take_screenshot(),
-        windows: adapters.list_windows(),
+        list_windows: adapters.list_windows(),
+        windows: adapters.windows.clone(),
         live_settings: adapters.live_settings(),
         apply_preset: adapters.apply_preset(),
         save_preset: SavePreset::new(adapters.presets.clone()),
@@ -210,7 +213,7 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         guide,
         look_for_update: LookForUpdate::new(adapters.settings.clone(), releases, updates.clone(), running),
         dismiss_update: DismissUpdate::new(updates),
-        gpu: adapters.desktop.clone(),
+        gpu: adapters.graphics_cards.clone(),
         _keep_alive: Box::new(watch),
     })
 }

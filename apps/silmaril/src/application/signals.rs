@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
+use silmaril_platform::WindowInfo;
 use silmaril_settings::Network;
 
-use crate::domain::{session::SessionStatus, update::version::Version, window::Window};
+use crate::domain::{session::SessionStatus, update::version::Version};
 
 /// What happens on its own while the panel is open.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,7 +15,7 @@ pub enum Signal {
     /// Something the user asked for could not be done.
     Failed(String),
     /// The windows open now.
-    Windows(Vec<Window>),
+    Windows(Vec<WindowInfo>),
     SettingsChanged,
     PresetsChanged,
     ImportCancelled,
