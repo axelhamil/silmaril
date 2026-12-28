@@ -96,16 +96,7 @@ impl Overlay {
 
     /// Applies what the compositor asked for; returns the new size in physical pixels when it changed.
     pub fn update(&mut self, wayland: &mut Wayland) -> Option<(u32, u32)> {
-        if let Some((serial, width, height)) = wayland.state.layer.configure.take() {
-            self.layer.ack_configure(serial);
-
-            // Without an image, each commit is answered by a configure: committing them all would never end.
-            if width > 0 && height > 0 && self.logical != (width, height) {
-                self.logical = (width, height);
-                self.viewport.set_destination(width.cast_signed(), height.cast_signed());
-                self.surface.commit();
-            }
-        }
+        self.acknowledge(wayland);
 
         let scale = self.scale_120(wayland);
         let physical = (to_physical(self.logical.0, scale), to_physical(self.logical.1, scale));
@@ -117,7 +108,20 @@ impl Overlay {
         Some(physical)
     }
 
-    /// A layer surface is bound to its screen: the role is given again, on the same `wl_surface`.
+    fn acknowledge(&mut self, wayland: &mut Wayland) {
+        let Some((serial, width, height)) = wayland.state.layer.configure.take() else { return };
+        self.layer.ack_configure(serial);
+
+        // Without an image, each commit is answered by a configure: committing them all would never end.
+        if width > 0 && height > 0 && self.logical != (width, height) {
+            self.logical = (width, height);
+            self.viewport.set_destination(width.cast_signed(), height.cast_signed());
+            self.surface.commit();
+        }
+    }
+
+    /// A layer surface is bound to its screen: the role is given again, on the same `wl_surface`. It is acknowledged
+    /// before anything else runs, since the compositor cuts off who shows a picture on a role that is not.
     fn change_screen(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
         self.layer.destroy();
         self.surface.attach(None, 0, 0);
@@ -126,7 +130,7 @@ impl Overlay {
         wayland.state.layer = LayerState::default();
         self.layer = create_layer(wayland, &self.shell, &self.surface, &self.placement)?;
         self.arrange();
-        self.wait_for_configure(wayland)
+        self.wait_for_role(wayland)
     }
 
     fn arrange(&self) {
@@ -146,17 +150,18 @@ impl Overlay {
     }
 
     fn wait_for_size(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
-        self.wait_for_configure(wayland)?;
+        self.wait_for_role(wayland)?;
         self.update(wayland);
         wayland.roundtrip()?;
         self.update(wayland);
         Ok(())
     }
 
-    fn wait_for_configure(&self, wayland: &mut Wayland) -> anyhow::Result<()> {
+    fn wait_for_role(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
         for _ in 0..10 {
             wayland.roundtrip()?;
             if wayland.state.layer.configure.is_some() {
+                self.acknowledge(wayland);
                 return Ok(());
             }
         }
