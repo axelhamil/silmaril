@@ -50,7 +50,7 @@ impl Package {
     /// Compares the size of each file with the list NVIDIA put in the package. Loading a library that was cut kills the
     /// process, and nothing can catch that.
     #[cfg_attr(
-        not(all(target_os = "linux", target_arch = "x86_64")),
+        not(any(test, all(target_os = "linux", target_arch = "x86_64"))),
         expect(dead_code, reason = "only the engine loads them")
     )]
     pub(crate) fn check(&self) -> anyhow::Result<()> {
