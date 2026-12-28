@@ -94,13 +94,13 @@ impl Stability {
     }
 
     /// Prepares the history of the next frame, and returns how much of it the antialiasing may keep: 0 when it has no
-    /// past.
-    pub fn follow(&mut self, gpu: &Gpu, settings: &Settings, key: Key) -> f32 {
+    /// past. `running` is the network of that frame: without one, what comes later does not follow what was seen before.
+    pub fn follow(&mut self, gpu: &Gpu, settings: &Settings, running: Option<Key>) -> f32 {
         let neural = &settings.neural;
-        if !is_wanted(neural) {
-            self.forget();
+        let Some(key) = running.filter(|_| is_wanted(neural)) else {
+            self.history = None;
             return 0.0;
-        }
+        };
 
         let recipe = Recipe {
             key,
@@ -120,11 +120,6 @@ impl Stability {
 
         let has_past = self.history.as_ref().is_some_and(|history| history.age > 0);
         if has_past { neural.stability * LONGEST_MEMORY } else { 0.0 }
-    }
-
-    /// To call when the network does not run: what comes later does not follow what was seen before.
-    pub fn forget(&mut self) {
-        self.history = None;
     }
 
     /// Records what the search of the motion and of a cut read, for [`Self::start`].

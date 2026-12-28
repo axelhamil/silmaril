@@ -1,12 +1,12 @@
 //! A few whole rows of the captured picture, to tell which size a video was enlarged from.
 
-pub type Size = (u32, u32);
+use crate::layout::Size;
 
 pub const ROWS: u32 = 96;
 /// The top and the bottom hold the controls of the player.
 const MARGIN: f32 = 0.06;
-/// Rows left out because they fit worst: a subtitle, a button or a small player in a
-/// corner is no part of the video.
+/// Share of the rows that count. Those that fit worst are left out: a subtitle, a button or a small player in a corner
+/// is no part of the video.
 const KEPT: f32 = 0.78;
 /// Under this enlargement nothing can be told: every picture nearly fits.
 const LEAST_ENLARGEMENT: f64 = 1.05;

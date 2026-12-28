@@ -215,7 +215,8 @@ impl Engine {
         recorder.submit_and_wait()
     }
 
-    /// Runs the network on what the input holds, waits for it and returns its GPU time. The frame work writing that input must be over.
+    /// Runs the network on what the input holds, waits for it and returns its GPU time. The commands that write that
+    /// input must be over.
     pub fn run(&mut self, conditioning: &Conditioning, seed: u32) -> anyhow::Result<Duration> {
         // SAFETY: the engine has its own queue, and no build is running on it while an engine exists.
         unsafe { self.pass.run(conditioning, seed) }?;

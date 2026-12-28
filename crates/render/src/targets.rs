@@ -16,7 +16,7 @@ pub(crate) enum Slot {
     Graded,
 }
 
-const SLOTS: usize = 9;
+const SLOTS: usize = Slot::Graded as usize + 1;
 
 struct Target {
     size: Size,

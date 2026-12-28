@@ -125,23 +125,34 @@ impl Look {
         let is_busy = self.load.as_ref().is_some_and(BackgroundLoad::is_busy);
         // A load is never dropped before it is over: the frame would wait for it.
         if self.file != lut.file && !is_busy {
-            let path = lut.file.clone();
-            *self = Self { file: lut.file.clone(), ..Self::none() };
-            if !path.is_empty() {
-                self.state = EngineState::Loading;
-                match BackgroundLoad::start("look", move || Cube::read(Path::new(&path))) {
-                    Ok(load) => self.load = Some(load),
-                    Err(error) => self.state = EngineState::Unavailable(error.to_string()),
-                }
-            }
+            *self = Self::open(&lut.file);
             return true;
         }
 
         let Some(loaded) = self.load.as_mut().and_then(BackgroundLoad::take) else { return false };
         self.load = None;
+        self.receive(device, loaded);
+        true
+    }
+
+    fn open(file: &str) -> Self {
+        let look = Self { file: file.to_owned(), ..Self::none() };
+        if file.is_empty() {
+            return look;
+        }
+
+        let path = file.to_owned();
+        match BackgroundLoad::start("look", move || Cube::read(Path::new(&path))) {
+            Ok(load) => Self { load: Some(load), state: EngineState::Loading, ..look },
+            Err(error) => Self { state: EngineState::Unavailable(error.to_string()), ..look },
+        }
+    }
+
+    fn receive(&mut self, device: &wgpu::Device, loaded: anyhow::Result<Cube>) {
         match loaded {
             Ok(mut cube) => {
-                self.buffer = Some(buffer(device, "look", bytemuck::cast_slice(&std::mem::take(&mut cube.levels))));
+                let levels = std::mem::take(&mut cube.levels);
+                self.buffer = Some(buffer(device, "look", bytemuck::cast_slice(&levels)));
                 self.cube = Some(cube);
                 self.state = EngineState::Running;
             }
@@ -150,7 +161,6 @@ impl Look {
                 self.state = EngineState::Unavailable(error.to_string());
             }
         }
-        true
     }
 }
 

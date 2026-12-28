@@ -169,13 +169,7 @@ impl Renderer {
         self.follow_grading(gpu);
 
         let engine = self.neural.advance(&self.passes, self.wanted);
-        let stability = match &engine {
-            Some(engine) => self.stability.follow(gpu, &self.settings, engine.key),
-            None => {
-                self.stability.forget();
-                0.0
-            }
-        };
+        let stability = self.stability.follow(gpu, &self.settings, engine.as_ref().map(|engine| engine.key));
         let context = FrameContext {
             plan: &plan,
             source,

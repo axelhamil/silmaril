@@ -6,7 +6,8 @@ use std::sync::{
 use crate::{
     download::stride,
     gpu::Gpu,
-    picture_rows::{PictureRows, ROWS, Size},
+    layout::Size,
+    picture_rows::{PictureRows, ROWS},
 };
 
 const IDLE: u8 = 0;
