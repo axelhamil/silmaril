@@ -14,13 +14,13 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 ## The path of a frame
 
 1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
-2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto`, `domain/video_height.rs` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
+2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto` or `auto-1080`, `domain/video_height.rs` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
 3. **The blocks**, in the order of the `order` setting. By default:
    - **Denoise**, optional.
    - **Restore lines**, optional: Restore CNN S of Anime4K, a small network for animation.
    - **Neural pass**, optional: the network runs at `neural.size-limit` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
    - **Debanding**, optional.
-   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. The blocks before it work at the size of the source, those after it at the size of the output.
+   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. RTX Video also runs when the size does not change, to remove artifacts. The blocks before it work at the size of the source, those after it at the size of the output.
    - **RCAS sharpening**, then **colours**.
 4. **Present**, in a single draw: stretch to the overlay, letterbox, grain, comparison and statistics. Sharpening and colours are done in that draw when nothing comes after them, which saves their passes; sharpening only when the picture is not stretched.
 
@@ -61,4 +61,4 @@ The overlay is a Wayland layer above the window. Two facts measured on Hyprland 
 
 ## Capture and overlay on macOS
 
-ScreenCaptureKit gives the frames of one window, shared with Metal without a copy. The overlay is a transparent window that ignores the mouse and follows the target. It hides when another application covers the target. None of this has been run on a real Mac yet.
+ScreenCaptureKit gives the frames of one window, shared with Metal without a copy. The overlay is a transparent window that ignores the mouse and follows the target. It hides when another window covers the target. None of this has been run on a real Mac yet.

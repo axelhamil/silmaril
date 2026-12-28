@@ -7,7 +7,7 @@
 
 <h3 align="center">Une vidéo plus nette dans n'importe quelle fenêtre, en direct.</h3>
 
-<p align="center">Une application libre et gratuite pour Linux et macOS qui affine et agrandit la vidéo en cours de lecture, avec FSR 1 et, si vous avez le modèle, DLSS 5.</p>
+<p align="center">Une application libre et gratuite pour Linux et macOS qui affine et agrandit la vidéo en cours de lecture, avec FSR 1 sur toute carte graphique, RTX Video et DLSS 5 sur une NVIDIA RTX sous Linux.</p>
 
 <p align="center"><a href="README.md">English</a></p>
 
@@ -24,13 +24,68 @@
 
 > Sous les yeux, les ombres se creusent, et de petites taches apparaissent sur les joues.
 
-> [!WARNING]
-> **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
+> [!IMPORTANT]
+> **C'est de l'IA.** DLSS 5 est un réseau de neurones qui redessine la lumière, la peau et les textures. Une partie du détail est inventée, elle ne vient pas du film : ce n'est pas une restauration, et cela peut changer un visage ou l'intention du réalisateur. Pour ces images, l'effet est volontairement poussé à fond (proche du préréglage **Old CGI**), pour bien montrer ce qu'il change : certaines perdent de la lumière. Tout se règle dans l'appli, et le préréglage par défaut, **Natural**, est plus léger. Tout se passe en direct sur votre machine, et la vidéo d'origine n'est jamais modifiée.
+
+## Ce qu'il fait
+
+- **N'importe quelle fenêtre.** YouTube ou Twitch dans votre navigateur, un lecteur vidéo : le résultat s'affiche juste au-dessus, et les clics et les touches passent au travers.
+- **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Rien d'autre à installer.
+- **RTX Video**, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. C'est le choix par défaut une fois installé par [une commande](docs/rtx-video.fr.md) ; sans lui, FSR 1 le remplace.
+- **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un fichier que vous fournissez](#le-modèle-dlss-5).
+- **Anime4K**, facultatif, un agrandisseur pour les dessins animés qui sait aussi raffermir les traits flous, sur toute carte graphique.
+- **La vraie hauteur de la vidéo**, trouvée toute seule : elle suit la qualité choisie dans le lecteur.
+- **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
+- **Bruit, dégradés en bandes, grain et couleurs**, et une vue partagée pour comparer avec l'original.
+
+Il est fait pour la vidéo, pas pour les jeux.
+
+## Installer
+
+Sous Linux x86_64 (glibc 2.35 ou plus récente) et macOS 14 ou plus récent :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/axelhamil/silmaril/main/install.sh | sh
+```
+
+Le script installe la dernière release pour l'utilisateur courant, sans sudo, et vérifie son SHA-256. La même ligne terminée par `| sh -s -- --uninstall` la retire et garde vos réglages et vos modèles.
+
+| Autre moyen | Commande |
+| --- | --- |
+| Arch Linux | `git clone https://github.com/axelhamil/silmaril && cd silmaril/packaging/aur/silmaril-bin && makepkg -si` |
+| Homebrew | `brew tap axelhamil/silmaril https://github.com/axelhamil/silmaril && brew install axelhamil/silmaril/silmaril` |
+| Nix (Linux x86_64, Apple silicon) | `nix profile install github:axelhamil/silmaril` |
+
+La [dernière release](https://github.com/axelhamil/silmaril/releases/latest) propose aussi les archives, `silmaril-linux-x86_64.tar.gz` et `silmaril-macos-universal.tar.gz`, avec leurs `SHA256SUMS`. L'application macOS n'est pas notarisée.
+
+Depuis les sources, avec Rust 1.95 ou plus récent, un compilateur C++ et les [paquets système](docs/development.md#build) :
+
+```sh
+cargo install --locked --git https://github.com/axelhamil/silmaril silmaril
+```
+
+Silmaril est encore en 0.x : les options et les commandes peuvent changer d'une release à l'autre. Les versions macOS n'ont pas encore été essayées sur un vrai Mac.
+
+## Démarrage rapide
+
+Lancez une vidéo, puis `silmaril`, choisissez un préréglage et cliquez sur **Start**.
+
+<p align="center">
+  <img src="assets/panel.webp" alt="Le panneau de contrôle, en anglais : à gauche, la fenêtre, l'état et 7 préréglages ; à droite, les 9 étapes de l'image, dont 7 avec une poignée pour les déplacer" width="100%">
+</p>
+
+Ou depuis un terminal, avec une partie du titre de la fenêtre ou du nom de l'application :
+
+```sh
+silmaril doctor                    # ce qui marche sur cette machine
+silmaril start --window youtube    # tourne jusqu'à stop, ou jusqu'à la fermeture de la fenêtre
+silmaril compare                   # l'original à gauche, le résultat à droite
+silmaril stop
+```
+
+Le [guide d'utilisation](docs/usage.fr.md) donne toutes les commandes, les [raccourcis](docs/usage.fr.md#raccourcis) et chaque [réglage](docs/usage.fr.md#réglages) avec ses bornes.
 
 ## Avant et après
-
-> [!IMPORTANT]
-> **C'est de l'IA.** DLSS 5 est un réseau de neurones qui redessine la lumière, la peau et les textures. Une partie du détail est inventée, elle ne vient pas du film : ce n'est pas une restauration, et cela peut changer un visage ou l'intention du réalisateur. Pour ces images, l'effet est volontairement poussé à fond (préréglage **Old CGI**), pour bien montrer ce qu'il change : certaines perdent de la lumière. Tout se règle dans l'appli, et le préréglage par défaut, **Natural**, est plus léger. Tout se passe en direct sur votre machine, et la vidéo d'origine n'est jamais modifiée.
 
 Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique.
 
@@ -84,87 +139,9 @@ C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille a
 
 <sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work scale 67 %, Sharpness 100 %, agrandi par FSR 1. Le préréglage **Old CGI** s'en approche le plus : il utilise RTX Video une fois installé, et stabilise le détail. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
-## Ce qu'il fait
-
-- **N'importe quelle fenêtre.** YouTube ou Twitch dans votre navigateur, un lecteur vidéo : Silmaril capture la fenêtre et montre le résultat juste au-dessus.
-- **Sans gêner.** La surcouche laisse passer les clics et les touches : vous continuez à utiliser la fenêtre du dessous.
-- **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Aucun modèle requis.
-- **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un modèle que vous fournissez](#le-modèle-dlss-5).
-- **RTX Video**, facultatif, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. Tous les préréglages s'en servent une fois installé. [Une commande](docs/rtx-video.fr.md) l'installe depuis NVIDIA.
-- **Anime4K**, facultatif, un agrandisseur pour les dessins animés, sur toute carte graphique. Il sait aussi raffermir les traits flous.
-- **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
-- **Nettoyage et couleurs.** Bruit de compression, dégradés en bandes, grain, contraste, chaleur, et une vue partagée pour comparer avec l'original.
-
-Il est fait pour la vidéo, pas pour les jeux.
-
-## Installer
-
-Aucune release n'existe encore. Avec Rust 1.95 ou plus récent, un compilateur C++ et les [paquets système](docs/development.md#build), une commande le compile et l'installe sous Linux et macOS :
-
-```sh
-cargo install --locked --git https://github.com/axelhamil/silmaril --branch develop silmaril
-```
-
-Avec Nix, depuis les mêmes sources :
-
-```sh
-nix profile install github:axelhamil/silmaril/develop
-```
-
-<details>
-<summary>Ce que la première release ajoutera (ne marche pas encore)</summary>
-
-| Système | Commande |
-| --- | --- |
-| Linux x86_64 et macOS | `curl -fsSL https://raw.githubusercontent.com/axelhamil/silmaril/main/install.sh \| sh` |
-| Arch Linux | `silmaril-bin` sur l'AUR |
-| Homebrew | une formule, dans `Formula/` |
-
-</details>
-
-## Démarrage rapide
-
-<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
-
-Lancez une vidéo, puis nommez sa fenêtre : une partie de son titre ou du nom de l'application suffit.
-
-```sh
-silmaril doctor                    # ce qui marche sur cette machine
-silmaril start --window youtube    # tourne jusqu'à stop, ou jusqu'à la fermeture de la fenêtre
-silmaril set source-height auto    # ou la qualité choisie dans le lecteur, comme 1080
-silmaril compare                   # l'original à gauche, le résultat à droite
-silmaril stop
-```
-
-`silmaril` seul ouvre le panneau de contrôle, qui fait la même chose avec des curseurs.
-
-Sous Hyprland, les raccourcis agissent sur la fenêtre qui a le focus. Dans `hyprland.lua` :
-
-```lua
-hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
-hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
-```
-
-Avec l'ancien `hyprland.conf` : `bind = SUPER, F10, exec, silmaril toggle`.
-
-## Réglages
-
-| Groupe | Ce que vous réglez |
-| --- | --- |
-| **Vidéo** | la vraie hauteur de la vidéo (trouvée toute seule par défaut), FSR, RTX Video, Anime4K ou bilinéaire, la taille du résultat, l'ordre des étapes, une limite d'images par seconde |
-| **Neuronal** | activé ou non, réseau petit ou complet, intensité, passes, taille de travail, tons, structure, peau, part des couleurs à garder |
-| **Détail** | netteté, bruit, dégradés en bandes, grain |
-| **Couleur** | luminosité, contraste, saturation, vibrance, chaleur, ombres |
-| **Vue** | comparer avec l'original, afficher les images par seconde et le temps GPU |
-
-7 préréglages sont prêts : Natural, Sharp, Cinema, Animation, Old CGI, Old video et Performance. Enregistrez les vôtres à côté. Le [guide d'utilisation](docs/usage.fr.md#réglages) liste chaque réglage avec ses bornes.
-
-> [!TIP]
-> Silmaril cherche tout seul la qualité choisie dans le lecteur et l'affiche dans le panneau. S'il se trompe, réglez la hauteur vous-même. Une vidéo 1080p affichée en plein écran 4K a déjà été agrandie par le navigateur : Silmaril la ramène d'abord en 1080p, puis fait lui-même l'agrandissement.
-
 ## Le modèle DLSS 5
 
-Le réseau garde la taille de l'image : il retravaille la lumière et le détail, et FSR agrandit. Il a été entraîné pour les jeux, donc sur une vidéo il peut modifier les visages et les couleurs ; l'intensité et la conservation des couleurs servent à le retenir.
+Le réseau garde la taille de l'image : il retravaille la lumière et le détail, et la méthode choisie l'agrandit. Il a été entraîné pour les jeux, donc sur une vidéo il peut modifier les visages et les couleurs ; l'intensité et la conservation des couleurs servent à le retenir.
 
 Il vous faut `nvngx_dlssnr.dll`, version 310.9.16. NVIDIA la publie dans [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1) : téléchargez `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 Mo) et sortez-en la DLL. Son utilisation dépend des conditions de NVIDIA.
 
@@ -192,16 +169,18 @@ De l'image capturée à celle remise à l'écran, avec les réglages par défaut
 | Petit (par défaut) | 4,3 ms | 6,8 ms | 6,9 ms | 6,8 ms |
 | Complet | 6,0 ms | 10,1 ms | 10,1 ms | 10,1 ms |
 
-Toutes tiennent 60 images par seconde. Mesuré dans un Hyprland imbriqué, avec un écran 4K virtuel.
+Toutes tiennent 60 images par seconde, sur la même carte. Mesuré dans un Hyprland imbriqué, avec un écran 4K virtuel.
 
 ## Compatibilité
 
-| | FSR 1, netteté, couleurs | DLSS 5 |
-| --- | --- | --- |
-| Linux, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX 40 ou plus récente ; essayé sur une RTX 5070 Ti seulement |
-| Linux, autres compositeurs Wayland | non testé | non testé |
-| macOS | compile en CI, pas encore essayé sur un vrai Mac | non |
-| Windows | non | non |
+| | FSR 1, Anime4K, netteté, couleurs | RTX Video | DLSS 5 |
+| --- | --- | --- | --- |
+| Linux x86_64, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
+| Linux x86_64, autres compositeurs Wayland | non testé | non testé | non testé |
+| macOS 14 ou plus récent | compile en CI, jamais essayé sur un vrai Mac | non | non |
+| Windows | non | non | non |
+
+La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé.
 
 ## Comment ça marche
 
@@ -209,12 +188,12 @@ Toutes tiennent 60 images par seconde. Mesuré dans un Hyprland imbriqué, avec 
 flowchart LR
   window["Fenêtre vidéo"] -->|capture| source["Retour à la vraie<br>taille de la vidéo"]
   source --> neural["DLSS 5<br>(facultatif)"]
-  neural --> fsr["Agrandissement<br>FSR 1 ou RTX Video"]
-  fsr --> finish["Netteté<br>et couleurs"]
+  neural --> upscale["Agrandissement : RTX Video,<br>FSR 1 ou Anime4K"]
+  upscale --> finish["Netteté<br>et couleurs"]
   finish --> overlay["Surcouche au-dessus<br>de la fenêtre"]
 ```
 
-Rien ne quitte votre ordinateur. La page d'[architecture](docs/architecture.md) (en anglais) donne les détails.
+C'est l'ordre par défaut, et vous pouvez le changer. Votre vidéo ne quitte jamais votre ordinateur. La page d'[architecture](docs/architecture.md) (en anglais) donne les détails.
 
 ## Limites
 
@@ -238,6 +217,7 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
+- [Anime4K](https://github.com/bloc97/Anime4K) de bloc97, sous licence MIT.
 - *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions.
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
 - *Star Wars : La Menace fantôme*, © Lucasfilm Ltd.
@@ -250,6 +230,6 @@ La liste complète est dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 
-[MIT](LICENSE). DLSS est une marque de NVIDIA Corporation.
+[MIT](LICENSE). DLSS et RTX sont des marques de NVIDIA Corporation.
 
 <sub>Pourquoi ce nom : les Silmarils sont les 3 joyaux où Fëanor enferma la lumière des Deux Arbres. Celui-ci essaie de rendre un peu de lumière à vos vidéos. Ses frères sont [Fëanor](https://github.com/axelhamil/feanor) et [Lambë](https://github.com/axelhamil/lambe).</sub>

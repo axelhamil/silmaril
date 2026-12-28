@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Silmaril has no release yet: only the tip of `develop` is supported. Once releases exist, only the latest one will be.
+Only the latest release is supported.
 
 ## Reporting a vulnerability
 

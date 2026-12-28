@@ -2,11 +2,11 @@
 
 [Français](model.fr.md)
 
-The neural pass is optional. Without a model, Silmaril upscales with FSR 1, sharpens and grades the colours; nothing else changes.
+The neural pass is optional. Without a model, every other step still works.
 
 ## What it does, and does not
 
-The network keeps the size of the picture. It reworks light and detail, then FSR 1 does the upscale.
+The network keeps the size of the picture. It reworks light and detail, then the upscaler enlarges it.
 
 It was trained for games, not for video. On film it can add texture that was never shot, and alter faces and colours. Two settings are there for that:
 
@@ -15,15 +15,15 @@ It was trained for games, not for video. On film it can add texture that was nev
 
 ![Gandalf, original on the left, after Silmaril on the right: finer hair and beard, deeper shadows on the face](../assets/before-after-gandalf.webp)
 
-<sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with the default settings, DLSS 5 included. *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, cropped.</sub>
+<sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K, enlarged by FSR 1, with DLSS 5 at its default intensity. *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, cropped.</sub>
 
 ## What you need
 
 - Linux. The engine is not built on macOS.
-- An NVIDIA RTX 40 or newer, with a driver that offers Vulkan 1.3 and `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` and `VK_NV_shader_sm_builtins`. Only an RTX 5070 Ti with driver 620.85.02 has been tried.
+- An NVIDIA RTX 40 or newer, with a driver that offers Vulkan 1.3 and `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` and `VK_NV_shader_sm_builtins`, plus CUDA compute capability 8.9. Only an RTX 5070 Ti with driver 620.85.02 has been tried.
 - `nvngx_dlssnr.dll`, build 310.9.16, from NVIDIA: see below.
 
-`VK_NV_optical_flow` is used too when the driver offers it: without it, the network runs but its detail can shimmer. If anything else is missing, Silmaril says what and goes on with FSR 1.
+`VK_NV_optical_flow` is used too when the driver offers it: without it, the network runs but its detail can shimmer. If anything else is missing, `silmaril doctor` and the panel say what, and the other steps run without the network.
 
 ## Get it and import it
 
@@ -37,7 +37,7 @@ silmaril model import nvngx_dlssnr.dll
 
 The checksum must be `2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f`.
 
-The file is read as data to take the weights out of it. It is never executed, and nothing is downloaded or sent.
+The **Import** button of the panel does the same as the last command. The file is read as data to take the weights out of it. It is never executed, and nothing is downloaded or sent.
 
 > [!IMPORTANT]
 > Silmaril ships no NVIDIA file, and this link goes to NVIDIA's own release. You must hold the right to use the file you import. Please do not post the DLL, its weights or links to copies of them in issues or pull requests.

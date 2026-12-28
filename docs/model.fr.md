@@ -2,11 +2,11 @@
 
 [English](model.md)
 
-La passe neuronale est facultative. Sans modèle, Silmaril agrandit avec FSR 1, accentue la netteté et règle les couleurs ; rien d'autre ne change.
+La passe neuronale est facultative. Sans modèle, toutes les autres étapes marchent.
 
 ## Ce qu'il fait, et ne fait pas
 
-Le réseau garde la taille de l'image. Il retravaille la lumière et le détail, puis FSR 1 agrandit.
+Le réseau garde la taille de l'image. Il retravaille la lumière et le détail, puis la méthode choisie l'agrandit.
 
 Il a été entraîné pour les jeux, pas pour la vidéo. Sur un film, il peut ajouter une texture qui n'a jamais été filmée, et modifier les visages et les couleurs. Deux réglages servent à cela :
 
@@ -15,15 +15,15 @@ Il a été entraîné pour les jeux, pas pour la vidéo. Sur un film, il peut aj
 
 ![Gandalf, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, ombres du visage plus profondes](../assets/before-after-gandalf.webp)
 
-<sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec les réglages par défaut, DLSS 5 compris. *Le Seigneur des anneaux : La Communauté de l'anneau*, © New Line Productions, recadré.</sub>
+<sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K, agrandi par FSR 1, avec DLSS 5 à son intensité par défaut. *Le Seigneur des anneaux : La Communauté de l'anneau*, © New Line Productions, recadré.</sub>
 
 ## Ce qu'il vous faut
 
 - Linux. Le moteur n'est pas compilé sous macOS.
-- Une carte NVIDIA RTX 40 ou plus récente, avec un pilote qui propose Vulkan 1.3 et `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` et `VK_NV_shader_sm_builtins`. Seule une RTX 5070 Ti avec le pilote 620.85.02 a été essayée.
+- Une carte NVIDIA RTX 40 ou plus récente, avec un pilote qui propose Vulkan 1.3 et `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` et `VK_NV_shader_sm_builtins`, plus la capacité de calcul CUDA 8.9. Seule une RTX 5070 Ti avec le pilote 620.85.02 a été essayée.
 - `nvngx_dlssnr.dll`, version 310.9.16, de NVIDIA : voir plus bas.
 
-`VK_NV_optical_flow` sert aussi quand le pilote le propose : sans lui, le réseau tourne mais son détail peut scintiller. S'il manque autre chose, Silmaril dit quoi et continue avec FSR 1.
+`VK_NV_optical_flow` sert aussi quand le pilote le propose : sans lui, le réseau tourne mais son détail peut scintiller. S'il manque autre chose, `silmaril doctor` et le panneau disent quoi, et les autres étapes tournent sans le réseau.
 
 ## La récupérer et l'importer
 
@@ -37,7 +37,7 @@ silmaril model import nvngx_dlssnr.dll
 
 L'empreinte doit être `2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f`.
 
-Le fichier est lu comme une donnée, pour en extraire les poids. Il n'est jamais exécuté, et rien n'est téléchargé ni envoyé.
+Le bouton **Import** du panneau fait la même chose que la dernière commande. Le fichier est lu comme une donnée, pour en extraire les poids. Il n'est jamais exécuté, et rien n'est téléchargé ni envoyé.
 
 > [!IMPORTANT]
 > Silmaril ne fournit aucun fichier NVIDIA, et ce lien mène à la publication de NVIDIA. Vous devez avoir le droit d'utiliser le fichier que vous importez. Merci de ne publier ni la DLL, ni ses poids, ni des liens vers des copies dans les issues ou les pull requests.

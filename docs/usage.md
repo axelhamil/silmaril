@@ -4,8 +4,6 @@
 
 ## Commands
 
-<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
-
 | Command | What it does |
 | --- | --- |
 | `silmaril` | opens the control panel |
@@ -20,41 +18,46 @@
 | `silmaril rtx-video install`, `remove`, `status` | downloads [RTX Video](rtx-video.md) from NVIDIA once you agree to its licence, deletes it, or says whether it is there |
 | `silmaril doctor` | says what works on this machine and what is missing |
 
-`<text>` is part of the title or of the application name. Without it, the focused window is taken: from a terminal, that is the terminal, so name the window there and keep the short form for key bindings.
+`<text>` is part of the title or of the application name, `<name>` a preset (`silmaril preset "old cgi"`). Without `<text>`, the focused window is taken: from a terminal, that is the terminal, so name the window there and keep the short form for key bindings.
 
-There is one overlay at a time: starting again replaces it. The effect stays on while you work in another window. The overlay only turns transparent when its window is covered, even partly, or is not on screen. On other Wayland compositors than Hyprland, the overlay needs a fullscreen window, and turns transparent when another window of that screen takes the focus.
+There is one overlay at a time: starting again replaces it. The effect stays on while you work in another window. The overlay only turns transparent when its window is covered, even partly, or is not on screen. On other Wayland compositors than Hyprland (none tried), the overlay needs a fullscreen window, and turns transparent when another window of that screen takes the focus.
 
-### Key bindings on Hyprland
+### Key bindings
 
 In `hyprland.lua`:
 
 ```lua
-hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
-hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
+hl.bind("SUPER + F9", hl.dsp.exec_cmd("silmaril toggle"))
+hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril compare"))
 ```
 
 With the older `hyprland.conf`:
 
 ```ini
-bind = SUPER, F10, exec, silmaril toggle
-bind = SUPER, F11, exec, silmaril compare
+bind = SUPER, F9, exec, silmaril toggle
+bind = SUPER, F10, exec, silmaril compare
 ```
+
+On another compositor or on macOS, bind `silmaril toggle` and `silmaril compare` in the system settings. **Keyboard shortcuts**, at the bottom of the panel, copies these lines and two more: a preset and one setting.
 
 ## Control panel
 
-1. Play a video in a window, then open Silmaril. The first steps are shown until a video is enhanced once.
+A window at least 860 px wide shows 2 columns, the steps on the right. A narrower one stacks everything.
+
+1. Play a video in a window, then open Silmaril. It picks a window; choose another one in the list at the top, or press **Look again** when none is found. **A better picture in 3 steps** guides you, until you close it or a video is enhanced once.
 2. Press **Start**. That is the only on and off: **Stop** gives the original back.
-3. Pick the preset that matches the video. Each one says what it is best for and what it costs.
+3. Under **Presets**, pick the one that matches the video. Each says what it is best for and what it costs.
 
-The card at the top says what happens now: the effect, DLSS 5, and the time of a frame against the time it may take. Over it, frames are skipped. While the effect runs, **Result**, **Before and after** and **Original** choose what you look at.
+The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**.
 
-**Fine tuning** is optional. Its steps follow the picture, from top to bottom: source, denoise, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
+**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, denoise, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
 - Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
 - Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
 - A bar on the left marks a setting that is not at its default. The arrow beside it resets it, and each step has its own reset.
 - `Ctrl Z` or the arrow at the top takes the last change back. `Ctrl F` goes to the search. On macOS, it is `Cmd`.
 - When you change a preset, the panel names what changed. **Go back** drops the changes. **Update** saves them in a preset of yours.
+- **Save preset** keeps the current settings under a name. Your own presets can be renamed and deleted.
 
 ## Settings
 
@@ -65,7 +68,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
-| `source-height` | `auto`, `none`, 144 to 4320 | `auto` | Height the picture is brought down to first, the real height of the video. `auto` [finds it](#the-height-of-the-video). `none` keeps the capture as it is |
+| `source-height` | `auto`, `auto-1080`, `none`, 144 to 4320 | `auto` | Height the picture is brought down to first, the real height of the video. `auto` [finds it](#the-height-of-the-video); `auto-1080` too, but never goes below 1080. `none` keeps the capture as it is |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
@@ -74,11 +77,11 @@ Change them in the control panel, on the command line or in the settings file. T
 
 #### The height of the video
 
-With `auto`, Silmaril follows the quality of the player, about a second after it changes, and the panel shows the height found. The video must fill the window. While it is not sure, it keeps the last height found, or 1080.
+With `auto`, Silmaril follows the quality of the player, within about 2 seconds of a change, and the panel shows the height found. The video must fill the window. While it is not sure, it keeps the last height found, or 1080.
 
 It never guesses a height the picture contradicts. It finds none, and works at 1080, for a video smaller than the window, and often for a soft or dark one that the graphics card decodes, or while another tab plays a video. It cannot tell a 4K video on a 4K screen either in these last two cases. Set the number yourself then.
 
-To find it, Silmaril looks at a few rows of the captured picture. On Linux with Hyprland, for a browser based on Chromium, it also reads the **sizes** of the memory blocks the browser shares to show videos, once a second. To know where to look, it goes through the list of processes for the one that draws for the browser. It never reads what is in these blocks nor which page is open, and keeps and sends nothing. A number or `none` turns all of this off.
+To find it, Silmaril looks at a few rows of the captured picture, about once a second and more often while a change settles. On Linux with Hyprland, for a browser based on Chromium, it also reads the **sizes** of the memory blocks the browser shares to show videos, at most once a second. To know where to look, it goes through the list of processes to see which one started which. It then checks the command line of those the program of the window started, only for the word that marks the one that draws. It never reads what is in the blocks nor which page is open. It keeps no trace of this and sends nothing. A number or `none` turns all of it off.
 
 ### Neural
 
@@ -101,13 +104,13 @@ These need [the model](model.md).
 
 ### Detail
 
-From 0 to 1. At 0, the pass does not run.
+From 0 to 1, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pass does not run.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `detail.sharpness` | 0.6 | Sharpens the picture (RCAS) |
 | `detail.denoise` | 0 | Removes compression noise |
-| `detail.restore` | `false` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
+| `detail.restore` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
 | `detail.deband` | 0 | Hides the bands in flat gradients |
 | `detail.grain` | 0 | Adds film grain |
 
@@ -129,13 +132,13 @@ From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturat
 | --- | --- |
 | Natural | the defaults |
 | Sharp | more detail and a little more contrast |
-| Cinema | the full network, held back, with grain, less banding and a warmer picture |
+| Cinema | the full network, held back to keep the light of the film, with grain, less banding and a warmer picture |
 | Animation | cartoons and anime: little network, crisp lines, smooth flat areas |
-| Old CGI | early 2000s effects: the full network at full strength and full sharpness, as in the [before and after pictures](../README.md#before-and-after) |
+| Old CGI | early 2000s effects: the full network at full strength and full sharpness, close to the [before and after pictures](../README.md#before-and-after) |
 | Old video | low quality sources: noise and banding removed |
 | Performance | the network at half its usual size: 540 lines, on a 4K video too |
 
-They put the steps back in the default order. They keep your frame limit, your output size and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Save your own under any other name.
+These 7 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare` and `show-stats`. Their names have at most 40 characters, case ignored.
 
 ## Files
 
@@ -147,4 +150,6 @@ They put the steps back in the default order. They keep your frame limit, your o
 | RTX Video | `~/.local/share/silmaril/rtx-video/` | not available |
 | Log of the overlay | `~/.local/state/silmaril/overlay.log` | same folder, `overlay.log` |
 
-On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed. A setting missing from the file takes its default. When `settings.toml` is not valid, the panel starts from the defaults, and its first change keeps your file as `settings.toml.invalid` (then `.invalid-2`, and so on) before writing a new one.
+On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed when they hold an absolute path. `overlay.log` is written when the panel starts the overlay, and replaced each time; `silmaril start` in a terminal logs to the terminal.
+
+A setting missing from the file takes its default. When `settings.toml` is not valid, `silmaril doctor` says where, and `set` and `start` stop with that error. The panel starts from the defaults, and its first change keeps your file as `settings.toml.invalid` (then `.invalid-2`, and so on) before writing a new one.

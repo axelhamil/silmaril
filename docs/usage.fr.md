@@ -4,8 +4,6 @@
 
 ## Commandes
 
-<!-- pending: read from the source of crates/silmaril, to be run once the merge is done -->
-
 | Commande | Ce qu'elle fait |
 | --- | --- |
 | `silmaril` | ouvre le panneau de contrôle |
@@ -20,41 +18,46 @@
 | `silmaril rtx-video install`, `remove`, `status` | télécharge [RTX Video](rtx-video.fr.md) chez NVIDIA une fois sa licence acceptée, le supprime, ou dit s'il est là |
 | `silmaril doctor` | dit ce qui marche sur cette machine et ce qui manque |
 
-`<texte>` est une partie du titre ou du nom de l'application. Sans lui, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
+`<texte>` est une partie du titre ou du nom de l'application, `<nom>` un préréglage (`silmaril preset "old cgi"`). Sans `<texte>`, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
 
-Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. L'effet reste actif pendant que vous travaillez dans une autre fenêtre. La surcouche ne devient transparente que si sa fenêtre est couverte, même en partie, ou n'est pas à l'écran. Sur un autre compositeur Wayland que Hyprland, la surcouche demande une fenêtre en plein écran, et devient transparente quand une autre fenêtre de cet écran prend le focus.
+Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. L'effet reste actif pendant que vous travaillez dans une autre fenêtre. La surcouche ne devient transparente que si sa fenêtre est couverte, même en partie, ou n'est pas à l'écran. Sur un autre compositeur Wayland que Hyprland (aucun essayé), la surcouche demande une fenêtre en plein écran, et devient transparente quand une autre fenêtre de cet écran prend le focus.
 
-### Raccourcis sous Hyprland
+### Raccourcis
 
 Dans `hyprland.lua` :
 
 ```lua
-hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril toggle"))
-hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril compare"))
+hl.bind("SUPER + F9", hl.dsp.exec_cmd("silmaril toggle"))
+hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril compare"))
 ```
 
 Avec l'ancien `hyprland.conf` :
 
 ```ini
-bind = SUPER, F10, exec, silmaril toggle
-bind = SUPER, F11, exec, silmaril compare
+bind = SUPER, F9, exec, silmaril toggle
+bind = SUPER, F10, exec, silmaril compare
 ```
+
+Sur un autre compositeur ou sous macOS, liez `silmaril toggle` et `silmaril compare` dans les réglages du système. **Keyboard shortcuts**, en bas du panneau, copie ces lignes et deux autres : un préréglage et un réglage.
 
 ## Panneau de contrôle
 
-1. Lancez une vidéo dans une fenêtre, puis ouvrez Silmaril. Les premiers pas restent affichés jusqu'à la première vidéo améliorée.
+Une fenêtre d'au moins 860 px de large montre 2 colonnes, les étapes à droite. Plus étroite, tout s'empile.
+
+1. Lancez une vidéo dans une fenêtre, puis ouvrez Silmaril. Il choisit une fenêtre ; prenez-en une autre dans la liste du haut, ou cliquez sur **Look again** s'il n'en trouve aucune. **A better picture in 3 steps** vous guide, jusqu'à ce que vous le fermiez ou jusqu'à la première vidéo améliorée.
 2. Cliquez sur **Start**. C'est le seul marche et arrêt : **Stop** rend l'original.
-3. Prenez le préréglage qui correspond à la vidéo. Chacun dit à quoi il sert et ce qu'il coûte.
+3. Sous **Presets**, prenez celui qui correspond à la vidéo. Chacun dit à quoi il sert et ce qu'il coûte.
 
-La carte du haut dit ce qui se passe : l'effet, DLSS 5, et le temps d'une image face au temps permis. Au-delà, des images sont sautées. Pendant que l'effet tourne, **Result**, **Before and after** et **Original** choisissent ce que vous regardez.
+La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarrage), **On** (actif) ou **Waiting** (la vidéo est couverte ou hors de l'écran). Sa ligne **DLSS 5** dit pourquoi le réseau ne tourne pas et propose le remède : **Import**, **Turn on** ou **Try again**. Pendant que l'effet tourne, la carte montre le temps d'une image face au temps permis, à votre limite d'images, ou sinon à 60 images par seconde. Au-delà, des images sont sautées. **Result**, **Before and after** et **Original** choisissent ce que vous regardez ; **Before and after** ajoute **Split position**.
 
-**Fine tuning** est facultatif. Ses étapes suivent l'image, de haut en bas : source, bruit, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
+**Fine tuning** est facultatif. Ses 9 étapes suivent l'image, de haut en bas : source, bruit, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Chacune dit ce qu'elle coûte et combien de réglages vous avez changés ; **Open all** et **Close all** les déplient. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
 
 - Glissez une étape par sa poignée pour changer le moment où elle passe. Les flèches haut et bas font de même quand la poignée a le focus, tout comme les 2 boutons fléchés d'une étape ouverte. La source reste première et la sortie dernière. Une ligne sous une étape prévient d'un ordre moins beau ou plus coûteux ; **Reset order** revient à l'ordre par défaut.
 - Survolez un élément, ou atteignez-le avec Tab, pour lire ce qu'il fait, ce que donnent plus et moins, son coût, sa valeur par défaut et celle conseillée. Un contrôle désactivé dit pourquoi.
 - Une barre à gauche marque un réglage qui n'est pas à sa valeur par défaut. La flèche à côté le remet, et chaque étape a sa propre remise à zéro.
 - `Ctrl Z` ou la flèche du haut annule le dernier changement. `Ctrl F` va à la recherche. Sous macOS, c'est `Cmd`.
 - Quand vous modifiez un préréglage, le panneau nomme ce qui a changé. **Go back** abandonne les changements. **Update** les enregistre dans un préréglage à vous.
+- **Save preset** garde les réglages actuels sous un nom. Vos préréglages se renomment et se suppriment.
 
 ## Réglages
 
@@ -65,7 +68,7 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` montre la capture telle quelle |
-| `source-height` | `auto`, `none`, 144 à 4320 | `auto` | Hauteur à laquelle l'image est d'abord ramenée, la vraie hauteur de la vidéo. `auto` [la trouve](#la-hauteur-de-la-vidéo). `none` garde la capture telle quelle |
+| `source-height` | `auto`, `auto-1080`, `none`, 144 à 4320 | `auto` | Hauteur à laquelle l'image est d'abord ramenée, la vraie hauteur de la vidéo. `auto` [la trouve](#la-hauteur-de-la-vidéo) ; `auto-1080` aussi, sans jamais descendre sous 1080. `none` garde la capture telle quelle |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `anime4k` est fait pour l'animation et le texte, sur toute carte graphique ; `fsr` le remplace quand la vidéo grandit de 1,2 fois ou moins. `bilinear` sert à comparer |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Réseau de RTX Video. `auto` prend [`high`, ou `medium` pour nettoyer une vidéo 4K sur un écran 4K](rtx-video.fr.md#qualité) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
@@ -74,11 +77,11 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 
 #### La hauteur de la vidéo
 
-Avec `auto`, Silmaril suit la qualité du lecteur, environ une seconde après un changement, et le panneau affiche la hauteur trouvée. La vidéo doit remplir la fenêtre. Tant qu'il n'est pas sûr, il garde la dernière hauteur trouvée, ou 1080.
+Avec `auto`, Silmaril suit la qualité du lecteur, dans les 2 secondes environ après un changement, et le panneau affiche la hauteur trouvée. La vidéo doit remplir la fenêtre. Tant qu'il n'est pas sûr, il garde la dernière hauteur trouvée, ou 1080.
 
 Il ne devine jamais une hauteur que l'image contredit. Il n'en trouve aucune, et travaille en 1080, pour une vidéo plus petite que la fenêtre, et souvent pour une vidéo molle ou sombre que la carte graphique décode, ou pendant qu'un autre onglet lit une vidéo. Dans ces deux derniers cas, il ne reconnaît pas non plus une vidéo 4K sur un écran 4K. Mettez alors le nombre vous-même.
 
-Pour la trouver, Silmaril regarde quelques lignes de l'image capturée. Sous Linux avec Hyprland, pour un navigateur basé sur Chromium, il lit aussi la **taille** des blocs de mémoire que le navigateur partage pour afficher les vidéos, une fois par seconde. Pour savoir où regarder, il cherche dans la liste des processus celui qui affiche pour le navigateur. Il ne lit jamais le contenu de ces blocs ni la page ouverte, et ne garde ni n'envoie rien. Un nombre ou `none` coupe tout cela.
+Pour la trouver, Silmaril regarde quelques lignes de l'image capturée, environ une fois par seconde, et plus souvent le temps de confirmer un changement. Sous Linux avec Hyprland, pour un navigateur basé sur Chromium, il lit aussi la **taille** des blocs de mémoire que le navigateur partage pour afficher les vidéos, au plus une fois par seconde. Pour savoir où regarder, il parcourt la liste des processus pour voir lequel a lancé lequel. Il cherche ensuite, dans la ligne de commande de ceux qu'a lancés le programme de la fenêtre, le seul mot qui marque celui qui affiche. Il ne lit jamais le contenu des blocs ni la page ouverte. Il n'en garde aucune trace et n'envoie rien. Un nombre ou `none` coupe tout cela.
 
 ### Neuronal
 
@@ -101,13 +104,13 @@ Ils demandent [le modèle](model.fr.md).
 
 ### Détail
 
-De 0 à 1. À 0, la passe ne tourne pas.
+De 0 à 1, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la passe ne tourne pas.
 
 | Réglage | Défaut | Ce qu'il fait |
 | --- | --- | --- |
 | `detail.sharpness` | 0.6 | Accentue la netteté de l'image (RCAS) |
 | `detail.denoise` | 0 | Retire le bruit de compression |
-| `detail.restore` | `false` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
+| `detail.restore` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
 | `detail.deband` | 0 | Cache les bandes des dégradés |
 | `detail.grain` | 0 | Ajoute du grain de film |
 
@@ -129,13 +132,13 @@ De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (c
 | --- | --- |
 | Natural | les valeurs par défaut |
 | Sharp | plus de détail et un peu plus de contraste |
-| Cinema | le réseau complet, retenu, avec du grain, moins de bandes et une image plus chaude |
+| Cinema | le réseau complet, retenu pour garder la lumière du film, avec du grain, moins de bandes et une image plus chaude |
 | Animation | les dessins animés : peu de réseau, des traits nets, des aplats lisses |
-| Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, comme sur les [images avant et après](../README.fr.md#avant-et-après) |
+| Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, proche des [images avant et après](../README.fr.md#avant-et-après) |
 | Old video | les sources de faible qualité : bruit et bandes retirés |
 | Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
 
-Ils remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Enregistrez les vôtres sous n'importe quel autre nom.
+Ces 7 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare` et `show-stats`. Leur nom fait au plus 40 caractères, casse ignorée.
 
 ## Fichiers
 
@@ -147,4 +150,6 @@ Ils remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'i
 | RTX Video | `~/.local/share/silmaril/rtx-video/` | non disponible |
 | Journal de la surcouche | `~/.local/state/silmaril/overlay.log` | même dossier, `overlay.log` |
 
-Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés. Un réglage absent du fichier prend sa valeur par défaut. Si `settings.toml` n'est pas valide, le panneau part des valeurs par défaut, et son premier changement garde votre fichier sous `settings.toml.invalid` (puis `.invalid-2`, etc.) avant d'en écrire un nouveau.
+Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés quand ils donnent un chemin absolu. `overlay.log` est écrit quand le panneau lance la surcouche, et remplacé à chaque fois ; `silmaril start` dans un terminal écrit dans le terminal.
+
+Un réglage absent du fichier prend sa valeur par défaut. Si `settings.toml` n'est pas valide, `silmaril doctor` dit où, et `set` et `start` s'arrêtent sur cette erreur. Le panneau part des valeurs par défaut, et son premier changement garde votre fichier sous `settings.toml.invalid` (puis `.invalid-2`, etc.) avant d'en écrire un nouveau.

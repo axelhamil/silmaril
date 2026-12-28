@@ -14,8 +14,8 @@ come from `cargo-about` at each build, as `licenses/about.toml` says: building a
 
 ## Publishing on the AUR
 
-Needs an AUR account with an SSH key. Both names were free on 2026-12-28. Wait for the first release before
-`silmaril-bin`: until then its checksum is a placeholder.
+By hand, with an AUR account and an SSH key. Publish `silmaril-bin` from `main`, once the release workflow has written
+its checksum.
 
 ```sh
 git clone ssh://aur@aur.archlinux.org/silmaril-bin.git aur-silmaril-bin
@@ -23,7 +23,7 @@ cp packaging/aur/silmaril-bin/{PKGBUILD,.SRCINFO} aur-silmaril-bin/
 cd aur-silmaril-bin
 makepkg --cleanbuild --syncdeps
 makepkg --printsrcinfo | diff - .SRCINFO
-git add PKGBUILD .SRCINFO && git commit -m "silmaril-bin 0.1.0-1" && git push
+git add PKGBUILD .SRCINFO && git commit -m "silmaril-bin 0.1.0-1" && git push origin HEAD:master
 ```
 
 Do the same after each release for `silmaril-bin`, and once for `silmaril-git`, whose version follows `develop`. After a

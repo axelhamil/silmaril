@@ -4,7 +4,7 @@ Enhances the video playing in a window and shows it in a click-through overlay a
 
 ## Licences
 
-- No NVIDIA DLL, extracted weights or link to them: not in a commit, fixture, log, issue or PR. One exception: `crates/vsr/src/package.rs` holds the address of the RTX Video package on NVIDIA's own server, for the user to install after agreeing to the licence. Test models stay outside the repo. The history is checked, so a file added then deleted still fails; so do weight extensions such as `.bin` or `.npy`, `MZ` binaries and any file over 2 MB.
+- No NVIDIA DLL, no extracted weights, no link to copies of them: not in a commit, fixture, log, issue or PR. A link to NVIDIA's own servers is fine: the docs name the release that holds the DLSS 5 file, and `crates/vsr/src/package.rs` the RTX Video package, which the user installs after agreeing to the licence. Test models stay outside the repo. The history is checked, so a file added then deleted still fails; so do weight extensions such as `.bin` or `.npy`, `MZ` binaries and any file over 2 MB.
 - DLSS 5 Manager, NeuralScreen and NeuralScreen-Linux: ideas only, never their code.
 - Other code must be MIT compatible, with its notice in `THIRD_PARTY_NOTICES.md`.
 
@@ -33,6 +33,6 @@ tooling/ci/check-forbidden-files.sh
 - Each crate's `lib.rs` is its public contract.
 - Silmaril orchestrates, it does not invent image processing. Before writing an algorithm or a shader, look for the brick that already does it: NVIDIA (driver, hardware, network), AMD FidelityFX, an MIT compatible library. Plug it in behind its port, in the crate that owns the job.
 - Home made processing needs a reason written in the commit: no usable brick, or a measured gain. It stays replaceable behind the same port, and goes away when a brick does as well.
-- The workspace builds on Linux and macOS: the neural engine is Linux only, behind stubs, so callers need no `cfg`.
+- The workspace builds on Linux and macOS: the neural engine and RTX Video are Linux only, behind stubs, so callers need no `cfg`.
 - Docs follow the code in the same PR, in English and French where the page has both.
 - No em dash or en dash anywhere.

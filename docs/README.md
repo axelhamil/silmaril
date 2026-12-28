@@ -12,6 +12,6 @@ Every page of `docs/`, linked from here. New here? Read [the README](../README.m
 
 ## Development and maintenance
 
-- [Development](development.md): build, checks, layout and testing the neural pass.
+- [Development](development.md): build, checks, testing the neural pass and RTX Video, packaging.
 - [Architecture](architecture.md): the crates, the path of a frame and the rules that hold them together.
 - [Releases](releases.md): branches, the release flow and what each commit releases.
