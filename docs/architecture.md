@@ -1,13 +1,14 @@
 # Architecture
 
-One Cargo workspace, 5 crates. The public API of each crate, in its `lib.rs`, is the contract between them.
+One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is the contract between them.
 
 | Crate | Role | Knows about |
 | --- | --- | --- |
 | `silmaril` | the program: command line, control panel, presets, the overlay loop | all the others |
 | `silmaril-platform` | finding a window, capturing it, showing an overlay that lets input through; one implementation per system | `wgpu` |
-| `silmaril-render` | the GPU and the image pipeline, in WGSL | `silmaril-neural`, `silmaril-settings` |
+| `silmaril-render` | the GPU and the image pipeline, in WGSL | `silmaril-neural`, `silmaril-vsr`, `silmaril-settings` |
 | `silmaril-neural` | the DLSS 5 network, and reading it out of the user's file | `silmaril-settings`, vendored C++ |
+| `silmaril-vsr` | NVIDIA RTX Video, loaded at run time from the package the user installed | `silmaril-settings` |
 | `silmaril-settings` | every setting, its default and its range | nothing |
 
 ## The path of a frame
@@ -17,7 +18,7 @@ One Cargo workspace, 5 crates. The public API of each crate, in its `lib.rs`, is
 3. **Denoise**, optional.
 4. **Neural pass**, optional: the network runs at the source size times `neural.work-scale`, and its result is blended by `neural.intensity` and `neural.keep-colors`.
 5. **Edge smoothing and debanding**, optional.
-6. **Upscale** to the overlay with EASU, the upscaler of FSR 1, or bilinear.
+6. **Upscale** to the overlay with EASU, the upscaler of FSR 1, RTX Video, or bilinear.
 7. **Present**, in a single draw: letterbox, RCAS sharpening, colours, grain, comparison and statistics.
 
 A pass whose setting is neutral is not recorded at all.
@@ -29,6 +30,14 @@ A pass whose setting is neutral is not recorded at all.
 - The device is created with the extensions and features of the engine, all or nothing. If the GPU lacks one, an ordinary device is opened and the rest of the pipeline runs without the network.
 - Loading a network takes seconds. It never happens inside a frame.
 - The DLL is parsed as data by `silmaril_neural::model::import`, which writes the networks in the data folder of the user. Nothing loads or runs it.
+
+## RTX Video
+
+`silmaril-vsr` opens the libraries of NVIDIA's Video Effects package at run time: nothing links to them, and no file of the package is in the repository or the releases. The picture goes through two Vulkan buffers that CUDA maps, never back to the CPU.
+
+- `silmaril rtx-video install` downloads the package from NVIDIA, once the user agrees to its licence, and checks its SHA-256.
+- Loading the effect happens on another thread. FSR 1 upscales meanwhile, and whenever RTX Video cannot run.
+- wgpu knows nothing of CUDA: the frame is submitted and waited for before the effect runs, and a barrier guards its output.
 
 ## Capture and overlay on Linux
 

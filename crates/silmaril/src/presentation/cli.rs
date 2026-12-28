@@ -1,4 +1,7 @@
-use std::path::PathBuf;
+use std::{
+    io::{self, Write},
+    path::PathBuf,
+};
 
 use clap::{Parser, Subcommand};
 use silmaril_settings::Choice;
@@ -6,12 +9,15 @@ use silmaril_settings::Choice;
 use crate::{
     application::{
         error::AppResult,
-        ports::ModelRepository,
+        package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
+        ports::{ModelRepository, VideoPackage},
         use_cases::{
             apply_preset::ApplyPreset,
             diagnose::{Diagnose, Verdict},
             import_model::ImportModel,
+            install_rtx_video::{InstallRtxVideo, Installation},
             list_windows::ListWindows,
+            remove_rtx_video::RemoveRtxVideo,
             start_session::StartSession,
             stop_session::StopSession,
             toggle_compare::ToggleCompare,
@@ -56,6 +62,9 @@ pub enum Command {
     /// Import the DLSS 5 model, or show what is imported
     #[command(subcommand)]
     Model(ModelCommand),
+    /// Install NVIDIA's RTX Video upscaler, or remove it
+    #[command(subcommand)]
+    RtxVideo(RtxVideoCommand),
     /// Say what works on this machine and what is missing
     Doctor,
 }
@@ -75,6 +84,20 @@ pub enum ModelCommand {
     Status,
 }
 
+#[derive(Subcommand)]
+pub enum RtxVideoCommand {
+    /// Download NVIDIA's package from NVIDIA, once you agree to its licence
+    Install {
+        /// Agree to NVIDIA's licence without being asked
+        #[arg(long)]
+        accept_license: bool,
+    },
+    /// Delete the package from this machine
+    Remove,
+    /// Show whether the package is installed
+    Status,
+}
+
 /// What the commands call.
 pub struct CliController {
     pub start: StartSession,
@@ -86,6 +109,9 @@ pub struct CliController {
     pub windows: ListWindows,
     pub import_model: ImportModel,
     pub models: std::sync::Arc<dyn ModelRepository>,
+    pub install_rtx_video: InstallRtxVideo,
+    pub remove_rtx_video: RemoveRtxVideo,
+    pub rtx_video: std::sync::Arc<dyn VideoPackage>,
     pub diagnose: Diagnose,
 }
 
@@ -108,6 +134,7 @@ impl CliController {
                 networks.iter().for_each(|network| println!("Imported {}", network.selected().label));
             }
             Command::Model(ModelCommand::Status) => self.show_models(),
+            Command::RtxVideo(command) => return self.rtx_video(&command),
             Command::Doctor => return Ok(self.show_diagnosis()),
         }
 
@@ -153,6 +180,38 @@ impl CliController {
         imported.iter().for_each(|network| println!("{} is imported", network.selected().label));
     }
 
+    fn rtx_video(&self, command: &RtxVideoCommand) -> AppResult<bool> {
+        let text = match command {
+            RtxVideoCommand::Install { accept_license } => return self.install_rtx_video(*accept_license),
+            RtxVideoCommand::Remove if self.remove_rtx_video.execute()? => "RTX Video is removed",
+            RtxVideoCommand::Remove => "RTX Video was not installed",
+            RtxVideoCommand::Status if self.rtx_video.is_installed() => "RTX Video is installed",
+            RtxVideoCommand::Status => "RTX Video is not installed. Run: silmaril rtx-video install",
+        };
+        println!("{text}");
+
+        Ok(true)
+    }
+
+    fn install_rtx_video(&self, is_license_accepted: bool) -> AppResult<bool> {
+        let agrees = |offer: &PackageOffer| {
+            println!("{}", terms(offer));
+            is_license_accepted || asks_to_agree()
+        };
+        let mut progress = Progress::default();
+        let outcome = self.install_rtx_video.execute(agrees, &mut |received| progress.show(received))?;
+
+        println!(
+            "{}",
+            match outcome {
+                Installation::Done => "\nRTX Video is installed. Use it with: silmaril set upscaler rtx-video",
+                Installation::AlreadyThere => "RTX Video is already installed",
+                Installation::Declined => "Nothing was downloaded",
+            }
+        );
+        Ok(outcome != Installation::Declined)
+    }
+
     fn show_diagnosis(&self) -> bool {
         let checks = self.diagnose.execute();
 
@@ -166,6 +225,49 @@ impl CliController {
         }
 
         checks.iter().all(|check| check.verdict != Verdict::Blocks)
+    }
+}
+
+fn terms(offer: &PackageOffer) -> String {
+    format!(
+        "{LICENSE_NOTICE}\n\n\
+         Package   nvidia-vfx {}\n\
+         From      {}\n\
+         Size      {} MB to download, {} MB on disk\n\
+         Licence   {}\n",
+        offer.version,
+        offer.url,
+        megabytes(offer.download_bytes),
+        megabytes(offer.disk_bytes),
+        offer.license_urls.join("\n          "),
+    )
+}
+
+/// Anything but a plain yes is a no, an input that is closed included.
+fn asks_to_agree() -> bool {
+    print!("Do you agree to NVIDIA's licence? Type yes to download: ");
+    let _ = io::stdout().flush();
+
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer).is_ok() && answer.trim().eq_ignore_ascii_case("yes")
+}
+
+/// One line, written again every few megabytes.
+#[derive(Default)]
+struct Progress {
+    shown: u64,
+}
+
+impl Progress {
+    fn show(&mut self, received: u64) {
+        let megabytes = megabytes(received);
+        if megabytes < self.shown + 5 {
+            return;
+        }
+
+        self.shown = megabytes;
+        print!("\rDownloaded {megabytes} MB");
+        let _ = io::stdout().flush();
     }
 }
 

@@ -5,6 +5,7 @@ use std::ffi::CStr;
 use anyhow::{Context, bail};
 use ash::{ext, khr, vk};
 use silmaril_neural::{DeviceFeatures, NeuralPass, VulkanHandles};
+use silmaril_vsr::{PictureBuffer, VulkanDevice};
 use wgpu_hal::api::Vulkan;
 
 pub(crate) const BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN;
@@ -179,4 +180,34 @@ pub(crate) fn see_other_queue(device: &wgpu::Device) -> Option<wgpu::CommandBuff
         });
     }
     Some(encoder.finish())
+}
+
+/// `None` when the device cannot share its memory with another API.
+pub(crate) fn vulkan_device(device: &wgpu::Device) -> Option<VulkanDevice> {
+    // SAFETY: only handles are copied out; whoever uses them keeps the device alive.
+    let hal = unsafe { device.as_hal::<Vulkan>() }?;
+    let can_share = hal.enabled_device_extensions().contains(&khr::external_memory_fd::NAME);
+    can_share.then(|| VulkanDevice {
+        instance: hal.shared_instance().raw_instance().clone(),
+        physical_device: hal.raw_physical_device(),
+        device: hal.raw_device().clone(),
+    })
+}
+
+/// The picture as a wgpu buffer, to copy from and to. It must be dropped before its owner.
+pub(crate) fn import_picture(device: &wgpu::Device, picture: &PictureBuffer) -> anyhow::Result<wgpu::Buffer> {
+    if picture.buffer == vk::Buffer::null() || picture.bytes == 0 {
+        bail!("the shared picture is empty");
+    }
+    let descriptor = wgpu::BufferDescriptor {
+        label: Some("shared picture"),
+        size: picture.bytes,
+        usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    };
+
+    // SAFETY: its owner frees the buffer after the wgpu one is dropped, hence the empty callback.
+    let hal = unsafe { wgpu_hal::vulkan::Buffer::from_raw_externally_owned(picture.buffer, Box::new(|| {})) };
+    // SAFETY: the buffer comes from this device, is that large, and was created for transfers both ways.
+    Ok(unsafe { device.create_buffer_from_hal::<Vulkan>(hal, &descriptor) })
 }

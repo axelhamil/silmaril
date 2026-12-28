@@ -7,6 +7,8 @@ pub enum Cost {
     Light,
     Medium,
     Heavy,
+    /// Up to its settings, with no estimate to give.
+    Varies,
 }
 
 /// In milliseconds. From the second one on, DLSS 5 alone takes more than a third of a frame at 60 fps.
@@ -33,6 +35,7 @@ impl Cost {
             Self::Light => "Light",
             Self::Medium => "Medium",
             Self::Heavy => "Heavy",
+            Self::Varies => "Varies",
         }
     }
 
@@ -42,6 +45,7 @@ impl Cost {
             Self::Light => "Under 2 ms per frame, on a recent graphics card.",
             Self::Medium => "2 to 6 ms per frame, on a recent graphics card.",
             Self::Heavy => "Over 6 ms per frame, a large part of its time. Watch the time per frame at the top.",
+            Self::Varies => "It depends on its settings. Watch the time per frame at the top.",
         }
     }
 }

@@ -20,21 +20,22 @@ use clap::Parser;
 use crate::{
     application::{
         live_session::{Command as LiveCommand, LiveSession},
-        ports::{ModelRepository, OverlayLauncher, PresetRepository, SessionControl, SettingsRepository},
+        ports::{ModelRepository, OverlayLauncher, PresetRepository, SessionControl, SettingsRepository, VideoPackage},
         services::live_settings::LiveSettings,
         signals::Emit,
         use_cases::{
             apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, finish_guide::FinishGuide,
-            import_model::ImportModel, list_windows::ListWindows, preview_settings::PreviewSettings,
-            rename_preset::RenamePreset, save_preset::SavePreset, save_settings::SaveSettings,
-            start_session::StartSession, stop_session::StopSession, toggle_compare::ToggleCompare,
-            toggle_session::ToggleSession, update_setting::UpdateSetting,
+            import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
+            preview_settings::PreviewSettings, remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset,
+            save_preset::SavePreset, save_settings::SaveSettings, start_session::StartSession,
+            stop_session::StopSession, toggle_compare::ToggleCompare, toggle_session::ToggleSession,
+            update_setting::UpdateSetting,
         },
     },
     infrastructure::{
         desktop::Desktop, detached_overlay::DetachedOverlay, guide_mark::GuideMark, model_folder::ModelFolder,
-        overlay::InProcessOverlay, paths::Paths, session_watch::SessionWatch, socket_client::SocketClient,
-        toml_presets::TomlPresets, toml_settings::TomlSettings,
+        overlay::InProcessOverlay, paths::Paths, rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch,
+        socket_client::SocketClient, toml_presets::TomlPresets, toml_settings::TomlSettings,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -75,6 +76,7 @@ struct Adapters {
     presets: Arc<dyn PresetRepository>,
     models: Arc<dyn ModelRepository>,
     model_folder: ModelFolder,
+    rtx_video: RtxVideoFolder,
     session: Arc<dyn SessionControl>,
     socket: SocketClient,
     desktop: Arc<Desktop>,
@@ -90,6 +92,7 @@ impl Adapters {
             presets: Arc::new(TomlPresets::new(paths.presets.clone())),
             models: Arc::new(model_folder.clone()),
             model_folder,
+            rtx_video: RtxVideoFolder::new(paths.rtx_video.clone()),
             session: Arc::new(socket.clone()),
             socket,
             desktop: Arc::new(Desktop),
@@ -116,6 +119,14 @@ impl Adapters {
         ImportModel::new(self.models.clone(), self.session.clone())
     }
 
+    fn rtx_video(&self) -> Arc<dyn VideoPackage> {
+        Arc::new(self.rtx_video.clone())
+    }
+
+    fn install_rtx_video(&self) -> InstallRtxVideo {
+        InstallRtxVideo::new(self.rtx_video(), self.session.clone())
+    }
+
     fn apply_preset(&self) -> ApplyPreset {
         ApplyPreset::new(self.presets.clone(), self.live_settings())
     }
@@ -125,6 +136,7 @@ impl Adapters {
             windows: self.desktop.clone(),
             gpu: self.desktop.clone(),
             models: self.models.clone(),
+            rtx_video: self.rtx_video(),
             settings: self.settings.clone(),
             presets: self.presets.clone(),
             session: self.session.clone(),
@@ -139,7 +151,7 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         stop_on_signal(live.clone())?;
         Ok(Box::new(SocketServer::open(&socket, live)?) as Box<dyn Any>)
     };
-    let overlay = InProcessOverlay::new(adapters.model_folder.clone(), Box::new(serve));
+    let overlay = InProcessOverlay::new(adapters.model_folder.clone(), adapters.rtx_video.clone(), Box::new(serve));
     let start = adapters.start(Arc::new(overlay));
 
     CliController {
@@ -152,6 +164,9 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         windows: adapters.list_windows(),
         import_model: adapters.import_model(),
         models: adapters.models.clone(),
+        install_rtx_video: adapters.install_rtx_video(),
+        remove_rtx_video: RemoveRtxVideo::new(adapters.rtx_video(), adapters.session.clone()),
+        rtx_video: adapters.rtx_video(),
         diagnose: adapters.diagnose(),
     }
 }
@@ -176,6 +191,8 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         settings: adapters.settings.clone(),
         presets: adapters.presets.clone(),
         models: adapters.models.clone(),
+        rtx_video: adapters.rtx_video(),
+        install_rtx_video: adapters.install_rtx_video(),
         finish_guide: FinishGuide::new(guide.clone()),
         guide,
         gpu: adapters.desktop.clone(),

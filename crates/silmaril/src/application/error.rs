@@ -14,6 +14,8 @@ pub enum AppError {
     #[error("{0:#}")]
     Model(anyhow::Error),
     #[error("{0:#}")]
+    Package(anyhow::Error),
+    #[error("{0:#}")]
     Session(anyhow::Error),
     #[error("cannot list the windows: {0:#}")]
     Windows(anyhow::Error),

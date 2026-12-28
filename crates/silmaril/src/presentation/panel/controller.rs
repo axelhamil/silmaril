@@ -11,22 +11,28 @@ use std::{
 
 use super::{
     shortcuts_view::KeyBindings,
-    state::{Intent, Notice, PanelState, window_text},
+    state::{Installation, Intent, Notice, PanelState, window_text},
     view,
 };
 use crate::{
     application::{
         error::AppResult,
-        ports::{GpuProbe, GuideRepository, ModelRepository, PresetRepository, SettingsRepository},
+        ports::{GpuProbe, GuideRepository, ModelRepository, PresetRepository, SettingsRepository, VideoPackage},
         signals::{Emit, Signal},
         use_cases::{
             apply_preset::ApplyPreset, delete_preset::DeletePreset, finish_guide::FinishGuide,
-            import_model::ImportModel, list_windows::ListWindows, preview_settings::PreviewSettings,
-            rename_preset::RenamePreset, save_preset::SavePreset, save_settings::SaveSettings,
-            start_session::StartSession, stop_session::StopSession,
+            import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
+            preview_settings::PreviewSettings, rename_preset::RenamePreset, save_preset::SavePreset,
+            save_settings::SaveSettings, start_session::StartSession, stop_session::StopSession,
         },
     },
-    domain::{history::History, machine::Machine, preset::BuiltIn, preset_book::PresetBook, session::Phase},
+    domain::{
+        history::History,
+        machine::{Machine, RtxVideoPackage},
+        preset::BuiltIn,
+        preset_book::PresetBook,
+        session::Phase,
+    },
 };
 
 /// Time without a change before the settings are written: a slider moves 60 times a second.
@@ -47,6 +53,8 @@ pub struct PanelUseCases {
     pub settings: Arc<dyn SettingsRepository>,
     pub presets: Arc<dyn PresetRepository>,
     pub models: Arc<dyn ModelRepository>,
+    pub rtx_video: Arc<dyn VideoPackage>,
+    pub install_rtx_video: InstallRtxVideo,
     pub finish_guide: FinishGuide,
     pub guide: Arc<dyn GuideRepository>,
     pub gpu: Arc<dyn GpuProbe>,
@@ -78,12 +86,14 @@ impl PanelController {
         let use_cases = connect(emit.clone())?;
 
         let state = PanelState {
-            machine: Machine { neural_obstacle: None, imported: use_cases.models.imported() },
+            machine: Machine { imported: use_cases.models.imported(), ..Machine::default() },
+            rtx_video_offer: use_cases.rtx_video.offer().ok(),
             is_guided: !use_cases.guide.is_done(),
             ..PanelState::default()
         };
         let mut controller = Self { use_cases, state, signals, emit, keys, unsaved_since: None };
         controller.refresh_windows();
+        controller.look_for_rtx_video();
         controller.read_presets();
         controller.read_settings();
         controller.state.history = History::starting_at(&controller.state.settings);
@@ -123,6 +133,14 @@ impl PanelController {
         if let Some(windows) = self.attempt(|use_cases| use_cases.windows.execute()) {
             self.state.show_windows(windows);
         }
+    }
+
+    fn look_for_rtx_video(&mut self) {
+        self.state.machine.rtx_video = match &self.state.rtx_video_offer {
+            None => RtxVideoPackage::Unsupported,
+            Some(_) if self.use_cases.rtx_video.is_installed() => RtxVideoPackage::Installed,
+            Some(_) => RtxVideoPackage::Missing,
+        };
     }
 
     fn on_settings_changed(&mut self) {
@@ -187,6 +205,7 @@ impl PanelController {
                 self.change_presets(|use_cases| use_cases.delete_preset.execute(&name));
             }
             Intent::ImportModel => self.import_model(),
+            Intent::InstallRtxVideo => self.install_rtx_video(),
             Intent::FinishGuide => self.finish_guide(),
         }
     }
@@ -267,6 +286,21 @@ impl PanelController {
         });
     }
 
+    /// The view only asks for it once the user has agreed to the licence.
+    fn install_rtx_video(&mut self) {
+        self.state.rtx_video_install = Installation::Downloading(0);
+        let install = self.use_cases.install_rtx_video.clone();
+        let emit = self.emit.clone();
+
+        thread::spawn(move || {
+            let outcome = install.execute(|_| true, &mut |received| emit(Signal::RtxVideoProgress(received)));
+            emit(match outcome {
+                Ok(_) => Signal::RtxVideoInstalled,
+                Err(error) => Signal::RtxVideoFailed(error.to_string()),
+            });
+        });
+    }
+
     /// Shows what went wrong, if something did.
     fn attempt<T>(&mut self, work: impl FnOnce(&PanelUseCases) -> AppResult<T>) -> Option<T> {
         match work(&self.use_cases) {
@@ -296,6 +330,7 @@ impl eframe::App for PanelController {
             ui.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::WindowFocused(true))));
         if has_come_back {
             self.refresh_windows();
+            self.look_for_rtx_video();
         }
 
         let before = self.state.settings.clone();

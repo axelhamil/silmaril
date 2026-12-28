@@ -3,7 +3,7 @@ use std::sync::Arc;
 use silmaril_settings::Choice;
 
 use crate::application::ports::{
-    GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, WindowCatalog,
+    GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,6 +26,7 @@ pub struct Diagnose {
     pub windows: Arc<dyn WindowCatalog>,
     pub gpu: Arc<dyn GpuProbe>,
     pub models: Arc<dyn ModelRepository>,
+    pub rtx_video: Arc<dyn VideoPackage>,
     pub settings: Arc<dyn SettingsRepository>,
     pub presets: Arc<dyn PresetRepository>,
     pub session: Arc<dyn SessionControl>,
@@ -36,6 +37,7 @@ impl Diagnose {
         let mut checks = vec![self.windows()];
         checks.extend(self.gpu());
         checks.push(self.model());
+        checks.push(self.rtx_video());
         checks.push(self.files());
         checks.push(self.session());
 
@@ -71,6 +73,14 @@ impl Diagnose {
 
         let names: Vec<&str> = imported.iter().map(|network| network.selected().label).collect();
         works("Model", format!("{} imported", names.join(" and ")))
+    }
+
+    fn rtx_video(&self) -> Check {
+        match self.rtx_video.offer() {
+            Ok(_) if self.rtx_video.is_installed() => works("RTX Video", "installed"),
+            Ok(_) => optional("RTX Video", "not installed. Run: silmaril rtx-video install"),
+            Err(error) => optional("RTX Video", error),
+        }
     }
 
     fn files(&self) -> Check {

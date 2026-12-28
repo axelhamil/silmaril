@@ -82,6 +82,7 @@ It is a matter of taste, and everything can be set in the app. DLSS 5 also rewor
 - **Out of the way.** The overlay lets clicks and keys through: you keep using the window below.
 - **FSR 1 and sharpening**, on any Vulkan GPU and on macOS. No model needed.
 - **DLSS 5**, optional, on an NVIDIA RTX 40 or newer under Linux, with [a model you supply](#the-dlss-5-model).
+- **RTX Video**, optional, NVIDIA's upscaler for compressed video, on an RTX card under Linux. [One command](docs/rtx-video.md) installs it from NVIDIA.
 - **Clean up and colours.** Compression noise, jagged edges, banding, grain, contrast, warmth, and a split view to compare with the original.
 
 It is made for video, not for games.
@@ -140,7 +141,7 @@ With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
 
 | Group | What you set |
 | --- | --- |
-| **Video** | the real height of the video (1080 by default), FSR or bilinear, a frame limit |
+| **Video** | the real height of the video (1080 by default), FSR, RTX Video or bilinear, a frame limit |
 | **Neural** | on or off, small or full network, intensity, passes, working size, tone, structure, skin, how much colour to keep |
 | **Detail** | sharpness, noise, jagged edges, banding, grain |
 | **Colour** | brightness, contrast, saturation, vibrance, warmth, shadows |
@@ -191,7 +192,7 @@ A frame lasts 16.7 ms at 60 fps. The size that counts is that of the video, not 
 flowchart LR
   window["Video window"] -->|capture| source["Back to the real<br>size of the video"]
   source --> neural["DLSS 5<br>(optional)"]
-  neural --> fsr["FSR 1<br>upscale"]
+  neural --> fsr["FSR 1 or RTX Video<br>upscale"]
   fsr --> finish["Sharpening<br>and colours"]
   finish --> overlay["Overlay above<br>the window"]
 ```

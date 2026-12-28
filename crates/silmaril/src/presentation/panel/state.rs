@@ -1,12 +1,12 @@
 use std::collections::HashSet;
 
-use silmaril_settings::Settings;
+use silmaril_settings::{Settings, Upscaler};
 
 use crate::{
-    application::{ports::Window, signals::Signal},
+    application::{package_offer::PackageOffer, ports::Window, signals::Signal},
     domain::{
         history::{History, picture_changes},
-        machine::{Machine, NeuralStanding},
+        machine::{Machine, NeuralStanding, RtxVideoPackage},
         preset::PresetName,
         preset_book::PresetBook,
         session::SessionStatus,
@@ -30,6 +30,9 @@ pub struct PanelState {
     pub window: Option<Window>,
     pub machine: Machine,
     pub is_importing: bool,
+    /// What NVIDIA offers, on a system where RTX Video can run.
+    pub rtx_video_offer: Option<PackageOffer>,
+    pub rtx_video_install: Installation,
     /// The first steps are shown until the first video is enhanced.
     pub is_guided: bool,
     pub notice: Option<Notice>,
@@ -43,6 +46,17 @@ pub struct PanelState {
 pub enum Notice {
     Info(String),
     Problem(String),
+}
+
+/// Where the installation of RTX Video stands.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Installation {
+    #[default]
+    Idle,
+    /// The licence is shown, for the user to agree or not.
+    Asking,
+    /// Holds the bytes received.
+    Downloading(u64),
 }
 
 /// What needs an answer before a user preset changes, if anything.
@@ -61,9 +75,14 @@ pub enum Intent {
     RefreshWindows,
     ApplyPreset(String),
     SavePreset(String),
-    RenamePreset { from: String, to: String },
+    RenamePreset {
+        from: String,
+        to: String,
+    },
     DeletePreset(String),
     ImportModel,
+    /// The user agreed to the licence of NVIDIA.
+    InstallRtxVideo,
     FinishGuide,
 }
 
@@ -74,6 +93,12 @@ impl PanelState {
 
     pub fn standing(&self) -> NeuralStanding {
         self.machine.standing(&self.settings, self.session.as_ref())
+    }
+
+    /// Why FSR 1 stands in for RTX Video, when it does.
+    pub fn rtx_video_problem(&self) -> Option<&str> {
+        let session = self.session.as_ref().filter(|_| self.settings.upscaler == Upscaler::RtxVideo)?;
+        session.upscaler_off.as_deref()
     }
 
     /// Takes settings that come from elsewhere, as a change of its own.
@@ -130,6 +155,18 @@ impl PanelState {
                 self.is_importing = false;
                 self.machine.imported = networks;
                 self.notice = Some(Notice::Info("The model is imported. DLSS 5 is ready.".to_owned()));
+            }
+            Signal::RtxVideoProgress(received) => self.rtx_video_install = Installation::Downloading(received),
+            Signal::RtxVideoInstalled => {
+                self.rtx_video_install = Installation::Idle;
+                self.machine.rtx_video = RtxVideoPackage::Installed;
+                self.notice = Some(Notice::Info(
+                    "RTX Video is installed. Choose it as the method of the Upscale step.".to_owned(),
+                ));
+            }
+            Signal::RtxVideoFailed(problem) => {
+                self.rtx_video_install = Installation::Idle;
+                self.notice = Some(Notice::Problem(problem));
             }
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
             Signal::SettingsChanged | Signal::PresetsChanged => {}

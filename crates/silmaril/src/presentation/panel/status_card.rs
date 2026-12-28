@@ -86,6 +86,9 @@ fn message(state: &PanelState) -> String {
         (Phase::Hidden, _) => "The video is covered or not on the screen. The effect comes back with it.".to_owned(),
         (Phase::Running, ViewMode::Original) => "You are looking at the original video.".to_owned(),
         (Phase::Running, ViewMode::Split) => "Original on the left, result on the right.".to_owned(),
+        (Phase::Running, ViewMode::Enhanced) if state.rtx_video_problem().is_some() => {
+            "The video is enhanced, with FSR 1 in the place of RTX Video. The Upscale step says why.".to_owned()
+        }
         (Phase::Running, ViewMode::Enhanced) => {
             format!("The video is enhanced, from {} to {}.", size(session.source), size(session.output))
         }

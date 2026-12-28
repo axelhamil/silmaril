@@ -17,6 +17,7 @@ silmaril-settings.workspace = true
 bytemuck.workspace = true
 pollster = "0.4"
 silmaril-neural.workspace = true
+silmaril-vsr.workspace = true
 wgpu.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

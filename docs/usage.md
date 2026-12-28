@@ -17,6 +17,7 @@
 | `silmaril preset <name>` | applies a preset |
 | `silmaril windows` | lists the windows that can be enhanced, `*` marks the focused one |
 | `silmaril model import <dll>`, `silmaril model status` | imports [the DLSS 5 model](model.md), or says what is imported |
+| `silmaril rtx-video install`, `remove`, `status` | downloads [RTX Video](rtx-video.md) from NVIDIA once you agree to its licence, deletes it, or says whether it is there |
 | `silmaril doctor` | says what works on this machine and what is missing |
 
 `<text>` is part of the title or of the application name. Without it, the focused window is taken: from a terminal, that is the terminal, so name the window there and keep the short form for key bindings.
@@ -64,7 +65,8 @@ Change them in the control panel, on the command line or in the settings file. T
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
 | `source-height` | `none`, 144 to 4320 | 1080 | Height the picture is brought down to first: set the real height of the video. `none` keeps the capture as it is |
-| `upscaler` | `fsr`, `bilinear` | `fsr` | `bilinear` is there to compare |
+| `upscaler` | `fsr`, `bilinear`, `rtx-video` | `fsr` | `bilinear` is there to compare. [`rtx-video`](rtx-video.md) needs NVIDIA's package |
+| `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Network of RTX Video. `clean` is for sources without compression artifacts |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 
 ### Neural
@@ -128,6 +130,7 @@ They keep your frame limit and your video height, except Old CGI, which sets the
 | Settings and presets | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
 | Imported networks | `~/.local/share/silmaril/models/` | same folder, `models/` |
 | First steps already seen | `~/.local/state/silmaril/guide-done` | same folder, `guide-done` |
+| RTX Video | `~/.local/share/silmaril/rtx-video/` | not available |
 | Log of the overlay | `~/.local/state/silmaril/overlay.log` | same folder, `overlay.log` |
 
 On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed. A setting missing from the file takes its default.

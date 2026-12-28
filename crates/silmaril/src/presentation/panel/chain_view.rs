@@ -10,7 +10,7 @@ use super::{
         step_card::{StepCard, StepSwitch},
         tooltip::WithTooltip,
     },
-    setting_help, setting_row,
+    rtx_video_view, setting_help, setting_row,
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
@@ -104,7 +104,8 @@ fn card(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
     let measured =
         state.session.as_ref().map(|session| session.neural_ms).filter(|ms| step == Step::Neural && *ms > 0.0);
     let cost_text = measured.map_or_else(|| cost_words(cost).to_owned(), |ms| format!("{ms:.1} ms"));
-    let summary = idle.map_or_else(|| step.summary(&settings), str::to_owned);
+    let stands_in = (step == Step::Upscale && state.rtx_video_problem().is_some()).then_some("FSR 1 stands in");
+    let summary = idle.or(stands_in).map_or_else(|| step.summary(&settings), str::to_owned);
     let switch = step.switch().and_then(|key| {
         let Slot::Toggle(value) = key.slot(&mut settings) else {
             return None;
@@ -157,6 +158,9 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
     ui.label(theme::muted(step.words().detail));
     if step == Step::Neural {
         model(ui, state, intents);
+    }
+    if step == Step::Upscale {
+        rtx_video_view::show(ui, state, intents);
     }
 
     // The switch of a step is in its title.

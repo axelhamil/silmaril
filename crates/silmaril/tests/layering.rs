@@ -16,6 +16,7 @@ const FORBIDDEN: [(&str, &[&str]); 4] = [
             "silmaril_platform",
             "silmaril_render",
             "silmaril_neural",
+            "silmaril_vsr",
             "wgpu::",
             "egui",
             "std::fs",
@@ -29,13 +30,17 @@ const FORBIDDEN: [(&str, &[&str]); 4] = [
             "silmaril_platform",
             "silmaril_render",
             "silmaril_neural",
+            "silmaril_vsr",
             "wgpu::",
             "egui",
             "std::fs",
         ],
     ),
     ("infrastructure", &["presentation", "egui"]),
-    ("presentation", &["infrastructure", "silmaril_platform", "silmaril_render", "silmaril_neural", "wgpu::"]),
+    (
+        "presentation",
+        &["infrastructure", "silmaril_platform", "silmaril_render", "silmaril_neural", "silmaril_vsr", "wgpu::"],
+    ),
 ];
 
 fn rust_files(folder: &Path) -> Vec<PathBuf> {

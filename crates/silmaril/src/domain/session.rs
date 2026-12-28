@@ -45,4 +45,7 @@ pub struct SessionStatus {
     /// The network is being prepared, which takes seconds.
     #[serde(default)]
     pub is_neural_loading: bool,
+    /// Why the upscaler the settings ask for does not run. FSR 1 stands in.
+    #[serde(default)]
+    pub upscaler_off: Option<String>,
 }

@@ -1,4 +1,4 @@
-use silmaril_settings::{Choice, Settings};
+use silmaril_settings::{Choice, Settings, Upscaler};
 
 use super::{cost::Cost, setting_catalog::SettingKey, setting_key::Slot};
 
@@ -111,6 +111,10 @@ impl Step {
                     SettingKey::Intensity.shown_value(settings)
                 )
             }
+            Self::Upscale if settings.upscaler == Upscaler::RtxVideo => {
+                let quality = SettingKey::RtxVideoQuality.shown_value(settings);
+                format!("{}, {quality}", SettingKey::Upscaler.shown_value(settings))
+            }
             Self::Upscale => SettingKey::Upscaler.shown_value(settings),
             Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
             Self::CleanUp | Self::Color | Self::Output => self.active_amounts(settings),
@@ -136,6 +140,7 @@ impl Step {
 
         match self {
             Self::Neural => Cost::of_neural(&settings.neural),
+            Self::Upscale if settings.upscaler == Upscaler::RtxVideo => Cost::Varies,
             Self::View => Cost::None,
             _ => Cost::Light,
         }

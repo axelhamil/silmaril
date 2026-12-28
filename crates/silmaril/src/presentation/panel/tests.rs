@@ -4,23 +4,31 @@ use std::collections::HashSet;
 
 use egui::{Key, Modifiers, accesskit::Role};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
-use silmaril_settings::{Network, Settings};
+use silmaril_settings::{Network, Settings, Upscaler, VideoQuality};
 
 use super::{
     shortcuts_view::KeyBindings,
-    state::{Intent, PanelState},
+    state::{Installation, Intent, PanelState},
     theme, view,
 };
 use crate::{
-    application::{ports::Window, signals::Signal},
+    application::{package_offer::PackageOffer, ports::Window, signals::Signal},
     domain::{
         history::History,
-        machine::Machine,
+        machine::{Machine, RtxVideoPackage},
         preset::PresetName,
         session::{Phase, SessionStatus},
         setting_catalog::SettingKey,
         step::Step,
     },
+};
+
+pub const OFFER: PackageOffer = PackageOffer {
+    version: "1",
+    url: "https://example.com/package",
+    license_urls: &["https://example.com/licence", "https://example.com/terms"],
+    download_bytes: 443_000_000,
+    disk_bytes: 608_000_000,
 };
 
 pub struct Screen {
@@ -49,9 +57,14 @@ pub fn window(title: &str) -> Window {
 /// A computer that can do everything, with a video open and every step unfolded.
 fn ready() -> PanelState {
     let mut state = PanelState { open_steps: HashSet::from(Step::CHAIN), ..PanelState::default() };
-    state.machine = Machine { neural_obstacle: None, imported: vec![Network::Small] };
+    state.machine = Machine { imported: vec![Network::Small], ..Machine::default() };
     state.show_windows(vec![window("YouTube")]);
     state
+}
+
+/// A computer where RTX Video can run, without its package.
+fn offered() -> PanelState {
+    PanelState { rtx_video_offer: Some(OFFER), ..ready() }
 }
 
 fn sharpened(sharpness: f32) -> PanelState {
@@ -148,7 +161,9 @@ fn every_control_has_a_tooltip() {
         Role::TextInput,
     ];
 
-    for state in [ready(), running, PanelState::default()] {
+    let asking = PanelState { rtx_video_install: Installation::Asking, ..offered() };
+
+    for state in [ready(), running, offered(), asking, PanelState::default()] {
         let harness = open(700.0, state);
 
         for role in controls {
@@ -226,6 +241,71 @@ fn a_network_that_is_not_imported_cannot_be_picked() {
     harness.run();
 
     assert_eq!(harness.state().state.settings.neural.network, Network::Small);
+}
+
+#[test]
+fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
+    let mut harness = open(420.0, offered());
+    let method = harness.get_by_role_and_label(Role::RadioButton, "RTX Video");
+    let node = method.accesskit_node();
+    assert!(node.is_disabled());
+    assert!(node.description().is_some_and(|text| text.contains("needs a package from NVIDIA")));
+
+    harness.get_by_label("Install RTX Video").click();
+    harness.run();
+    assert!(harness.query_by_label_contains("under NVIDIA's own licence").is_some());
+    harness.get_by_label("Do not install").click();
+    harness.run();
+    assert!(harness.query_by_label("I agree, download").is_none());
+    assert!(harness.state().intents.is_empty());
+
+    harness.get_by_label("Install RTX Video").click();
+    harness.run();
+    harness.get_by_label("I agree, download").click();
+    harness.run();
+    assert_eq!(harness.state().intents, [Intent::InstallRtxVideo]);
+}
+
+#[test]
+fn a_failed_download_can_be_tried_again() {
+    let mut state = offered();
+    state.receive(Signal::RtxVideoProgress(120_000_000));
+    assert!(open(420.0, state).query_by_label("Downloading: 120 of 443 MB.").is_some());
+
+    let mut state = offered();
+    state.receive(Signal::RtxVideoFailed("the download was cut".to_owned()));
+    let harness = open(420.0, state);
+    assert!(harness.query_by_label("the download was cut").is_some());
+    assert!(harness.query_by_label("Install RTX Video").is_some());
+}
+
+#[test]
+fn once_installed_rtx_video_can_be_chosen_then_tuned() {
+    let mut state = offered();
+    state.receive(Signal::RtxVideoInstalled);
+    assert_eq!(state.machine.rtx_video, RtxVideoPackage::Installed);
+    let mut harness = open(420.0, state);
+    let quality = harness.get_by_role_and_label(Role::RadioButton, "Clean source");
+    assert!(quality.accesskit_node().description().is_some_and(|text| text.contains("Choose RTX Video")));
+
+    harness.get_by_role_and_label(Role::RadioButton, "RTX Video").click();
+    harness.run();
+    harness.get_by_role_and_label(Role::RadioButton, "Clean source").click();
+    harness.run();
+
+    let settings = &harness.state().state.settings;
+    assert_eq!((settings.upscaler, settings.rtx_video_quality), (Upscaler::RtxVideo, VideoQuality::Clean));
+}
+
+#[test]
+fn an_upscaler_that_cannot_run_says_why() {
+    let upscaler_off = Some("this GPU cannot run it".to_owned());
+    let session = SessionStatus { phase: Phase::Running, upscaler_off, ..SessionStatus::default() };
+    let settings = Settings { upscaler: Upscaler::RtxVideo, ..Settings::default() };
+    let harness = open(420.0, PanelState { session: Some(session), settings, ..offered() });
+
+    assert!(harness.query_by_label("FSR 1 stands in for RTX Video: this GPU cannot run it.").is_some());
+    assert!(harness.query_by_label_contains("with FSR 1 in the place of RTX Video").is_some());
 }
 
 #[test]

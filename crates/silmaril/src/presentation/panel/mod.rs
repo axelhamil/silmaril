@@ -5,6 +5,7 @@ mod controller;
 mod guide_view;
 mod kit;
 mod presets_view;
+mod rtx_video_view;
 #[cfg(all(test, feature = "screenshots"))]
 mod screenshots;
 mod setting_help;

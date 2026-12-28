@@ -25,6 +25,21 @@ pub enum Upscaler {
     Fsr,
     /// Plain bilinear, to compare.
     Bilinear,
+    /// NVIDIA RTX Video Super Resolution, from the package the user installed. FSR 1 stands in when it cannot run.
+    RtxVideo,
+}
+
+/// Which network of RTX Video runs.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum VideoQuality {
+    Low,
+    Medium,
+    #[default]
+    High,
+    Ultra,
+    /// For a source without compression artifacts, which it does not look for.
+    Clean,
 }
 
 /// A missing field takes its default, so an older file always loads.
@@ -36,6 +51,8 @@ pub struct Settings {
     /// Height the frame is brought down to before anything else: the real height of the video. `None` keeps the capture.
     pub source_height: Option<u32>,
     pub upscaler: Upscaler,
+    /// Only for [`Upscaler::RtxVideo`].
+    pub rtx_video_quality: VideoQuality,
     /// Frames per second to process at most. `None` follows the source.
     pub frame_limit: Option<u32>,
     pub neural: Neural,
@@ -112,6 +129,7 @@ impl Default for Settings {
             enabled: true,
             source_height: Some(1080),
             upscaler: Upscaler::default(),
+            rtx_video_quality: VideoQuality::default(),
             frame_limit: None,
             neural: Neural::default(),
             detail: Detail::default(),

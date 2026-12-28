@@ -11,9 +11,10 @@ use super::{start_session::StartSession, stop_session::StopSession};
 use crate::{
     application::{
         error::{AppError, AppResult},
+        package_offer::PackageOffer,
         ports::{
             GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, SessionControl,
-            SettingsRepository, Window, WindowCatalog,
+            SettingsRepository, VideoPackage, Window, WindowCatalog,
         },
         services::live_settings::LiveSettings,
     },
@@ -29,6 +30,7 @@ pub struct World {
     pub settings: Mutex<Settings>,
     pub presets: Mutex<PresetBook>,
     pub models: Mutex<Vec<Network>>,
+    pub has_rtx_video: Mutex<bool>,
     pub overlay: Mutex<Option<Overlay>>,
     pub windows: Vec<Window>,
     pub gpu_error: Option<&'static str>,
@@ -39,6 +41,7 @@ pub struct Overlay {
     pub window: WindowChoice,
     pub settings: Settings,
     pub models: Vec<Network>,
+    pub has_rtx_video: bool,
 }
 
 impl World {
@@ -47,6 +50,7 @@ impl World {
             window: WindowChoice::Matching(window.to_owned()),
             settings: Settings::default(),
             models: Vec::new(),
+            has_rtx_video: false,
         };
         *lock(&self.overlay) = Some(overlay);
         self
@@ -114,6 +118,26 @@ impl ModelRepository for World {
     }
 }
 
+impl VideoPackage for World {
+    fn offer(&self) -> AppResult<PackageOffer> {
+        Ok(PackageOffer { version: "1", url: "url", license_urls: &["terms"], download_bytes: 2, disk_bytes: 3 })
+    }
+
+    fn is_installed(&self) -> bool {
+        *lock(&self.has_rtx_video)
+    }
+
+    fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
+        on_progress(2);
+        *lock(&self.has_rtx_video) = true;
+        Ok(())
+    }
+
+    fn remove(&self) -> AppResult<bool> {
+        Ok(std::mem::take(&mut *lock(&self.has_rtx_video)))
+    }
+}
+
 impl SessionControl for World {
     fn status(&self) -> AppResult<Option<SessionStatus>> {
         Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
@@ -129,6 +153,7 @@ impl SessionControl for World {
     fn reload_models(&self) -> AppResult<()> {
         if let Some(overlay) = lock(&self.overlay).as_mut() {
             overlay.models = self.imported();
+            overlay.has_rtx_video = self.is_installed();
         }
         Ok(())
     }
@@ -145,7 +170,8 @@ impl OverlayLauncher for World {
             return Err(AppError::Session(anyhow::anyhow!("an overlay already runs")));
         }
 
-        *overlay = Some(Overlay { window: window.clone(), settings, models: Vec::new() });
+        *overlay =
+            Some(Overlay { window: window.clone(), settings, models: Vec::new(), has_rtx_video: self.is_installed() });
         Ok(())
     }
 }

@@ -33,6 +33,19 @@ The shaders and kernels of the engine are vendored already generated: no Vulkan 
 
 You need an NVIDIA RTX 40 or newer, Linux, and [your own model](model.md). Keep the DLL and what is extracted from it outside the repository: a file committed then deleted is still published, and the check above fails on it.
 
+## Working on RTX Video
+
+Install the package with `silmaril rtx-video install`, then give its folder to the example that renders a still picture:
+
+```sh
+cargo run --release -p silmaril-render --example render -- in.png out.png 3840x2160 \
+  --rtx-video ~/.local/share/silmaril/rtx-video --settings '{"upscaler":"rtx-video"}'
+```
+
+NVIDIA's licence forbids passing the package on and publishing measurements of it: keep both out of commits, issues and pull requests.
+
+## Validation
+
 `WGPU_VALIDATION=1` turns on the Vulkan validation of wgpu.
 
 ## Packaging

@@ -5,17 +5,17 @@ use std::{env, path::PathBuf};
 
 use egui::{Key, Vec2, accesskit::Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use silmaril_settings::{Network, Settings};
+use silmaril_settings::{Network, Settings, Upscaler};
 
 use super::{
     shortcuts_view::KeyBindings,
-    state::{PanelState, PresetEdit},
-    tests::window,
+    state::{Installation, PanelState, PresetEdit},
+    tests::{OFFER, window},
     theme, view,
 };
 use crate::domain::{
     history::History,
-    machine::Machine,
+    machine::{Machine, RtxVideoPackage},
     preset::PresetName,
     session::{Phase, SessionStatus},
     step::Step,
@@ -34,7 +34,8 @@ struct Shot {
 
 fn ready() -> PanelState {
     let mut state = PanelState {
-        machine: Machine { neural_obstacle: None, imported: vec![Network::Small, Network::Full] },
+        machine: Machine { imported: vec![Network::Small, Network::Full], ..Machine::default() },
+        rtx_video_offer: Some(OFFER),
         ..PanelState::default()
     };
     state.show_windows(vec![window("Big Buck Bunny 4K - YouTube"), window("Twitch")]);
@@ -103,6 +104,11 @@ fn shots() -> Vec<Shot> {
     first.machine.imported.clear();
     first.is_guided = true;
 
+    let upscale = |install| PanelState { open_steps: [Step::Upscale].into(), rtx_video_install: install, ..tuned() };
+    let mut rtx_video = upscale(Installation::Idle);
+    rtx_video.machine.rtx_video = RtxVideoPackage::Installed;
+    rtx_video.settings.upscaler = Upscaler::RtxVideo;
+
     vec![
         Shot { name: "01-first-run", state: first, act: nothing },
         Shot { name: "02-ready", state: ready(), act: nothing },
@@ -157,6 +163,22 @@ fn shots() -> Vec<Shot> {
         Shot { name: "15-unsupported", state: unsupported, act: |panel| scroll_to(panel, "Network") },
         Shot { name: "16-dlss5-stopped", state: stopped, act: nothing },
         Shot { name: "17-delete-preset", state: presets, act: |panel| scroll_to(panel, "Save preset") },
+        Shot {
+            name: "18-rtx-video-missing",
+            state: upscale(Installation::Idle),
+            act: |panel| scroll_to(panel, "RTX Video quality"),
+        },
+        Shot {
+            name: "19-rtx-video-licence",
+            state: upscale(Installation::Asking),
+            act: |panel| scroll_to(panel, "Method"),
+        },
+        Shot {
+            name: "20-rtx-video-download",
+            state: upscale(Installation::Downloading(120_000_000)),
+            act: |panel| scroll_to(panel, "Method"),
+        },
+        Shot { name: "21-rtx-video", state: rtx_video, act: |panel| scroll_to(panel, "Reset Upscale") },
     ]
 }
 

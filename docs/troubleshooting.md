@@ -22,6 +22,10 @@ FSR 1 goes on without it. The reason is one of these:
 - **The GPU driver lacks an extension or a feature.** It takes an NVIDIA RTX 40 or newer and a recent driver. The [list is in the model guide](model.md#what-you-need).
 - **macOS.** The engine only exists on Linux.
 
+## RTX Video does not run
+
+FSR 1 stands in, and the panel gives the reason. `silmaril rtx-video status` says whether the package is there: if not, run `silmaril rtx-video install`. Otherwise it takes an NVIDIA RTX card, its CUDA library (`libcuda.so.1`, part of the driver) and a recent driver. More in [the RTX Video guide](rtx-video.md).
+
 ## macOS
 
 Capturing a window takes the **Screen Recording** permission. Turn it on in the system settings, then start Silmaril again. Started from a terminal, the permission belongs to the terminal.

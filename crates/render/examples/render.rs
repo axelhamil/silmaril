@@ -14,7 +14,7 @@ use clap::Parser;
 use image::RgbaImage;
 use image::imageops::{self, FilterType};
 use silmaril_neural::model::{self, Network};
-use silmaril_render::{Gpu, NeuralState, Renderer};
+use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
 use silmaril_settings::Settings;
 
 use support::{FORMAT, Picture, create_target, download, upload};
@@ -35,6 +35,9 @@ struct Arguments {
     /// Directory of the imported networks.
     #[arg(long)]
     models: Option<PathBuf>,
+    /// Directory of the RTX Video package, unpacked.
+    #[arg(long)]
+    rtx_video: Option<PathBuf>,
     /// Frames to render, to time the passes. The last one is written.
     #[arg(long, default_value_t = 1)]
     frames: usize,
@@ -52,7 +55,9 @@ fn main() -> anyhow::Result<()> {
     let target = create_target(&gpu, width, height);
 
     let models = arguments.models.as_deref().map(find_models).unwrap_or_default();
-    let mut renderer = Renderer::new(&gpu, models, settings, FORMAT)?;
+    let rtx_video = arguments.rtx_video.as_deref().and_then(silmaril_vsr::Package::find);
+    let mut renderer = Renderer::new(&gpu, models, settings, FORMAT)?.with_rtx_video(&gpu, rtx_video);
+    wait_for_upscaler(&mut renderer, &gpu, &frame, &target)?;
     wait_for_network(&mut renderer, &gpu, &frame, &target)?;
 
     let mut report = Report::default();
@@ -109,6 +114,23 @@ fn wait_for_network(
             NeuralState::Off | NeuralState::Running => return Ok(()),
         }
     }
+}
+
+fn wait_for_upscaler(
+    renderer: &mut Renderer,
+    gpu: &Gpu,
+    frame: &wgpu::Texture,
+    target: &wgpu::Texture,
+) -> anyhow::Result<()> {
+    renderer.render(gpu, frame, target)?;
+    while renderer.upscaler_state() == UpscalerState::Loading {
+        std::thread::sleep(Duration::from_millis(20));
+        renderer.render(gpu, frame, target)?;
+    }
+    if let UpscalerState::Unavailable(reason) = renderer.upscaler_state() {
+        eprintln!("FSR 1 stands in: {reason}");
+    }
+    Ok(())
 }
 
 #[derive(Default)]

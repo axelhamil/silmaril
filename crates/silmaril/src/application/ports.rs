@@ -2,7 +2,7 @@ use std::path::Path;
 
 use silmaril_settings::{Network, Settings};
 
-use super::error::AppResult;
+use super::{error::AppResult, package_offer::PackageOffer};
 use crate::domain::{
     preset_book::PresetBook,
     session::{SessionStatus, WindowChoice},
@@ -25,10 +25,22 @@ pub trait ModelRepository: Send + Sync {
     fn imported(&self) -> Vec<Network>;
 }
 
+/// NVIDIA's package for RTX Video, which only the user can install.
+pub trait VideoPackage: Send + Sync {
+    /// Fails where RTX Video cannot run.
+    fn offer(&self) -> AppResult<PackageOffer>;
+    fn is_installed(&self) -> bool;
+    /// Downloads it from NVIDIA and checks it. A failure leaves nothing behind.
+    fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()>;
+    /// Returns whether there was one.
+    fn remove(&self) -> AppResult<bool>;
+}
+
 /// The overlay that may be running, in this process or in another one. Nothing running is not a failure.
 pub trait SessionControl: Send + Sync {
     fn status(&self) -> AppResult<Option<SessionStatus>>;
     fn apply(&self, settings: &Settings) -> AppResult<()>;
+    /// Looks again at what is installed: the networks, and the RTX Video package.
     fn reload_models(&self) -> AppResult<()>;
     /// Returns once the overlay is gone, with whether there was one.
     fn stop(&self) -> AppResult<bool>;

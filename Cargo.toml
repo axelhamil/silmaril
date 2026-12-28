@@ -17,6 +17,7 @@ silmaril-neural = { path = "crates/neural" }
 silmaril-platform = { path = "crates/platform" }
 silmaril-settings = { path = "crates/settings" }
 silmaril-render = { path = "crates/render" }
+silmaril-vsr = { path = "crates/vsr" }
 anyhow = "1"
 ash = "0.38"
 bytemuck = { version = "1", features = ["derive"] }

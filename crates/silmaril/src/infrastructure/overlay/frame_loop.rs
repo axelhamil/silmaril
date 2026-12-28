@@ -5,14 +5,14 @@ use std::{
 };
 
 use silmaril_platform::Event;
-use silmaril_render::{Gpu, NeuralState, Renderer};
+use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
 use silmaril_settings::Settings;
 
 use super::{fps_meter::FpsMeter, frame_pacer::FramePacer, held_frame::HeldFrame, screen::Screen};
 use crate::{
     application::live_session::{Command, LiveSession},
     domain::session::{Phase, SessionStatus},
-    infrastructure::model_folder::ModelFolder,
+    infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},
 };
 
 const STATUS_INTERVAL: Duration = Duration::from_millis(250);
@@ -20,13 +20,27 @@ const STATUS_INTERVAL: Duration = Duration::from_millis(250);
 /// frame meanwhile, so the loop keeps drawing for that long.
 const UNREST: Duration = Duration::from_secs(1);
 
+/// What the user brought from NVIDIA, looked at again on request.
+#[derive(Clone, Copy)]
+pub struct Installed<'a> {
+    pub models: &'a ModelFolder,
+    pub rtx_video: &'a RtxVideoFolder,
+}
+
+impl Installed<'_> {
+    fn renderer(self, gpu: &Gpu, settings: &Settings, format: wgpu::TextureFormat) -> anyhow::Result<Renderer> {
+        let renderer = Renderer::new(gpu, self.models.models(), without_limit(settings), format)?;
+        Ok(renderer.with_rtx_video(gpu, self.rtx_video.package()))
+    }
+}
+
 /// The path of every frame, from the capture to the screen. It answers to the platform events and never waits.
 pub struct FrameLoop<'a> {
     gpu: &'a Gpu,
     screen: Screen,
     renderer: Renderer,
     settings: Settings,
-    models: &'a ModelFolder,
+    installed: Installed<'a>,
 
     held: HeldFrame,
     /// What the screen shows is no longer what it should.
@@ -46,20 +60,19 @@ impl<'a> FrameLoop<'a> {
     pub fn new(
         gpu: &'a Gpu,
         screen: Screen,
-        models: &'a ModelFolder,
+        installed: Installed<'a>,
         settings: Settings,
         live: &'a LiveSession,
         commands: Receiver<Command>,
         window: String,
     ) -> anyhow::Result<Self> {
-        let found = models.models();
-        let renderer = Renderer::new(gpu, found, without_limit(&settings), screen.format())?;
+        let renderer = installed.renderer(gpu, &settings, screen.format())?;
 
         Ok(Self {
             gpu,
             screen,
             renderer,
-            models,
+            installed,
             held: HeldFrame::default(),
             is_stale: false,
             rests_at: Instant::now(),
@@ -129,9 +142,7 @@ impl<'a> FrameLoop<'a> {
     }
 
     fn reload_models(&mut self) -> anyhow::Result<()> {
-        let found = self.models.models();
-
-        self.renderer = Renderer::new(self.gpu, found, without_limit(&self.settings), self.screen.format())?;
+        self.renderer = self.installed.renderer(self.gpu, &self.settings, self.screen.format())?;
         self.change_picture();
 
         Ok(())
@@ -183,7 +194,9 @@ impl<'a> FrameLoop<'a> {
     fn draw(&mut self, frame: &wgpu::Texture) -> anyhow::Result<bool> {
         let (gpu, renderer) = (self.gpu, &mut self.renderer);
         let is_shown = self.screen.show(gpu, |target| renderer.render(gpu, frame, target))?;
-        let is_settled = Instant::now() >= self.rests_at && self.renderer.neural_state() != NeuralState::Building;
+        let is_loading = self.renderer.neural_state() == NeuralState::Building
+            || self.renderer.upscaler_state() == UpscalerState::Loading;
+        let is_settled = Instant::now() >= self.rests_at && !is_loading;
         self.is_stale = !is_shown || !is_settled;
 
         Ok(is_shown)
@@ -208,6 +221,7 @@ impl<'a> FrameLoop<'a> {
             output: stats.output,
             is_neural_loading: neural == NeuralState::Building,
             neural_off: neural_off(neural),
+            upscaler_off: upscaler_off(self.renderer.upscaler_state()),
         });
     }
 }
@@ -217,6 +231,15 @@ fn neural_off(state: NeuralState) -> Option<String> {
     match state {
         NeuralState::Off | NeuralState::Running | NeuralState::Building => None,
         NeuralState::Unavailable(reason) => Some(reason),
+    }
+}
+
+/// Why FSR 1 stands in for the upscaler the settings ask for.
+fn upscaler_off(state: UpscalerState) -> Option<String> {
+    match state {
+        UpscalerState::Running => None,
+        UpscalerState::Loading => Some("it is loading".to_owned()),
+        UpscalerState::Unavailable(reason) => Some(reason),
     }
 }
 

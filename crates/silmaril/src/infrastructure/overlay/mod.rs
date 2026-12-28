@@ -13,8 +13,11 @@ use silmaril_platform::{Platform, Session, Target};
 use silmaril_render::Gpu;
 use silmaril_settings::Settings;
 
-use self::{frame_loop::FrameLoop, screen::Screen};
-use super::model_folder::ModelFolder;
+use self::{
+    frame_loop::{FrameLoop, Installed},
+    screen::Screen,
+};
+use super::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
 use crate::{
     application::{
         error::{AppError, AppResult},
@@ -31,12 +34,13 @@ pub type Serve = Box<dyn Fn(Arc<LiveSession>) -> anyhow::Result<Box<dyn Any>> + 
 /// closes.
 pub struct InProcessOverlay {
     models: ModelFolder,
+    rtx_video: RtxVideoFolder,
     serve: Serve,
 }
 
 impl InProcessOverlay {
-    pub fn new(models: ModelFolder, serve: Serve) -> Self {
-        Self { models, serve }
+    pub fn new(models: ModelFolder, rtx_video: RtxVideoFolder, serve: Serve) -> Self {
+        Self { models, rtx_video, serve }
     }
 
     fn run(&self, window: &WindowChoice, settings: Settings) -> anyhow::Result<()> {
@@ -49,7 +53,8 @@ impl InProcessOverlay {
         let mut session = Session::open(&target)?;
         let gpu = Gpu::new(session.display()).context("cannot open the GPU")?;
         let screen = Screen::new(&gpu, session.surface(&gpu.instance)?, session.size())?;
-        let mut frames = FrameLoop::new(&gpu, screen, &self.models, settings, &live, commands, window)?;
+        let installed = Installed { models: &self.models, rtx_video: &self.rtx_video };
+        let mut frames = FrameLoop::new(&gpu, screen, installed, settings, &live, commands, window)?;
 
         session.run(&gpu.device, &gpu.queue, &mut |event| frames.on_event(event))
     }

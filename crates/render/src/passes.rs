@@ -84,6 +84,7 @@ impl Exchange {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct DrawPass {
     pub label: &'static str,
     pub pipeline: wgpu::RenderPipeline,
@@ -147,9 +148,15 @@ impl Passes {
         }
     }
 
-    /// A pass on the working pictures, bound as those of [`Draw`]. `label` is also its entry point.
-    pub fn create_draw(&self, device: &wgpu::Device, label: &'static str, source: &'static str) -> DrawPass {
-        draw_pass(device, &self.plain, label, source, WORKING_FORMAT)
+    /// A pass drawing to a picture of `format`, bound as those of [`Draw`]. `label` is also its entry point.
+    pub fn create_draw(
+        &self,
+        device: &wgpu::Device,
+        label: &'static str,
+        source: &'static str,
+        format: wgpu::TextureFormat,
+    ) -> DrawPass {
+        draw_pass(device, &self.plain, label, source, format)
     }
 
     pub fn draw(&self, draw: Draw) -> &DrawPass {

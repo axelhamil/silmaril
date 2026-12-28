@@ -4,7 +4,7 @@ Enhances the video playing in a window and shows it in a click-through overlay a
 
 ## Licences
 
-- No NVIDIA DLL, extracted weights or link to them: not in a commit, fixture, log, issue or PR. Test models stay outside the repo. The history is checked, so a file added then deleted still fails; so do weight extensions such as `.bin` or `.npy`, `MZ` binaries and any file over 2 MB.
+- No NVIDIA DLL, extracted weights or link to them: not in a commit, fixture, log, issue or PR. One exception: `crates/vsr/src/package.rs` holds the address of the RTX Video package on NVIDIA's own server, for the user to install after agreeing to the licence. Test models stay outside the repo. The history is checked, so a file added then deleted still fails; so do weight extensions such as `.bin` or `.npy`, `MZ` binaries and any file over 2 MB.
 - DLSS 5 Manager, NeuralScreen and NeuralScreen-Linux: ideas only, never their code.
 - Other code must be MIT compatible, with its notice in `THIRD_PARTY_NOTICES.md`.
 

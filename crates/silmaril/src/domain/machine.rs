@@ -1,14 +1,33 @@
-use silmaril_settings::{Choice, Network, Settings};
+use silmaril_settings::{Choice, Network, Settings, Upscaler};
 
 use super::{session::SessionStatus, setting_catalog::SettingKey, step::Step};
 
-/// What this computer brings to DLSS 5.
+/// What this computer brings to the steps that need NVIDIA.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Machine {
     /// Why DLSS 5 can never run here.
     pub neural_obstacle: Option<String>,
     /// The networks found in the model of the user.
     pub imported: Vec<Network>,
+    pub rtx_video: RtxVideoPackage,
+}
+
+/// NVIDIA's package for RTX Video.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum RtxVideoPackage {
+    /// It has no use on this system.
+    Unsupported,
+    #[default]
+    Missing,
+    Installed,
+}
+
+/// Why an option cannot be picked.
+pub struct OptionObstacle {
+    /// In the place of its summary.
+    pub short: &'static str,
+    /// With what to do about it.
+    pub detail: &'static str,
 }
 
 /// Where DLSS 5 stands, from what prevents it for good to what works.
@@ -52,6 +71,9 @@ impl Machine {
 
     /// Why this setting has no effect now, and what to do about it.
     pub fn blocks(&self, key: SettingKey, settings: &Settings) -> Option<String> {
+        if key == SettingKey::RtxVideoQuality {
+            return self.blocks_rtx_video_quality(settings).map(str::to_owned);
+        }
         if key.definition().step != Step::Neural {
             return None;
         }
@@ -68,11 +90,44 @@ impl Machine {
         is_off.then(|| "Turn DLSS 5 on first.".to_owned())
     }
 
-    /// Why this option cannot be picked.
-    pub fn blocks_option(&self, key: SettingKey, option: &str) -> Option<&'static str> {
-        let has_it = || self.imported.iter().any(|network| network.selected().name == option);
+    fn blocks_rtx_video_quality(&self, settings: &Settings) -> Option<&'static str> {
+        if let Some(obstacle) = self.rtx_video.obstacle() {
+            return Some(obstacle.detail);
+        }
 
-        (key == SettingKey::Network && !has_it())
-            .then_some("Your model does not hold this network. Import another copy of the file.")
+        (settings.upscaler != Upscaler::RtxVideo).then_some("Choose RTX Video as the method first.")
+    }
+
+    pub fn blocks_option(&self, key: SettingKey, option: &str) -> Option<OptionObstacle> {
+        match key {
+            SettingKey::Network => self.blocks_network(option),
+            SettingKey::Upscaler if option == Upscaler::RtxVideo.selected().name => self.rtx_video.obstacle(),
+            _ => None,
+        }
+    }
+
+    fn blocks_network(&self, name: &str) -> Option<OptionObstacle> {
+        let has_it = self.imported.iter().any(|network| network.selected().name == name);
+
+        (!has_it).then_some(OptionObstacle {
+            short: "Not in your model",
+            detail: "Your model does not hold this network. Import another copy of the file.",
+        })
+    }
+}
+
+impl RtxVideoPackage {
+    fn obstacle(self) -> Option<OptionObstacle> {
+        match self {
+            Self::Installed => None,
+            Self::Missing => Some(OptionObstacle {
+                short: "Not installed yet",
+                detail: "RTX Video needs a package from NVIDIA. Install it from the top of this step.",
+            }),
+            Self::Unsupported => Some(OptionObstacle {
+                short: "Not on this computer",
+                detail: "RTX Video needs Linux and an NVIDIA RTX card.",
+            }),
+        }
     }
 }

@@ -17,6 +17,7 @@
 | `silmaril preset <nom>` | applique un préréglage |
 | `silmaril windows` | liste les fenêtres possibles, `*` marque celle qui a le focus |
 | `silmaril model import <dll>`, `silmaril model status` | importe [le modèle DLSS 5](model.fr.md), ou dit ce qui est importé |
+| `silmaril rtx-video install`, `remove`, `status` | télécharge [RTX Video](rtx-video.fr.md) chez NVIDIA une fois sa licence acceptée, le supprime, ou dit s'il est là |
 | `silmaril doctor` | dit ce qui marche sur cette machine et ce qui manque |
 
 `<texte>` est une partie du titre ou du nom de l'application. Sans lui, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
@@ -64,7 +65,8 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` montre la capture telle quelle |
 | `source-height` | `none`, 144 à 4320 | 1080 | Hauteur à laquelle l'image est d'abord ramenée : mettez la vraie hauteur de la vidéo. `none` garde la capture telle quelle |
-| `upscaler` | `fsr`, `bilinear` | `fsr` | `bilinear` sert à comparer |
+| `upscaler` | `fsr`, `bilinear`, `rtx-video` | `fsr` | `bilinear` sert à comparer. [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA |
+| `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Réseau de RTX Video. `clean` est pour les sources sans défaut de compression |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
 
 ### Neuronal
@@ -128,6 +130,7 @@ Ils gardent votre limite d'images et la hauteur de votre vidéo, sauf Old CGI, q
 | Réglages et préréglages | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
 | Réseaux importés | `~/.local/share/silmaril/models/` | même dossier, `models/` |
 | Premiers pas déjà vus | `~/.local/state/silmaril/guide-done` | même dossier, `guide-done` |
+| RTX Video | `~/.local/share/silmaril/rtx-video/` | non disponible |
 | Journal de la surcouche | `~/.local/state/silmaril/overlay.log` | même dossier, `overlay.log` |
 
 Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés. Un réglage absent du fichier prend sa valeur par défaut.

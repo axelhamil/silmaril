@@ -1,0 +1,16 @@
+# silmaril-vsr
+
+## NVIDIA's package
+
+- Nothing of it enters the repository, a fixture or a package: the user installs it, `silmaril rtx-video install` downloads it from NVIDIA. NVIDIA's licence also forbids publishing measurements: no timing or score of RTX Video in the code, docs, commits or PRs.
+- Nothing links to it. Libraries are opened by full path, dependencies first, with `RTLD_GLOBAL`: a library already loaded is found by its name, which spares `LD_LIBRARY_PATH`. The folder must keep the layout of the wheel, as some find others by relative path.
+- Sizes are checked against the wheel's `RECORD` before the first load: a library that was cut raises SIGBUS in `dlopen`, which kills the overlay.
+- They are never unloaded: they start threads.
+- `RELEASE` pins the version and its checksum. A new version may rename the network file and change the enum values: check both, and the look, before moving the pin.
+
+## Vulkan and CUDA
+
+- The effect takes no semaphore. The caller submits and waits before `run`, which returns once the output is written.
+- The stream is made with `CU_STREAM_DEFAULT`: part of the effect runs on the default stream, and with a non blocking one, or an asynchronous run, the output is that of the previous frame.
+- The CUDA context is current per thread: enter it before any other call.
+- Drop order: the effect, its CUDA mappings, then the Vulkan buffers, once the GPU no longer uses them.

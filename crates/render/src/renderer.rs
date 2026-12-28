@@ -2,7 +2,8 @@ use std::time::{Duration, Instant};
 
 use silmaril_neural::Conditioning;
 use silmaril_neural::model::Model;
-use silmaril_settings::{Neural, Settings, Upscaler};
+use silmaril_settings::{Neural, Settings, Upscaler, VideoQuality};
+use silmaril_vsr::Package;
 
 use crate::gpu::Gpu;
 use crate::layout::{Rect, Size, letterbox, source_size, work_size};
@@ -14,7 +15,7 @@ use crate::recorder::{Recorder, attachment};
 use crate::targets::{Slot, Targets};
 use crate::text::StatsLine;
 use crate::timer::{Timer, Timing};
-use crate::upscale::{self, Picture, Upscale};
+use crate::upscale::{self, Picture, Upscale, UpscalerState};
 
 /// What the last rendered frame cost.
 #[derive(Clone, Copy, Debug, Default)]
@@ -33,8 +34,11 @@ pub struct Renderer {
     format: wgpu::TextureFormat,
     passes: Passes,
     targets: Targets,
-    upscaler: Upscaler,
+    upscaler: (Upscaler, VideoQuality),
+    rtx_video: Option<Package>,
     upscale: Box<dyn Upscale>,
+    /// Replaced while they were loading: dropped once they have finished, so that no frame waits.
+    retired: Vec<Box<dyn Upscale>>,
     neural: NeuralStage,
     wanted: Option<Key>,
     timer: Option<Timer>,
@@ -60,8 +64,10 @@ impl Renderer {
     pub fn new(gpu: &Gpu, models: Vec<Model>, settings: Settings, format: wgpu::TextureFormat) -> anyhow::Result<Self> {
         let passes = Passes::new(&gpu.device, format);
         Ok(Self {
-            upscaler: settings.upscaler,
-            upscale: upscale::create(settings.upscaler, &gpu.device, &passes),
+            upscaler: (settings.upscaler, settings.rtx_video_quality),
+            rtx_video: None,
+            upscale: upscale::create(&settings, None, &gpu.device, &passes),
+            retired: Vec::new(),
             settings: settings.sanitized(),
             format,
             passes,
@@ -76,6 +82,13 @@ impl Renderer {
             held: None,
             frames: 0,
         })
+    }
+
+    /// Gives RTX Video the package the user installed. Without it, FSR 1 stands in.
+    pub fn with_rtx_video(mut self, gpu: &Gpu, package: Option<Package>) -> Self {
+        self.rtx_video = package;
+        self.create_upscaler(gpu);
+        self
     }
 
     /// Applies new settings from the next frame on. Cheap enough to follow a slider, except for a change of network or
@@ -97,6 +110,11 @@ impl Renderer {
     /// Where the neural pass stands, as of the last rendered frame.
     pub fn neural_state(&self) -> NeuralState {
         self.neural.state(self.wanted)
+    }
+
+    /// Where the upscaler stands, as of the last frame it enlarged.
+    pub fn upscaler_state(&self) -> UpscalerState {
+        self.upscale.state()
     }
 
     /// Renders `frame` (BGRA or RGBA, not sRGB-typed) into `target`, letterboxed when the ratios differ, and submits.
@@ -178,11 +196,19 @@ impl Renderer {
     }
 
     fn follow_upscaler(&mut self, gpu: &Gpu) {
-        if self.upscaler == self.settings.upscaler {
-            return;
+        self.retired.retain(|upscale| upscale.is_busy());
+        if self.upscaler != (self.settings.upscaler, self.settings.rtx_video_quality) {
+            self.create_upscaler(gpu);
         }
-        self.upscaler = self.settings.upscaler;
-        self.upscale = upscale::create(self.upscaler, &gpu.device, &self.passes);
+    }
+
+    fn create_upscaler(&mut self, gpu: &Gpu) {
+        self.upscaler = (self.settings.upscaler, self.settings.rtx_video_quality);
+        let next = upscale::create(&self.settings, self.rtx_video.as_ref(), &gpu.device, &self.passes);
+        let previous = std::mem::replace(&mut self.upscale, next);
+        if previous.is_busy() {
+            self.retired.push(previous);
+        }
     }
 
     fn source_size(&self, frame: Size) -> Size {
@@ -300,7 +326,7 @@ impl Processing<'_> {
         let mut picture = Picture { view, size: source };
 
         let is_enlarging = output.0 >= source.0 && output.1 >= source.1 && output != source;
-        if is_enlarging {
+        if is_enlarging || (output == source && self.upscale.cleans_at_same_size()) {
             picture = self.upscale.record(recorder, self.targets, &picture, output);
         }
 

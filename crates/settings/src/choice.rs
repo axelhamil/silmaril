@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
 //! and the documentation all read them here.
 
-use crate::{Network, Upscaler};
+use crate::{Network, Upscaler, VideoQuality};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,6 +69,58 @@ choices!(Upscaler {
         cost: Some("Almost none"),
         recommended: false,
     },
+    RtxVideo => ChoiceOption {
+        name: "rtx-video",
+        label: "RTX Video",
+        summary: "Best for compressed video",
+        detail: "A network from NVIDIA removes compression artifacts while it enlarges. Needs Linux, an RTX card and \
+                 a package from NVIDIA.",
+        cost: Some("Varies with its quality"),
+        recommended: false,
+    },
+});
+
+choices!(VideoQuality {
+    Low => ChoiceOption {
+        name: "low",
+        label: "Low",
+        summary: "The lightest",
+        detail: "Removes the coarsest compression artifacts. For high frame rates, or beside DLSS 5 on a slower card.",
+        cost: Some("The lowest"),
+        recommended: false,
+    },
+    Medium => ChoiceOption {
+        name: "medium",
+        label: "Medium",
+        summary: "A little cleaner than Low",
+        detail: "A little heavier than Low, with smoother flat areas.",
+        cost: Some("Low"),
+        recommended: false,
+    },
+    High => ChoiceOption {
+        name: "high",
+        label: "High",
+        summary: "The best balance on compressed video",
+        detail: "Removes blocks and halos and keeps the edges, for much less work than Ultra.",
+        cost: Some("Moderate"),
+        recommended: true,
+    },
+    Ultra => ChoiceOption {
+        name: "ultra",
+        label: "Ultra",
+        summary: "The largest network, the heaviest cleaner",
+        detail: "A little more fine detail than High. For a fast card, or a film at 24 frames per second.",
+        cost: Some("High"),
+        recommended: false,
+    },
+    Clean => ChoiceOption {
+        name: "clean",
+        label: "Clean source",
+        summary: "The sharpest, removes no artifact",
+        detail: "Only for a source with a high bitrate: it sharpens compression artifacts along with the detail.",
+        cost: Some("The highest"),
+        recommended: false,
+    },
 });
 
 choices!(Network {
@@ -114,6 +166,7 @@ mod tests {
     #[test]
     fn options_have_the_name_used_in_the_file() {
         assert_names_match_the_file::<Upscaler>();
+        assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
     }
 }

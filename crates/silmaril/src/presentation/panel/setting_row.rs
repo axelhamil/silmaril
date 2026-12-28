@@ -124,15 +124,15 @@ fn choice(ui: &mut Ui, key: SettingKey, value: &mut dyn Choice, state: &PanelSta
     let cards: Vec<RadioCard<'_>> = options
         .iter()
         .map(|option| {
-            let is_enabled = state.machine.blocks_option(key, option.name).is_none();
+            let obstacle = state.machine.blocks_option(key, option.name);
             RadioCard {
                 title: option.label,
-                description: if is_enabled { option.summary } else { "Not in your model" },
+                description: obstacle.as_ref().map_or(option.summary, |obstacle| obstacle.short),
                 badge: option.recommended.then_some("Recommended"),
                 note: Some(format!("Cost: {}", setting_help::option_cost(key, option, &state.settings).to_lowercase())),
                 help: setting_help::of_option(key, option, state),
                 is_selected: option.name == selected,
-                is_enabled,
+                is_enabled: obstacle.is_none(),
             }
         })
         .collect();

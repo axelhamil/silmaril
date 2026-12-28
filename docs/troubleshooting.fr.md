@@ -22,6 +22,10 @@ FSR 1 continue sans elle. La raison est l'une de celles-ci :
 - **Il manque une extension ou une fonction au pilote.** Il faut une NVIDIA RTX 40 ou plus récente et un pilote récent. La [liste est dans le guide du modèle](model.fr.md#ce-quil-vous-faut).
 - **macOS.** Le moteur n'existe que sous Linux.
 
+## RTX Video ne tourne pas
+
+FSR 1 le remplace, et le panneau donne la raison. `silmaril rtx-video status` dit si le paquet est là : sinon, lancez `silmaril rtx-video install`. Il faut ensuite une carte NVIDIA RTX, sa bibliothèque CUDA (`libcuda.so.1`, fournie avec le pilote) et un pilote récent. La suite est dans [le guide RTX Video](rtx-video.fr.md).
+
 ## macOS
 
 Capturer une fenêtre demande l'autorisation **Enregistrement de l'écran**. Activez-la dans les réglages du système, puis relancez Silmaril. Lancé depuis un terminal, c'est le terminal qui porte l'autorisation.

@@ -80,6 +80,11 @@ impl<'a> Recorder<'a> {
         pass.dispatch_workgroups(size.0.div_ceil(8), size.1.div_ceil(8), 1);
     }
 
+    /// For the copies, which are not passes.
+    pub fn encoder(&mut self) -> &mut wgpu::CommandEncoder {
+        &mut self.encoder
+    }
+
     /// The engine submits by itself, on another queue: what it reads has to be written before.
     pub fn submit_and_wait(&mut self) -> anyhow::Result<()> {
         let next = self.gpu.device.create_command_encoder(&Default::default());

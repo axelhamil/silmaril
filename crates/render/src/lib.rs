@@ -21,3 +21,4 @@ pub use gpu::Gpu;
 pub use neural::NeuralState;
 pub use renderer::{Renderer, Stats};
 pub use timer::Timing;
+pub use upscale::UpscalerState;

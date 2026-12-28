@@ -2,6 +2,7 @@
 
 use anyhow::bail;
 use silmaril_neural::{NeuralPass, VulkanHandles};
+use silmaril_vsr::{PictureBuffer, VulkanDevice};
 
 pub(crate) const BACKENDS: wgpu::Backends = wgpu::Backends::PRIMARY;
 
@@ -31,4 +32,12 @@ pub(crate) fn import_neural_buffers(
 
 pub(crate) fn see_other_queue(_device: &wgpu::Device) -> Option<wgpu::CommandBuffer> {
     None
+}
+
+pub(crate) fn vulkan_device(_device: &wgpu::Device) -> Option<VulkanDevice> {
+    None
+}
+
+pub(crate) fn import_picture(_device: &wgpu::Device, _picture: &PictureBuffer) -> anyhow::Result<wgpu::Buffer> {
+    bail!("RTX Video is not supported on this platform")
 }

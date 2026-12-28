@@ -13,6 +13,7 @@ pub struct Paths {
     pub settings: PathBuf,
     pub presets: PathBuf,
     pub models: PathBuf,
+    pub rtx_video: PathBuf,
     pub log: PathBuf,
     pub guide: PathBuf,
     /// Only its owner can enter this folder.
@@ -47,6 +48,7 @@ impl Paths {
             settings: config.join("settings.toml"),
             presets: config.join("presets.toml"),
             models: data.join("models"),
+            rtx_video: data.join("rtx-video"),
             log: state.join("overlay.log"),
             guide: state.join("guide-done"),
             runtime,

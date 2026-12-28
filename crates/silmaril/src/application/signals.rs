@@ -17,6 +17,10 @@ pub enum Signal {
     PresetsChanged,
     ImportCancelled,
     Imported(Vec<Network>),
+    /// How many bytes of the RTX Video package have arrived.
+    RtxVideoProgress(u64),
+    RtxVideoInstalled,
+    RtxVideoFailed(String),
     /// DLSS 5 can never run on this computer, and why.
     NeuralUnsupported(String),
 }

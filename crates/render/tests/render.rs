@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Network};
-use silmaril_render::{Gpu, NeuralState, Renderer};
-use silmaril_settings::{Color, Compare, Detail, Neural, Settings};
+use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
+use silmaril_settings::{Color, Compare, Detail, Neural, Settings, Upscaler};
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
@@ -195,4 +195,21 @@ fn run_until_ready(
     }
     assert_eq!(renderer.neural_state(), NeuralState::Running);
     Ok(slowest)
+}
+
+#[test]
+fn without_its_package_rtx_video_leaves_the_picture_to_fsr_and_says_so() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = pattern(160, 90);
+    let settings = Settings { upscaler: Upscaler::RtxVideo, ..neutral() };
+
+    for size in [(320, 180), (160, 90)] {
+        let mut renderer = Renderer::new(&gpu, Vec::new(), settings.clone(), FORMAT)?;
+        let target = create_target(&gpu, size.0, size.1);
+        renderer.render(&gpu, &upload(&gpu, &frame), &target)?;
+
+        assert!(matches!(renderer.upscaler_state(), UpscalerState::Unavailable(_)));
+        assert!(download(&gpu, &target)? == render(&gpu, neutral(), &frame, size)?);
+    }
+    Ok(())
 }
