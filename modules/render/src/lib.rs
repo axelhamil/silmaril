@@ -10,34 +10,13 @@
 //! To add a filter: a variant in [`Block`](silmaril_settings::Block), its condition in `plan`, its `Draw` and its line in
 //! `Processing::run`.
 
-mod anime4k;
-mod cut;
-mod download;
-mod engine;
-mod gpu;
-mod grade;
-mod layout;
-mod motion;
-mod neural;
-mod params;
-mod passes;
-mod picture_rows;
-mod plan;
-mod processing;
-mod recorder;
-mod renderer;
-mod row_reader;
-mod settling;
-mod stability;
-mod targets;
-mod text;
-mod timer;
-mod upscale;
+mod domain;
+mod infrastructure;
 
-pub use download::Download;
-pub use engine::EngineState;
-pub use gpu::{Gpu, graphics_cards};
-pub use picture_rows::PictureRows;
-pub use renderer::{Renderer, Stats};
-pub use row_reader::RowReader;
-pub use timer::{Stage, Timing};
+pub use domain::picture_rows::PictureRows;
+pub use infrastructure::wgpu::download::Download;
+pub use infrastructure::wgpu::engine::EngineState;
+pub use infrastructure::wgpu::gpu::{Gpu, graphics_cards};
+pub use infrastructure::wgpu::renderer::{Renderer, Stats};
+pub use infrastructure::wgpu::row_reader::RowReader;
+pub use infrastructure::wgpu::timer::{Stage, Timing};

@@ -10,11 +10,11 @@ mod rtx_video;
 use silmaril_settings::{Settings, Upscaler};
 use silmaril_vsr::Package;
 
-use crate::engine::EngineState;
-use crate::layout::Size;
-use crate::passes::Passes;
-use crate::recorder::Recorder;
-use crate::targets::Targets;
+use crate::domain::layout::Size;
+use crate::infrastructure::wgpu::engine::EngineState;
+use crate::infrastructure::wgpu::passes::Passes;
+use crate::infrastructure::wgpu::recorder::Recorder;
+use crate::infrastructure::wgpu::targets::Targets;
 
 #[derive(Clone)]
 pub(crate) struct Picture {

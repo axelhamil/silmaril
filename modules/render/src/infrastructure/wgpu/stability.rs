@@ -5,16 +5,16 @@
 use silmaril_neural::Conditioning;
 use silmaril_settings::{MotionSearch, Neural, Settings, StabilityMethod};
 
-use crate::cut::CutDetector;
-use crate::gpu::Gpu;
-use crate::layout::Size;
-use crate::motion::{Motion, MotionPasses};
-use crate::neural::{Engine, Key, conditionings};
-use crate::passes::{
+use super::cut::CutDetector;
+use super::gpu::Gpu;
+use super::motion::{Motion, MotionPasses};
+use super::neural::{Engine, Key, conditionings};
+use super::passes::{
     ComputePass, DrawPass, Passes, bind_buffers, bind_picture, buffers_layout, picture_layout, shader,
 };
-use crate::recorder::Recorder;
-use crate::targets::{WORKING_FORMAT, create_view};
+use super::recorder::Recorder;
+use super::targets::{WORKING_FORMAT, create_view};
+use crate::domain::layout::Size;
 
 const KEPT_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 

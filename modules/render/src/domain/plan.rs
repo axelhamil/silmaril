@@ -3,8 +3,8 @@
 
 use silmaril_settings::{Block, Settings};
 
-use crate::grade::has_grade;
-use crate::layout::{Size, output_size};
+use crate::domain::layout::{Size, output_size};
+use crate::infrastructure::wgpu::grade::has_grade;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Plan {

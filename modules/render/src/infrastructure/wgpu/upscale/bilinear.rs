@@ -1,7 +1,7 @@
 use super::{Picture, Upscale};
-use crate::layout::Size;
-use crate::recorder::Recorder;
-use crate::targets::Targets;
+use crate::domain::layout::Size;
+use crate::infrastructure::wgpu::recorder::Recorder;
+use crate::infrastructure::wgpu::targets::Targets;
 
 /// The resampling the renderer ends with is already bilinear.
 pub(super) struct Bilinear;

@@ -1,6 +1,6 @@
 //! A few whole rows of the captured picture, to tell which size a video was enlarged from.
 
-use crate::layout::Size;
+use crate::domain::layout::Size;
 
 pub const ROWS: u32 = 96;
 /// The top and the bottom hold the controls of the player.

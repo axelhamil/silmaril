@@ -15,7 +15,7 @@ One Cargo workspace, 7 crates: the program in `apps`, what it is made of in `mod
 ## The path of a frame
 
 1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
-2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto` or `auto-1080`, `domain/video_height.rs` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
+2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto` or `auto-1080`, `domain/video_height.rs` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/domain/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
 3. **The blocks**, in the order of the `order` setting. By default:
    - **Edge smoothing** (FXAA), optional.
    - **Restore lines**: Restore CNN S of Anime4K, a small network made for animation, on by default.
@@ -25,7 +25,7 @@ One Cargo workspace, 7 crates: the program in `apps`, what it is made of in `mod
    - **RCAS sharpening**, then **colours**: the simple ones, then local contrast (a guided filter at a quarter of the size), then one pass for everything else, curves, colour mixer, wheels and `.cube` look included.
 4. **Present**, in a single draw: stretch to the overlay, letterbox, grain, comparison and statistics. Sharpening and colours are done in that draw when nothing comes after them, which saves their passes; sharpening only when the picture is not stretched.
 
-`Order`, in `silmaril-settings`, is always a complete order: a file with a missing, repeated or unknown name is repaired as it loads. `plan.rs`, in `silmaril-render`, turns it into passes. What is said of an order that looks worse or costs more is in `domain/chain_advice.rs`, and forbids nothing.
+`Order`, in `silmaril-settings`, is always a complete order: a file with a missing, repeated or unknown name is repaired as it loads. `domain/plan.rs`, in `silmaril-render`, turns it into passes. What is said of an order that looks worse or costs more is in `domain/chain_advice.rs`, and forbids nothing.
 
 A pass whose setting is neutral is not recorded at all.
 

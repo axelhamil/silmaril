@@ -3,21 +3,22 @@
 ## GPU
 
 - A `Renderer` lives on one thread, the one that submits to `gpu.queue`. Only the loads of the network, of RTX Video and of Anime4K run elsewhere.
-- On Linux the device is opened by hand (`gpu/vulkan.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine, and a queue of the optical flow family when there is one. Without a second queue, the neural pass is unavailable; do not share queue 0.
+- On Linux the device is opened by hand (`infrastructure/vulkan/linux.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine, and a queue of the optical flow family when there is one. Without a second queue, the neural pass is unavailable; do not share queue 0.
 - wgpu does not know about the engine's queue, nor about CUDA: submit and wait before `NeuralPass::run` and `SuperResolution::run`, and put a memory barrier before what reads its output.
 - An engine that cannot open or run degrades to a picture without it, with a reason for the UI. It never fails the frame.
 - While `Renderer::is_building_network`, never configure nor drop a surface: wgpu calls `vkDeviceWaitIdle` there, which races with the submissions of the build and loses the GPU.
-- At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the size to settle (`settling.rs`), for the network and for RTX Video.
+- At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the size to settle (`domain/settling.rs`), for the network and for RTX Video.
+- The files named below without a folder are in `infrastructure/wgpu`.
 - WGSL is prefixed with `shaders/common.wgsl`, whose `Params` must match `params.rs` byte for byte.
 
 ## Picture
 
-- No block may count on its place: `plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
+- No block may count on its place: `domain/plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`EngineState`).
-- The color block is one pass, `grade/`, whatever is asked. Only the sharpness can be done by the final draw, when it is the last block.
+- The color block is one pass, `grade.rs`, whatever is asked. Only the sharpness can be done by the final draw, when it is the last block.
 - No image processing of our own: each algorithm is a port of a published one under a permissive licence, or a formula as published. Its origin and commit open the file, its notice goes in `THIRD_PARTY_NOTICES.md`, and a test compares it with the original (`tests/references`, written by `tooling/references/grade.py`).
-- A `.cube` file comes from anywhere: `grade/cube.rs` checks its size before it allocates, and a bad one leaves the picture as it is, with a reason for the UI.
+- A `.cube` file comes from anywhere: `domain/grade/cube.rs` checks its size before it allocates, and a bad one leaves the picture as it is, with a reason for the UI.
 - The notices of ported code (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
 - `shaders/anime4k` is written by `tooling/anime4k/convert.py` from a pinned commit: change the script, never the shaders.
 

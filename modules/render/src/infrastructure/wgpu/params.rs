@@ -1,9 +1,9 @@
 use bytemuck::{Pod, Zeroable};
 use silmaril_settings::{Settings, SourceRange};
 
-use crate::layout::{Rect, Size};
-use crate::plan::Plan;
-use crate::text::Glyphs;
+use super::text::Glyphs;
+use crate::domain::layout::{Rect, Size};
+use crate::domain::plan::Plan;
 
 /// Mirrors `Params` in `shaders/common.wgsl`.
 #[repr(C)]

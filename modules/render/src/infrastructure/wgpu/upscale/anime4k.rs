@@ -1,11 +1,11 @@
 use super::fsr::Fsr;
 use super::{Picture, Upscale};
-use crate::anime4k::{Loader, UPSCALE};
-use crate::engine::EngineState;
-use crate::layout::Size;
-use crate::passes::Passes;
-use crate::recorder::Recorder;
-use crate::targets::Targets;
+use crate::domain::layout::Size;
+use crate::infrastructure::wgpu::anime4k::{Loader, UPSCALE};
+use crate::infrastructure::wgpu::engine::EngineState;
+use crate::infrastructure::wgpu::passes::Passes;
+use crate::infrastructure::wgpu::recorder::Recorder;
+use crate::infrastructure::wgpu::targets::Targets;
 
 /// Under that enlargement, the authors of the network do not run it: most of what it draws would be averaged away.
 const LEAST_ENLARGEMENT: f32 = 1.2;

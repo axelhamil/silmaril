@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns two networks of Anime4K, published as mpv shaders, into the WGSL of modules/render/src/shaders/anime4k.
+"""Turns two networks of Anime4K, published as mpv shaders, into the WGSL of modules/render/src/infrastructure/wgpu/shaders/anime4k.
 
     python3 -I tooling/anime4k/convert.py            downloads the pinned sources
     python3 -I tooling/anime4k/convert.py --check    only says whether the shaders of the repository are up to date
@@ -27,7 +27,7 @@ SOURCES = {
         "5638fe31c37c151a3443fea3451a3ef91af073f4dbb9615f6c0d1e29db11493d",
     ),
 }
-DESTINATION = Path(__file__).resolve().parents[2] / "modules/render/src/shaders/anime4k"
+DESTINATION = Path(__file__).resolve().parents[2] / "modules/render/src/infrastructure/wgpu/shaders/anime4k"
 
 MACRO = re.compile(r"#define (go?_\d+)(?:\(x_off, y_off\))? (.+)")
 READ = re.compile(r"(-?)\(?(\w+?)_tex(?:Off)?\(")

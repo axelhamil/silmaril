@@ -1,13 +1,13 @@
 use std::num::NonZeroU64;
 
-use crate::params::Params;
-use crate::targets::WORKING_FORMAT;
+use super::params::Params;
+use super::targets::WORKING_FORMAT;
 
 macro_rules! shader {
     ($name:literal) => {
         concat!(
-            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/common.wgsl")),
-            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/", $name, ".wgsl"))
+            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/infrastructure/wgpu/shaders/common.wgsl")),
+            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/infrastructure/wgpu/shaders/", $name, ".wgsl"))
         )
     };
 }

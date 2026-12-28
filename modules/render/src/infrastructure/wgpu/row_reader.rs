@@ -3,12 +3,10 @@ use std::sync::{
     atomic::{AtomicU8, Ordering},
 };
 
-use crate::{
-    download::stride,
-    gpu::Gpu,
-    layout::Size,
-    picture_rows::{PictureRows, ROWS},
-};
+use super::download::stride;
+use super::gpu::Gpu;
+use crate::domain::layout::Size;
+use crate::domain::picture_rows::{PictureRows, ROWS};
 
 const IDLE: u8 = 0;
 const MAPPING: u8 = 1;

@@ -1,12 +1,6 @@
-#[cfg(target_os = "linux")]
-#[path = "vulkan.rs"]
-pub(crate) mod interop;
-
-#[cfg(not(target_os = "linux"))]
-#[path = "fallback.rs"]
-pub(crate) mod interop;
-
 use anyhow::Context;
+
+use crate::infrastructure::interop;
 
 /// The GPU shared by capture, neural pass and rendering.
 pub struct Gpu {

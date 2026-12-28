@@ -4,11 +4,12 @@ use anyhow::Context;
 use silmaril_neural::OpticalFlow;
 use silmaril_settings::MotionSearch;
 
-use crate::engine::wait_for_last_frames;
-use crate::gpu::{Gpu, interop};
-use crate::layout::Size;
-use crate::passes::{ComputePass, Passes, bind_buffers, buffers_layout, shader};
-use crate::recorder::Recorder;
+use super::engine::wait_for_last_frames;
+use super::gpu::Gpu;
+use super::passes::{ComputePass, Passes, bind_buffers, buffers_layout, shader};
+use super::recorder::Recorder;
+use crate::domain::layout::Size;
+use crate::infrastructure::interop;
 
 /// What every size shares.
 pub(crate) struct MotionPasses {

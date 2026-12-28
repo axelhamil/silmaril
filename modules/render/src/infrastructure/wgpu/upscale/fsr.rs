@@ -1,8 +1,8 @@
 use super::{Picture, Upscale};
-use crate::layout::Size;
-use crate::passes::{DrawPass, Passes, shader};
-use crate::recorder::Recorder;
-use crate::targets::{Slot, Targets, WORKING_FORMAT};
+use crate::domain::layout::Size;
+use crate::infrastructure::wgpu::passes::{DrawPass, Passes, shader};
+use crate::infrastructure::wgpu::recorder::Recorder;
+use crate::infrastructure::wgpu::targets::{Slot, Targets, WORKING_FORMAT};
 
 /// FSR 1 EASU, straight to the wanted size. RCAS belongs to the last pass, which sharpens whatever the upscaler.
 pub(super) struct Fsr {

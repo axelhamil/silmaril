@@ -46,7 +46,7 @@ NVIDIA's licence forbids passing the package on and publishing measurements of i
 
 ## Working on Anime4K
 
-Never edit `modules/render/src/shaders/anime4k`: change `tooling/anime4k/convert.py` and run it. `--check` says whether the shaders are what it writes.
+Never edit `modules/render/src/infrastructure/wgpu/shaders/anime4k`: change `tooling/anime4k/convert.py` and run it. `--check` says whether the shaders are what it writes.
 
 ```sh
 python3 -I tooling/anime4k/convert.py --check

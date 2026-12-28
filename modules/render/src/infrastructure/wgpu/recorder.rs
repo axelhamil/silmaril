@@ -1,9 +1,10 @@
 use std::time::{Duration, Instant};
 
-use crate::gpu::{Gpu, interop};
-use crate::layout::Size;
-use crate::passes::{ComputePass, DrawPass, Passes};
-use crate::timer::{Stage, Timer};
+use super::gpu::Gpu;
+use super::passes::{ComputePass, DrawPass, Passes};
+use super::timer::{Stage, Timer};
+use crate::domain::layout::Size;
+use crate::infrastructure::interop;
 
 /// Records the passes of one frame, over several submissions when the network runs in the middle.
 pub(crate) struct Recorder<'a> {

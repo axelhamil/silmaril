@@ -2,7 +2,7 @@
 
 ## AMD FidelityFX Super Resolution 1.0
 
-`src/shaders/easu.wgsl` and the sharpening of `src/shaders/present.wgsl` are WGSL ports of EASU and RCAS, from
+`src/infrastructure/wgpu/shaders/easu.wgsl` and the sharpening of `src/infrastructure/wgpu/shaders/present.wgsl` are WGSL ports of EASU and RCAS, from
 [`ffx_fsr1.h`](https://github.com/GPUOpen-Effects/FidelityFX-FSR).
 
 ```text
@@ -29,7 +29,7 @@ THE SOFTWARE.
 
 ## Anime4K
 
-`src/shaders/anime4k` holds the networks Upscale CNN x2 VL and Restore CNN S of
+`src/infrastructure/wgpu/shaders/anime4k` holds the networks Upscale CNN x2 VL and Restore CNN S of
 [Anime4K](https://github.com/bloc97/Anime4K), weights included, converted to WGSL by `tooling/anime4k/convert.py`.
 
 ```text
@@ -58,7 +58,7 @@ SOFTWARE.
 
 ## FXAA of three.js
 
-`src/shaders/edges.wgsl` is a WGSL port of [`FXAAShader.js`](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/shaders/FXAAShader.js),
+`src/infrastructure/wgpu/shaders/edges.wgsl` is a WGSL port of [`FXAAShader.js`](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/shaders/FXAAShader.js),
 by Jasper Flick and Dave Hoskins after the algorithm of Timothy Lottes.
 
 ```text
@@ -87,7 +87,7 @@ SOFTWARE.
 
 ## OpenColorIO
 
-`src/grade/tone.rs`, `src/grade/primary.rs` and the hues of `src/shaders/grade.wgsl` are ports of `GradingTone`,
+`src/domain/grade/tone.rs`, `src/domain/grade/primary.rs` and the hues of `src/infrastructure/wgpu/shaders/grade.wgsl` are ports of `GradingTone`,
 `GradingPrimary` and `GradingHueCurve`, from [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO).
 
 ```text
@@ -121,7 +121,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## SweetFX
 
-The vibrance of `src/shaders/grade.wgsl` and the vignette of `src/shaders/present.wgsl` are ports of `Vibrance.fx` and
+The vibrance of `src/infrastructure/wgpu/shaders/grade.wgsl` and the vignette of `src/infrastructure/wgpu/shaders/present.wgsl` are ports of `Vibrance.fx` and
 `Vignette.fx`, from [SweetFX](https://github.com/CeeJayDK/SweetFX).
 
 ```text
@@ -150,7 +150,7 @@ SOFTWARE.
 
 ## Deband of ReShade
 
-`src/shaders/deband.wgsl` is a port of [`Deband.fx`](https://github.com/crosire/reshade-shaders/blob/slim/Shaders/Deband.fx),
+`src/infrastructure/wgpu/shaders/deband.wgsl` is a port of [`Deband.fx`](https://github.com/crosire/reshade-shaders/blob/slim/Shaders/Deband.fx),
 by Niklas Haas, modified for ReShade by JPulowski.
 
 ```text
@@ -177,7 +177,7 @@ THE SOFTWARE.
 
 ## webgl-noise
 
-`src/shaders/noise.wgsl` is a port of `noise2D.glsl`, from [webgl-noise](https://github.com/stegu/webgl-noise).
+`src/infrastructure/wgpu/shaders/noise.wgsl` is a port of `noise2D.glsl`, from [webgl-noise](https://github.com/stegu/webgl-noise).
 
 ```text
 Copyright (C) 2011 by Ashima Arts (Simplex noise)
@@ -204,7 +204,7 @@ THE SOFTWARE.
 
 ## OpenDLSS-NR
 
-`src/shaders/network_history.wgsl` is a WGSL port of the temporal loop of the demo of
+`src/infrastructure/wgpu/shaders/network_history.wgsl` is a WGSL port of the temporal loop of the demo of
 [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR).
 
 ```text
@@ -231,7 +231,7 @@ SOFTWARE.
 
 ## PySceneDetect
 
-`src/shaders/cut.wgsl` is a WGSL port of the content score of
+`src/infrastructure/wgpu/shaders/cut.wgsl` is a WGSL port of the content score of
 [PySceneDetect](https://github.com/Breakthrough/PySceneDetect).
 
 ```text
@@ -267,7 +267,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Intel TAA
 
-`src/shaders/taa.wgsl` is a WGSL port of the resolve of [TAA](https://github.com/GameTechDev/TAA), whose bicubic
+`src/infrastructure/wgpu/shaders/taa.wgsl` is a WGSL port of the resolve of [TAA](https://github.com/GameTechDev/TAA), whose bicubic
 sampling comes from the MiniEngine of Microsoft.
 
 ```text
@@ -295,7 +295,7 @@ SOFTWARE.
 
 ## Learning Blind Video Temporal Consistency
 
-The visibility mask of `src/shaders/taa.wgsl` comes from
+The visibility mask of `src/infrastructure/wgpu/shaders/taa.wgsl` comes from
 [fast_blind_video_consistency](https://github.com/phoenix104104/fast_blind_video_consistency).
 
 ```text

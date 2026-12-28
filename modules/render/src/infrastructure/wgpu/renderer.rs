@@ -4,22 +4,22 @@ use silmaril_neural::model::Model;
 use silmaril_settings::{Block, Settings, Upscaler, VideoQuality};
 use silmaril_vsr::Package;
 
-use crate::anime4k::{Loader, RESTORE};
-use crate::engine::EngineState;
-use crate::gpu::Gpu;
-use crate::grade::{Grading, has_grade};
-use crate::layout::{Size, letterbox, source_size, work_size};
-use crate::neural::{Key, NeuralStage};
-use crate::params::{FrameContext, Params};
-use crate::passes::{Draw, Passes};
-use crate::plan::Plan;
-use crate::processing::Processing;
-use crate::recorder::{Recorder, attachment};
-use crate::stability::Stability;
-use crate::targets::Targets;
-use crate::text::StatsLine;
-use crate::timer::{Stage, Timer, Timing};
-use crate::upscale::{self, Picture, Upscale};
+use super::anime4k::{Loader, RESTORE};
+use super::engine::EngineState;
+use super::gpu::Gpu;
+use super::grade::{Grading, has_grade};
+use super::neural::{Key, NeuralStage};
+use super::params::{FrameContext, Params};
+use super::passes::{Draw, Passes};
+use super::processing::Processing;
+use super::recorder::{Recorder, attachment};
+use super::stability::Stability;
+use super::targets::Targets;
+use super::text::StatsLine;
+use super::timer::{Stage, Timer, Timing};
+use super::upscale::{self, Picture, Upscale};
+use crate::domain::layout::{Size, letterbox, source_size, work_size};
+use crate::domain::plan::Plan;
 
 /// What the last rendered frame cost.
 #[derive(Clone, Copy, Debug, Default)]

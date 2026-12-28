@@ -1,4 +1,4 @@
-use crate::layout::Size;
+use crate::domain::layout::Size;
 
 pub(crate) const WORKING_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 

@@ -7,12 +7,13 @@ use silmaril_neural::model::{Model, Network};
 use silmaril_neural::{Conditioning, NeuralPass, VulkanHandles};
 use silmaril_settings::{Settings, Style};
 
-use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
-use crate::gpu::{Gpu, interop};
-use crate::layout::Size;
-use crate::passes::Passes;
-use crate::recorder::Recorder;
-use crate::settling::Settling;
+use super::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
+use super::gpu::Gpu;
+use super::passes::Passes;
+use super::recorder::Recorder;
+use crate::domain::layout::Size;
+use crate::domain::settling::Settling;
+use crate::infrastructure::interop;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Key {

@@ -1,6 +1,6 @@
 use anyhow::{Context, bail};
 
-use crate::gpu::Gpu;
+use super::gpu::Gpu;
 
 /// A picture on its way back from the GPU.
 pub struct Download {

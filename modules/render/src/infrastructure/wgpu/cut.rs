@@ -5,9 +5,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::ensure;
 
-use crate::layout::Size;
-use crate::passes::{ComputePass, Passes, bind_buffers, buffers_layout, shader};
-use crate::recorder::Recorder;
+use super::passes::{ComputePass, Passes, bind_buffers, buffers_layout, shader};
+use super::recorder::Recorder;
+use crate::domain::layout::Size;
 
 /// The points where the two pictures are compared, about as many as in PySceneDetect, which works 256 pixels wide.
 const POINTS: Size = (256, 144);

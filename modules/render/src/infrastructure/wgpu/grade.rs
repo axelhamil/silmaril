@@ -1,22 +1,18 @@
 //! The color block, in one pass whatever is asked for. The curves are worked out once for each change of the settings.
 
-mod cube;
-mod matrix;
-mod primary;
-mod tone;
-
 use std::path::Path;
 
 use bytemuck::{Pod, Zeroable};
 use silmaril_settings::{Color, Curves, Lut, LutInput, Mixer, Primaries, Settings, Spline, Tone, Wheels};
 use wgpu::util::DeviceExt;
 
-use crate::engine::{BackgroundLoad, EngineState};
-use crate::passes::{DrawPass, Passes, bind_buffers, buffers_layout, shader};
-use crate::recorder::Recorder;
-use crate::targets::WORKING_FORMAT;
-use cube::Cube;
-use matrix::Matrix;
+use super::engine::{BackgroundLoad, EngineState};
+use super::passes::{DrawPass, Passes, bind_buffers, buffers_layout, shader};
+use super::recorder::Recorder;
+use super::targets::WORKING_FORMAT;
+use crate::domain::grade::cube::Cube;
+use crate::domain::grade::matrix::{self, Matrix};
+use crate::domain::grade::{primary, tone};
 
 /// How many steps a curve is cut into, as in the shader.
 const STEPS: usize = 1024;
@@ -335,7 +331,7 @@ pub(crate) mod tests {
 
     #[test]
     fn the_tone_curve_is_that_of_opencolorio() {
-        for (amounts, expected) in references(include_str!("../../tests/references/tone.txt")) {
+        for (amounts, expected) in references(include_str!("../../../tests/references/tone.txt")) {
             let [highlights, whites, shadows, blacks, contrast] = amounts[..] else { panic!("5 amounts") };
 
             let curve = tone::curve(tone::Amounts { highlights, whites, shadows, blacks, contrast });
@@ -346,7 +342,7 @@ pub(crate) mod tests {
 
     #[test]
     fn lift_gamma_and_gain_are_those_of_opencolorio() {
-        for (amounts, expected) in references(include_str!("../../tests/references/primary.txt")) {
+        for (amounts, expected) in references(include_str!("../../../tests/references/primary.txt")) {
             let [lift, gamma, gain, offset] = amounts[..] else { panic!("4 amounts") };
 
             let curve = primary::curve(primary::Amounts { lift, gamma, gain, offset });
@@ -357,7 +353,7 @@ pub(crate) mod tests {
 
     #[test]
     fn a_free_curve_is_that_of_scipy() {
-        for (points, expected) in references(include_str!("../../tests/references/pchip.txt")) {
+        for (points, expected) in references(include_str!("../../../tests/references/pchip.txt")) {
             let spline = Spline::new(points.as_chunks::<2>().0.to_vec());
 
             assert_follows(|light| spline.at(light), &expected, &points);

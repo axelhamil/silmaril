@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use crate::renderer::Stats;
+use super::renderer::Stats;
 
 const CAPACITY: usize = 64;
 

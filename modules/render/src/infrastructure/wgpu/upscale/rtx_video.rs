@@ -6,13 +6,13 @@ use silmaril_vsr::{Level, Package, SuperResolution, VulkanDevice};
 
 use super::fsr::Fsr;
 use super::{Picture, Upscale};
-use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
-use crate::gpu::interop;
-use crate::layout::Size;
-use crate::passes::{DrawPass, Passes, shader};
-use crate::recorder::Recorder;
-use crate::settling::Settling;
-use crate::targets::Targets;
+use crate::domain::layout::Size;
+use crate::domain::settling::Settling;
+use crate::infrastructure::interop;
+use crate::infrastructure::wgpu::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
+use crate::infrastructure::wgpu::passes::{DrawPass, Passes, shader};
+use crate::infrastructure::wgpu::recorder::Recorder;
+use crate::infrastructure::wgpu::targets::Targets;
 
 /// What the network takes and gives.
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;

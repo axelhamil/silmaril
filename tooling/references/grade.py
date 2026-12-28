@@ -1,4 +1,4 @@
-"""Writes what the original implementations of the grade give, for the tests of `modules/render/src/grade`.
+"""Writes what the original implementations of the grade give, for the tests of `modules/render/src/domain/grade`.
 
     pip install opencolorio==2.5.0 colour-science scipy numpy
     python tooling/references/grade.py modules/render/tests/references

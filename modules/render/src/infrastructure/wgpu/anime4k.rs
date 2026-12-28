@@ -3,12 +3,12 @@
 
 use std::time::Instant;
 
-use crate::engine::{BackgroundLoad, EngineState};
-use crate::layout::Size;
-use crate::passes::{DrawPass, PICTURE, module, pipeline_layout, render_pass, shader};
-use crate::recorder::Recorder;
-use crate::targets::{WORKING_FORMAT, create_view};
-use crate::upscale::Picture;
+use super::engine::{BackgroundLoad, EngineState};
+use super::passes::{DrawPass, PICTURE, module, pipeline_layout, render_pass, shader};
+use super::recorder::Recorder;
+use super::targets::{WORKING_FORMAT, create_view};
+use super::upscale::Picture;
+use crate::domain::layout::Size;
 
 /// What a layer reads.
 enum Input {

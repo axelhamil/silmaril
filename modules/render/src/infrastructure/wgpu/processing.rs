@@ -2,17 +2,17 @@ use std::time::Duration;
 
 use silmaril_settings::{Block, Settings, SourceRange};
 
-use crate::anime4k::Loader;
-use crate::grade::Grading;
-use crate::layout::Size;
-use crate::neural::{Engine, conditionings};
-use crate::passes::{Draw, Exchange};
-use crate::plan::Plan;
-use crate::recorder::Recorder;
-use crate::stability::Stability;
-use crate::targets::{Slot, Targets};
-use crate::timer::Stage;
-use crate::upscale::{Picture, Upscale};
+use super::anime4k::Loader;
+use super::grade::Grading;
+use super::neural::{Engine, conditionings};
+use super::passes::{Draw, Exchange};
+use super::recorder::Recorder;
+use super::stability::Stability;
+use super::targets::{Slot, Targets};
+use super::timer::Stage;
+use super::upscale::{Picture, Upscale};
+use crate::domain::layout::Size;
+use crate::domain::plan::Plan;
 
 /// Everything between the captured frame and the picture ready to present.
 pub(crate) struct Processing<'a> {

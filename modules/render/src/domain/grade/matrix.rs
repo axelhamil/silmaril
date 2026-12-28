@@ -136,11 +136,11 @@ fn inverse(matrix: &[[f64; 3]; 3]) -> [[f64; 3]; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grade::tests::references;
+    use crate::infrastructure::wgpu::grade::tests::references;
 
     #[test]
     fn the_white_balance_is_that_of_colour_science() {
-        for (amounts, expected) in references(include_str!("../../tests/references/white_balance.txt")) {
+        for (amounts, expected) in references(include_str!("../../../tests/references/white_balance.txt")) {
             let matrix = white_balance(f64::from(amounts[0]), 0.0);
 
             for (part, expected) in matrix.as_flattened().iter().zip(expected) {
