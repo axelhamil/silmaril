@@ -2,19 +2,19 @@
 class Silmaril < Formula
   desc "Real-time upscaling and neural rendering for the videos on your screen"
   homepage "https://github.com/axelhamil/silmaril"
-  version "0.0.0"
+  version "0.1.0"
   license "MIT"
 
   on_macos do
-    url "https://github.com/axelhamil/silmaril/releases/download/v0.0.0/silmaril-macos-universal.tar.gz"
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    url "https://github.com/axelhamil/silmaril/releases/download/v0.1.0/silmaril-macos-universal.tar.gz"
+    sha256 "1a0b2e0cd0d64f1b356cbcd81fc35dd9f91c8bf4a8c9004449d65bdfe13b4214"
 
     depends_on macos: :sonoma
   end
 
   on_linux do
-    url "https://github.com/axelhamil/silmaril/releases/download/v0.0.0/silmaril-linux-x86_64.tar.gz"
-    sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+    url "https://github.com/axelhamil/silmaril/releases/download/v0.1.0/silmaril-linux-x86_64.tar.gz"
+    sha256 "16a0c30eca3ae4e61bff20d51e24ce20e294b788de6dc63647e0cbdf54bdca58"
 
     depends_on arch: :x86_64
   end

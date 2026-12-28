@@ -1,6 +1,6 @@
 pkgbase = silmaril-bin
 	pkgdesc = Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen
-	pkgver = 0.0.0
+	pkgver = 0.1.0
 	pkgrel = 1
 	url = https://github.com/axelhamil/silmaril
 	arch = x86_64
@@ -20,11 +20,11 @@ pkgbase = silmaril-bin
 	optdepends = nvidia-utils: neural pass on a GeForce RTX card
 	optdepends = pipewire: capture on GNOME, KDE and niri
 	optdepends = xdg-desktop-portal: file dialogs of the control panel, and capture with pipewire
-	provides = silmaril=0.0.0
+	provides = silmaril=0.1.0
 	conflicts = silmaril
 	options = !strip
 	options = !debug
-	source = silmaril-0.0.0-linux-x86_64.tar.gz::https://github.com/axelhamil/silmaril/releases/download/v0.0.0/silmaril-linux-x86_64.tar.gz
-	sha256sums = 0000000000000000000000000000000000000000000000000000000000000000
+	source = silmaril-0.1.0-linux-x86_64.tar.gz::https://github.com/axelhamil/silmaril/releases/download/v0.1.0/silmaril-linux-x86_64.tar.gz
+	sha256sums = 16a0c30eca3ae4e61bff20d51e24ce20e294b788de6dc63647e0cbdf54bdca58
 
 pkgname = silmaril-bin

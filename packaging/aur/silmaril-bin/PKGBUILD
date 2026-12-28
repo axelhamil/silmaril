@@ -2,7 +2,7 @@
 # The version and the checksum are written by tooling/ci/update-packages.sh after each release.
 
 pkgname=silmaril-bin
-pkgver=0.0.0
+pkgver=0.1.0
 pkgrel=1
 pkgdesc='Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen'
 arch=('x86_64')
@@ -21,7 +21,7 @@ provides=("silmaril=$pkgver")
 conflicts=('silmaril')
 options=('!strip' '!debug')
 source=("silmaril-$pkgver-linux-x86_64.tar.gz::$url/releases/download/v$pkgver/silmaril-linux-x86_64.tar.gz")
-sha256sums=('0000000000000000000000000000000000000000000000000000000000000000')
+sha256sums=('16a0c30eca3ae4e61bff20d51e24ce20e294b788de6dc63647e0cbdf54bdca58')
 
 package() {
   install -d "$pkgdir/usr"
