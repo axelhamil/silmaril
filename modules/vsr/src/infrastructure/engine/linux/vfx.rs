@@ -31,7 +31,7 @@ const LIBRARIES: [&str; 12] = [
     "libVideoFXLocal.so",
     "libVideoFX.so",
     "libnvVFXVideoSuperRes.so",
-    crate::package::NETWORK,
+    crate::infrastructure::folder::package::NETWORK,
 ];
 
 const RGBA: c_int = 6;

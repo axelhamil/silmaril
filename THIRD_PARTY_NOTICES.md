@@ -21,7 +21,7 @@ Silmaril is not affiliated with, endorsed by, or supported by NVIDIA Corporation
 | [SweetFX](https://github.com/CeeJayDK/SweetFX), Copyright (c) 2014 CeeJayDK: vibrance and vignette | `modules/render/src/shaders`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
 | [Deband of ReShade](https://github.com/crosire/reshade-shaders/tree/slim), Copyright (c) 2015 Niklas Haas, modified by JPulowski | `modules/render/src/shaders/deband.wgsl`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
 | [webgl-noise](https://github.com/stegu/webgl-noise), Copyright (C) 2011 Ashima Arts, 2011-2016 Stefan Gustavson: the field of the grain | `modules/render/src/shaders/noise.wgsl`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
-| [Maxine VFX SDK](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK), Copyright (c) 2020-2021 NVIDIA Corporation: the C interface of its MIT headers | `modules/vsr/src/engine/linux/vfx.rs`, declared again in Rust | MIT, text below |
+| [Maxine VFX SDK](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK), Copyright (c) 2020-2021 NVIDIA Corporation: the C interface of its MIT headers | `modules/vsr/src/infrastructure/engine/linux/vfx.rs`, declared again in Rust | MIT, text below |
 
 ### FidelityFX Super Resolution 1
 

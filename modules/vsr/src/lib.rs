@@ -4,14 +4,12 @@
 //! [`Package`] the user installed. Off Linux, [`SUPPORTED`] is false and [`SuperResolution::new`] always fails, so
 //! callers need no `cfg`. Nothing here downloads or ships a file of that package.
 
-#[cfg_attr(all(target_os = "linux", target_arch = "x86_64"), path = "engine/linux/mod.rs")]
-#[cfg_attr(not(all(target_os = "linux", target_arch = "x86_64")), path = "engine/unsupported.rs")]
-mod engine;
-mod package;
+mod infrastructure;
 
 use ash::vk;
 
-pub use package::{Package, RELEASE, Release};
+use infrastructure::engine;
+pub use infrastructure::folder::package::{Package, RELEASE, Release};
 
 /// Whether this build carries the engine.
 pub const SUPPORTED: bool = cfg!(all(target_os = "linux", target_arch = "x86_64"));
