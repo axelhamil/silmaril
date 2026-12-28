@@ -22,14 +22,14 @@
   <img src="assets/before-after-aragorn.webp" alt="Le même gros plan d'Aragorn deux fois : l'original à gauche, après Silmaril à droite, avec une peau et des cheveux plus texturés et une lumière plus profonde" width="100%">
 </p>
 
-<p align="center"><sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec les réglages par défaut, DLSS 5 compris. <i>Le Seigneur des anneaux : La Communauté de l'anneau</i>, © New Line Productions, recadré.</sub></p>
+<p align="center"><sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec DLSS 5 et des réglages poussés, détaillés plus bas. <i>Le Seigneur des anneaux : La Communauté de l'anneau</i>, © New Line Productions, recadré.</sub></p>
 
 > [!WARNING]
 > **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
 
 ## Avant et après
 
-Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. Gollum gagne une vraie peau, des rides et des ombres, et s'intègre au plan comme s'il y avait été filmé. À nos yeux, la direction artistique du réalisateur est respectée.
+Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé. À nos yeux, le film y gagne en intensité dramatique et la direction artistique du réalisateur est respectée.
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum de jour, l'original à gauche, après Silmaril à droite : rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
@@ -40,12 +40,16 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 </p>
 
 <p align="center">
-  <img src="assets/before-after-gandalf.webp" alt="Gandalf, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, ombres du visage plus profondes" width="100%">
+  <img src="assets/before-after-gandalf-bridge.webp" alt="Gandalf face au Balrog, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, peau moins brillante" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/before-after-balrog.webp" alt="Le Balrog face à Gandalf, l'original en haut, après Silmaril en bas : moins de voile et des noirs plus profonds autour des flammes" width="100%">
 </p>
 
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
-<sub>Réglages par défaut, du 1080p de YouTube vers la 4K. <i>La Communauté de l'anneau</i> et <i>Les Deux Tours</i>, © New Line Productions, recadrés.</sub>
+<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. <i>La Communauté de l'anneau</i> et <i>Les Deux Tours</i>, © New Line Productions, recadrés.</sub>
 
 ## Ce qu'il fait
 

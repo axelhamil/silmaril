@@ -22,14 +22,14 @@
   <img src="assets/before-after-aragorn.webp" alt="The same close-up of Aragorn twice: the original on the left, after Silmaril on the right, with more skin and hair texture and deeper light" width="100%">
 </p>
 
-<p align="center"><sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with the default settings, DLSS 5 included. <i>The Lord of the Rings: The Fellowship of the Ring</i>, © New Line Productions, cropped.</sub></p>
+<p align="center"><sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with DLSS 5 and strong settings, listed below. <i>The Lord of the Rings: The Fellowship of the Ring</i>, © New Line Productions, cropped.</sub></p>
 
 > [!WARNING]
 > **Work in progress.** There is no release yet: for now, Silmaril is built from source. Options and commands may still change.
 
 ## Before and after
 
-What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. Gollum gets real skin, wrinkles and shadows, and sits in the shot as if he had been filmed there. To our eyes, it stays true to the look the director chose.
+What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. The modelling clay look goes away, and so does the shiny, smeared, VHS-like layer over the picture. Gollum gets real skin, wrinkles and shadows, almost like an actor in makeup. To our eyes, it makes the film more dramatic and stays true to the look the director chose.
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum in daylight, original on the left, after Silmaril on the right: deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
@@ -40,12 +40,16 @@ What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off earl
 </p>
 
 <p align="center">
-  <img src="assets/before-after-gandalf.webp" alt="Gandalf, original on the left, after Silmaril on the right: finer hair and beard, deeper shadows on the face" width="100%">
+  <img src="assets/before-after-gandalf-bridge.webp" alt="Gandalf facing the Balrog, original on the left, after Silmaril on the right: finer hair and beard, less glow on the skin" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/before-after-balrog.webp" alt="The Balrog facing Gandalf, original on top, after Silmaril below: less haze and deeper blacks around the flames" width="100%">
 </p>
 
 It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
-<sub>Default settings, 1080p from YouTube to 4K. <i>The Fellowship of the Ring</i> and <i>The Two Towers</i>, © New Line Productions, cropped.</sub>
+<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %. <i>The Fellowship of the Ring</i> and <i>The Two Towers</i>, © New Line Productions, cropped.</sub>
 
 ## What it does
 
