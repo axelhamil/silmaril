@@ -49,8 +49,9 @@ pub struct Window {
 /// The path of every frame, from the capture to the screen. It answers to the platform events and never waits.
 pub struct FrameLoop<'a> {
     gpu: &'a Gpu,
-    screen: Screen,
+    /// Dropped before the screen: it waits for the build that would still use the device.
     renderer: Renderer,
+    screen: Screen,
     settings: Settings,
     /// `None` while the settings give the height themselves.
     finder: Option<HeightFinder>,
@@ -111,7 +112,7 @@ impl<'a> FrameLoop<'a> {
         match event {
             Event::Frame(frame) => self.on_frame(frame)?,
             Event::Resized { width, height } => {
-                self.screen.resize(self.gpu, width, height);
+                self.screen.resize(width, height);
                 self.refresh()?;
             }
             Event::Visible(is_visible) => {
@@ -209,7 +210,7 @@ impl<'a> FrameLoop<'a> {
 
     fn clear(&mut self) -> anyhow::Result<()> {
         let (gpu, renderer) = (self.gpu, &self.renderer);
-        let is_shown = self.screen.show(gpu, |target| {
+        let is_shown = self.screen.show(gpu, !renderer.is_building_network(), |target| {
             renderer.clear(gpu, target);
             Ok(())
         })?;
@@ -220,9 +221,10 @@ impl<'a> FrameLoop<'a> {
 
     fn draw(&mut self, frame: &wgpu::Texture) -> anyhow::Result<bool> {
         let (gpu, renderer) = (self.gpu, &mut self.renderer);
-        let is_shown = self.screen.show(gpu, |target| renderer.render(gpu, frame, target))?;
+        let can_configure = !renderer.is_building_network();
+        let is_shown = self.screen.show(gpu, can_configure, |target| renderer.render(gpu, frame, target))?;
         let is_settled = Instant::now() >= self.rests_at && !self.renderer.is_loading();
-        self.is_stale = !is_shown || !is_settled;
+        self.is_stale = !is_shown || !is_settled || self.screen.is_resizing();
 
         Ok(is_shown)
     }

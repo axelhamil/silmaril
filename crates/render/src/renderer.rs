@@ -126,6 +126,11 @@ impl Renderer {
         [self.neural_state(), Some(self.upscaler_state()), restore].contains(&Some(EngineState::Loading))
     }
 
+    /// Whether another thread submits to the device, on a queue of its own.
+    pub fn is_building_network(&self) -> bool {
+        self.neural.is_building()
+    }
+
     /// Renders `frame` (BGRA or RGBA, not sRGB-typed) into `target`, letterboxed when the ratios differ, and submits.
     /// Resizes its own resources when a size changes.
     ///

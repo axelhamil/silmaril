@@ -6,6 +6,7 @@
 - On Linux the device is opened by hand (`gpu/vulkan.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine, and a queue of the optical flow family when there is one. Without a second queue, the neural pass is unavailable; do not share queue 0.
 - wgpu does not know about the engine's queue, nor about CUDA: submit and wait before `NeuralPass::run` and `SuperResolution::run`, and put a memory barrier before what reads its output.
 - An engine that cannot open or run degrades to a picture without it, with a reason for the UI. It never fails the frame.
+- While `Renderer::is_building_network`, never configure nor drop a surface: wgpu calls `vkDeviceWaitIdle` there, which races with the submissions of the build and loses the GPU.
 - At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the setting to settle.
 - WGSL is prefixed with `shaders/common.wgsl`, whose `Params` must match `params.rs` byte for byte.
 

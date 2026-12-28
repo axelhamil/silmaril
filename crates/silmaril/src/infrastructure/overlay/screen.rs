@@ -3,9 +3,15 @@ use silmaril_render::Gpu;
 use wgpu::{CompositeAlphaMode, CurrentSurfaceTexture, PresentMode, SurfaceTexture, TextureFormat};
 
 /// The surface of the overlay.
+///
+/// To configure it, or to drop it, waits for every queue of the device, which Vulkan forbids while another thread submits
+/// to one of them: the GPU can be lost. The build of a network does submit, so a change waits for its end. Meanwhile, the
+/// system stretches the pictures of the previous size.
 pub struct Screen {
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
+    wanted: (u32, u32),
+    is_outdated: bool,
 }
 
 impl Screen {
@@ -21,43 +27,64 @@ impl Screen {
         config.desired_maximum_frame_latency = 1;
         surface.configure(&gpu.device, &config);
 
-        Ok(Self { surface, config })
+        let wanted = (config.width, config.height);
+        Ok(Self { surface, config, wanted, is_outdated: false })
     }
 
     pub fn format(&self) -> TextureFormat {
         self.config.format
     }
 
-    pub fn resize(&mut self, gpu: &Gpu, width: u32, height: u32) {
-        self.config.width = width.max(1);
-        self.config.height = height.max(1);
-        self.surface.configure(&gpu.device, &self.config);
+    /// From the next picture on, or from the first one that may configure the surface.
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.wanted = (width.max(1), height.max(1));
+    }
+
+    pub fn is_resizing(&self) -> bool {
+        (self.config.width, self.config.height) != self.wanted
     }
 
     /// Hands the next image to `draw`, which submits its work, and shows it. Whether there was an image to draw on.
-    pub fn show(&mut self, gpu: &Gpu, draw: impl FnOnce(&wgpu::Texture) -> anyhow::Result<()>) -> anyhow::Result<bool> {
-        let Some(image) = self.next_image(gpu)? else {
+    ///
+    /// `can_configure` is false while another thread submits to the device.
+    pub fn show(
+        &mut self,
+        gpu: &Gpu,
+        can_configure: bool,
+        draw: impl FnOnce(&wgpu::Texture) -> anyhow::Result<()>,
+    ) -> anyhow::Result<bool> {
+        if can_configure && (self.is_outdated || self.is_resizing()) {
+            self.configure(gpu);
+        }
+        let Some(image) = self.next_image(gpu, can_configure)? else {
             return Ok(false);
         };
-        let is_outdated = image.suboptimal;
 
-        draw(&image.surface.texture)?;
-        gpu.queue.present(image.surface);
-        if is_outdated {
-            self.surface.configure(&gpu.device, &self.config);
-        }
+        draw(&image.texture)?;
+        gpu.queue.present(image);
 
         Ok(true)
     }
 
-    fn next_image(&mut self, gpu: &Gpu) -> anyhow::Result<Option<Image>> {
+    fn configure(&mut self, gpu: &Gpu) {
+        (self.config.width, self.config.height) = self.wanted;
+        self.surface.configure(&gpu.device, &self.config);
+        self.is_outdated = false;
+    }
+
+    fn next_image(&mut self, gpu: &Gpu, can_configure: bool) -> anyhow::Result<Option<SurfaceTexture>> {
         for _ in 0..2 {
             match self.surface.get_current_texture() {
-                CurrentSurfaceTexture::Success(surface) => return Ok(Some(Image { surface, suboptimal: false })),
-                CurrentSurfaceTexture::Suboptimal(surface) => return Ok(Some(Image { surface, suboptimal: true })),
+                CurrentSurfaceTexture::Success(image) => return Ok(Some(image)),
+                CurrentSurfaceTexture::Suboptimal(image) => {
+                    self.is_outdated = true;
+                    return Ok(Some(image));
+                }
                 CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => return Ok(None),
+                CurrentSurfaceTexture::Outdated | CurrentSurfaceTexture::Lost if can_configure => self.configure(gpu),
                 CurrentSurfaceTexture::Outdated | CurrentSurfaceTexture::Lost => {
-                    self.surface.configure(&gpu.device, &self.config);
+                    self.is_outdated = true;
+                    return Ok(None);
                 }
                 CurrentSurfaceTexture::Validation => anyhow::bail!("the overlay surface is not valid"),
             }
@@ -65,11 +92,6 @@ impl Screen {
 
         Ok(None)
     }
-}
-
-struct Image {
-    surface: SurfaceTexture,
-    suboptimal: bool,
 }
 
 /// The pictures are already encoded for the screen: a plain format spares a conversion back and forth.

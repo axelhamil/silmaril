@@ -83,6 +83,10 @@ impl NeuralStage {
         })
     }
 
+    pub fn is_building(&self) -> bool {
+        self.build.as_ref().is_some_and(|(_, build)| build.is_busy())
+    }
+
     /// Stops running a network that failed on a frame.
     pub fn give_up(&mut self, error: &anyhow::Error) {
         log::error!("the neural pass failed: {error:#}");
