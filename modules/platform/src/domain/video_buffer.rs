@@ -77,19 +77,12 @@ mod tests {
         for (bytes, size) in measured {
             assert_eq!(readings(bytes).first(), Some(&size), "{bytes}");
         }
-    }
 
-    #[test]
-    fn a_video_that_is_not_wide_is_read_too() {
-        assert!(readings(frame_bytes((1440, 1080))).contains(&(1440, 1080)));
-        assert!(readings(frame_bytes((1080, 1920))).contains(&(1080, 1920)));
-        assert!(readings(frame_bytes((1664, 936))).contains(&(1664, 936)), "a stream on Twitch");
-    }
-
-    #[test]
-    fn other_memory_is_not_a_frame() {
-        for bytes in [0, 4096, 65_536, 4_198_400, 6_291_456] {
-            assert_eq!(readings(bytes), [], "{bytes}");
+        for size in [(1440, 1080), (1080, 1920), (1664, 936)] {
+            assert!(readings(frame_bytes(size)).contains(&size), "{size:?}");
+        }
+        for other_memory in [0, 4096, 65_536, 4_198_400, 6_291_456] {
+            assert_eq!(readings(other_memory), [], "{other_memory}");
         }
     }
 }
