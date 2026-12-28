@@ -4,7 +4,7 @@ use silmaril_settings::Settings;
 
 use crate::application::{
     error::AppResult,
-    ports::{SessionControl, SettingsRepository},
+    ports::{session_control::SessionControl, settings_repository::SettingsRepository},
 };
 
 /// The saved settings and those of the running overlay, changed together.

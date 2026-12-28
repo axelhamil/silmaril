@@ -3,7 +3,10 @@ use std::sync::Arc;
 use crate::{
     application::{
         error::AppResult,
-        ports::{OverlayLauncher, SessionControl, SettingsRepository, WindowCatalog},
+        ports::{
+            overlay_launcher::OverlayLauncher, session_control::SessionControl,
+            settings_repository::SettingsRepository, window_catalog::WindowCatalog,
+        },
     },
     domain::session::WindowChoice,
 };

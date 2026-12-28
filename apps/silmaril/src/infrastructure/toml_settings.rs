@@ -7,7 +7,7 @@ use silmaril_settings::Settings;
 use super::settings_table;
 use crate::application::{
     error::{AppError, AppResult},
-    ports::SettingsRepository,
+    ports::settings_repository::SettingsRepository,
 };
 
 pub struct TomlSettings {

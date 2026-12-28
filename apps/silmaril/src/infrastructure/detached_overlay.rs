@@ -12,7 +12,7 @@ use silmaril_settings::Settings;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        ports::OverlayLauncher,
+        ports::overlay_launcher::OverlayLauncher,
         signals::{Emit, Signal},
     },
     domain::session::WindowChoice,

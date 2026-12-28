@@ -2,8 +2,13 @@ use std::sync::Arc;
 
 use crate::{
     application::ports::{
-        DesktopReport, GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage,
-        WindowCatalog,
+        gpu_probe::GpuProbe,
+        model_repository::ModelRepository,
+        preset_repository::PresetRepository,
+        session_control::SessionControl,
+        settings_repository::SettingsRepository,
+        video_package::VideoPackage,
+        window_catalog::{DesktopReport, WindowCatalog},
     },
     domain::choice::Choice,
 };

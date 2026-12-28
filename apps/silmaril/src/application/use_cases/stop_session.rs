@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::application::{error::AppResult, ports::SessionControl};
+use crate::application::{error::AppResult, ports::session_control::SessionControl};
 
 #[derive(Clone)]
 pub struct StopSession {

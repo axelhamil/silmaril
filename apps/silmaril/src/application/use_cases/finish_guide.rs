@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::application::{error::AppResult, ports::GuideRepository};
+use crate::application::{error::AppResult, ports::guide_repository::GuideRepository};
 
 /// The first steps are known: they are not explained again.
 pub struct FinishGuide {

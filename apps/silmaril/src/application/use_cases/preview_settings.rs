@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use silmaril_settings::Settings;
 
-use crate::application::{error::AppResult, ports::SessionControl};
+use crate::application::{error::AppResult, ports::session_control::SessionControl};
 
 /// Shows settings on the running overlay without saving them, to follow a slider.
 pub struct PreviewSettings {

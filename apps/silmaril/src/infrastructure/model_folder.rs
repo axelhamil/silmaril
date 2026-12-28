@@ -6,7 +6,7 @@ use silmaril_settings::Network;
 
 use crate::application::{
     error::{AppError, AppResult},
-    ports::ModelRepository,
+    ports::model_repository::ModelRepository,
 };
 
 #[derive(Clone)]

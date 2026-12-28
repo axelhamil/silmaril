@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::application::{
     error::AppResult,
-    ports::{SessionControl, VideoPackage},
+    ports::{session_control::SessionControl, video_package::VideoPackage},
 };
 
 pub struct RemoveRtxVideo {

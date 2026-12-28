@@ -12,7 +12,7 @@ use crate::{
     application::{
         error::{AppError, AppResult},
         messages::{Reply, Request},
-        ports::SessionControl,
+        ports::session_control::SessionControl,
     },
     domain::session::SessionStatus,
 };

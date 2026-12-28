@@ -9,7 +9,7 @@ use crate::{
     application::{
         error::AppResult,
         package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-        ports::{ModelRepository, VideoPackage},
+        ports::{model_repository::ModelRepository, video_package::VideoPackage},
         use_cases::{
             apply_preset::ApplyPreset,
             diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},

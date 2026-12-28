@@ -3,7 +3,10 @@ use std::{sync::Arc, time::SystemTime};
 use crate::{
     application::{
         error::AppResult,
-        ports::{ReleaseFeed, SettingsRepository, UpdateRecordRepository},
+        ports::{
+            release_feed::ReleaseFeed, settings_repository::SettingsRepository,
+            update_record_repository::UpdateRecordRepository,
+        },
     },
     domain::update::Version,
 };

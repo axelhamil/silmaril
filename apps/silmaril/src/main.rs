@@ -20,7 +20,10 @@ use clap::Parser;
 use crate::{
     application::{
         live_session::{Command as LiveCommand, LiveSession},
-        ports::{ModelRepository, OverlayLauncher, PresetRepository, SessionControl, SettingsRepository, VideoPackage},
+        ports::{
+            model_repository::ModelRepository, overlay_launcher::OverlayLauncher, preset_repository::PresetRepository,
+            session_control::SessionControl, settings_repository::SettingsRepository, video_package::VideoPackage,
+        },
         services::live_settings::LiveSettings,
         signals::Emit,
         use_cases::{

@@ -17,7 +17,10 @@ use super::{
 use crate::{
     application::{
         error::AppResult,
-        ports::{GpuProbe, GuideRepository, ModelRepository, PresetRepository, SettingsRepository, VideoPackage},
+        ports::{
+            gpu_probe::GpuProbe, guide_repository::GuideRepository, model_repository::ModelRepository,
+            preset_repository::PresetRepository, settings_repository::SettingsRepository, video_package::VideoPackage,
+        },
         signals::{Emit, Signal},
         use_cases::{
             apply_preset::ApplyPreset, delete_preset::DeletePreset, dismiss_update::DismissUpdate,

@@ -4,7 +4,10 @@ use silmaril_render::Gpu;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        ports::{DesktopReport, GpuProbe, GpuReport, WindowCatalog},
+        ports::{
+            gpu_probe::{GpuProbe, GpuReport},
+            window_catalog::{DesktopReport, WindowCatalog},
+        },
     },
     domain::{session::WindowChoice, window::Window},
 };

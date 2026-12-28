@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::{
-    application::{error::AppResult, ports::WindowCatalog},
+    application::{error::AppResult, ports::window_catalog::WindowCatalog},
     domain::window::Window,
 };
 

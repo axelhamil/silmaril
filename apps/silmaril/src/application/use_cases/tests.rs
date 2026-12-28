@@ -28,7 +28,7 @@ use super::{
     update_setting::UpdateSetting,
 };
 use crate::{
-    application::{error::AppError, ports::VideoPackage},
+    application::{error::AppError, ports::video_package::VideoPackage},
     domain::{
         preset::{BuiltIn, Neighbor, PresetError},
         session::WindowChoice,

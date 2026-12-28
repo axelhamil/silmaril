@@ -4,7 +4,7 @@ use silmaril_settings::Network;
 
 use crate::application::{
     error::AppResult,
-    ports::{ModelRepository, SessionControl},
+    ports::{model_repository::ModelRepository, session_control::SessionControl},
 };
 
 #[derive(Clone)]
