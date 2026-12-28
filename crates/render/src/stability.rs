@@ -127,8 +127,7 @@ impl Stability {
         self.history = None;
     }
 
-    /// Records what the search of the motion and of a cut read. The caller then waits for it and calls
-    /// [`Self::start`].
+    /// Records what the search of the motion and of a cut read, for [`Self::start`].
     pub fn show(&self, recorder: &mut Recorder<'_>, picture: &wgpu::TextureView) {
         let Some(history) = &self.history else { return };
 
@@ -141,11 +140,15 @@ impl Stability {
 
     /// Starts the search of the motion, to be called before the network runs: they work at the same time. A network
     /// that follows its own past waits for it, to be given its previous result where things are now.
-    pub fn start(&mut self, recorder: &mut Recorder<'_>, engine: &mut Engine) -> anyhow::Result<()> {
+    ///
+    /// # Safety
+    /// The GPU must be done with the commands of [`Self::show`].
+    pub unsafe fn start(&mut self, recorder: &mut Recorder<'_>, engine: &mut Engine) -> anyhow::Result<()> {
         let Some(history) = &mut self.history else {
             return engine.forget(recorder);
         };
-        history.motion.start()?;
+        // SAFETY: the same contract.
+        unsafe { history.motion.start() }?;
         if history.age > 0 && self.cut.is_cut(recorder.device())? {
             history.empty(recorder.device());
         }

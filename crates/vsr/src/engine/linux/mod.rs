@@ -41,7 +41,8 @@ impl Effect {
         let input = unsafe { SharedBuffer::new(vulkan.clone(), context.clone(), input) }?;
         // SAFETY: the same contract.
         let output = unsafe { SharedBuffer::new(vulkan, context.clone(), output) }?;
-        let effect = SuperResolution::new(&libraries.vfx, context, &input, &output, quality_level(level))?;
+        // SAFETY: `Context::new` made the context current, and the effect is the first field to drop.
+        let effect = unsafe { SuperResolution::new(&libraries.vfx, context, &input, &output, quality_level(level)) }?;
 
         Ok(Self { effect, input, output })
     }
