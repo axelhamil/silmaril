@@ -65,12 +65,20 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` montre la capture telle quelle |
-| `source-height` | `none`, 144 à 4320 | 1080 | Hauteur à laquelle l'image est d'abord ramenée : mettez la vraie hauteur de la vidéo. `none` garde la capture telle quelle |
+| `source-height` | `auto`, `none`, 144 à 4320 | `auto` | Hauteur à laquelle l'image est d'abord ramenée, la vraie hauteur de la vidéo. `auto` [la trouve](#la-hauteur-de-la-vidéo). `none` garde la capture telle quelle |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `anime4k` est fait pour l'animation et le texte, sur toute carte graphique ; `fsr` le remplace quand la vidéo grandit de 1,2 fois ou moins. `bilinear` sert à comparer |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Réseau de RTX Video. `clean` est pour les sources sans défaut de compression |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
 | `chain` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set chain denoise,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `chain = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
+
+#### La hauteur de la vidéo
+
+Avec `auto`, Silmaril suit la qualité du lecteur, environ une seconde après un changement, et le panneau affiche la hauteur trouvée. La vidéo doit remplir la fenêtre. Tant qu'il n'est pas sûr, il garde la dernière hauteur trouvée, ou 1080.
+
+Il ne devine jamais une hauteur que l'image contredit. Il n'en trouve aucune, et travaille en 1080, pour une vidéo plus petite que la fenêtre, et souvent pour une vidéo molle ou sombre que la carte graphique décode, ou pendant qu'un autre onglet lit une vidéo. Dans ces deux derniers cas, il ne reconnaît pas non plus une vidéo 4K sur un écran 4K. Mettez alors le nombre vous-même.
+
+Pour la trouver, Silmaril regarde quelques lignes de l'image capturée. Sous Linux avec Hyprland, pour un navigateur basé sur Chromium, il lit aussi la **taille** des blocs de mémoire que le navigateur partage pour afficher les vidéos, une fois par seconde. Pour savoir où regarder, il cherche dans la liste des processus celui qui affiche pour le navigateur. Il ne lit jamais le contenu de ces blocs ni la page ouverte, et ne garde ni n'envoie rien. Un nombre ou `none` coupe tout cela.
 
 ### Neuronal
 
@@ -127,7 +135,7 @@ De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (c
 | Old video | les sources de faible qualité : bruit et bandes retirés |
 | Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
 
-Ils remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse. Enregistrez les vôtres sous n'importe quel autre nom.
+Ils remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Enregistrez les vôtres sous n'importe quel autre nom.
 
 ## Fichiers
 

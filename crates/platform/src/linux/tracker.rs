@@ -76,6 +76,13 @@ impl Tracker {
         Ok(toplevel.map(|toplevel| toplevel.identifier.clone()))
     }
 
+    pub fn process(&self, target: &Toplevel) -> Option<u32> {
+        match &self.source {
+            Source::Hyprland(hyprland) => hyprland.process(target).ok().flatten(),
+            Source::Generic => None,
+        }
+    }
+
     pub fn refresh_due(&mut self) -> bool {
         match &mut self.source {
             Source::Hyprland(hyprland) => {

@@ -159,7 +159,7 @@ fn write_reply(stream: &mut UnixStream, reply: &Reply) -> anyhow::Result<()> {
 mod tests {
     use std::sync::mpsc::Receiver;
 
-    use silmaril_settings::Settings;
+    use silmaril_settings::{Settings, SourceHeight};
     use tempfile::TempDir;
 
     use super::*;
@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn a_command_crosses_the_socket_with_every_setting() {
         let running = running();
-        let mut settings = Settings { source_height: None, ..Settings::default() };
+        let mut settings = Settings { source_height: SourceHeight::Capture, ..Settings::default() };
         settings.color.warmth = -0.35;
 
         running.client.apply(&settings).expect("delivered");

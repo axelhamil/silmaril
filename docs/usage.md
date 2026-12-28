@@ -65,12 +65,20 @@ Change them in the control panel, on the command line or in the settings file. T
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
-| `source-height` | `none`, 144 to 4320 | 1080 | Height the picture is brought down to first: set the real height of the video. `none` keeps the capture as it is |
+| `source-height` | `auto`, `none`, 144 to 4320 | `auto` | Height the picture is brought down to first, the real height of the video. `auto` [finds it](#the-height-of-the-video). `none` keeps the capture as it is |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Network of RTX Video. `clean` is for sources without compression artifacts |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
 | `chain` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set chain denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `chain = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
+
+#### The height of the video
+
+With `auto`, Silmaril follows the quality of the player, about a second after it changes, and the panel shows the height found. The video must fill the window. While it is not sure, it keeps the last height found, or 1080.
+
+It never guesses a height the picture contradicts. It finds none, and works at 1080, for a video smaller than the window, and often for a soft or dark one that the graphics card decodes, or while another tab plays a video. It cannot tell a 4K video on a 4K screen either in these last two cases. Set the number yourself then.
+
+To find it, Silmaril looks at a few rows of the captured picture. On Linux with Hyprland, for a browser based on Chromium, it also reads the **sizes** of the memory blocks the browser shares to show videos, once a second. To know where to look, it goes through the list of processes for the one that draws for the browser. It never reads what is in these blocks nor which page is open, and keeps and sends nothing. A number or `none` turns all of this off.
 
 ### Neural
 
@@ -127,7 +135,7 @@ From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturat
 | Old video | low quality sources: noise and banding removed |
 | Performance | the network at half its usual size: 540 lines, on a 4K video too |
 
-They put the steps back in the default order. They keep your frame limit, your output size and your video height, except Old CGI, which raises a lower height to 1080. Save your own under any other name.
+They put the steps back in the default order. They keep your frame limit, your output size and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Save your own under any other name.
 
 ## Files
 

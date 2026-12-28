@@ -91,6 +91,11 @@ impl PanelState {
         self.session.is_some() || self.is_launching
     }
 
+    /// Height the overlay found for the video, when the settings let it.
+    pub fn found_height(&self) -> Option<u32> {
+        self.session.as_ref()?.video_height
+    }
+
     pub fn standing(&self) -> NeuralStanding {
         self.machine.standing(&self.settings, self.session.as_ref())
     }

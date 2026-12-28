@@ -3,6 +3,7 @@ mod dmabuf;
 mod duplicates;
 mod hyprland;
 mod overlay;
+mod shared_buffers;
 mod shm;
 mod tracker;
 mod wayland;
@@ -20,6 +21,7 @@ use wayland_client::{Connection, Proxy};
 
 use self::capture::Capture;
 use self::overlay::Overlay;
+pub use self::shared_buffers::Browser;
 use self::tracker::Tracker;
 use self::wayland::{Toplevel, Wayland};
 use crate::{Event, Platform, Target, WindowInfo};
@@ -83,6 +85,10 @@ impl Platform for Session {
 
     fn size(&self) -> (u32, u32) {
         self.overlay.size()
+    }
+
+    fn process(&self) -> Option<u32> {
+        self.tracker.process(&self.target)
     }
 
     fn run(

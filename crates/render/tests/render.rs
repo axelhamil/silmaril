@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
-use silmaril_settings::{Block, Chain, Color, Compare, Detail, Neural, OutputSize, Settings, Upscaler};
+use silmaril_settings::{Block, Chain, Color, Compare, Detail, Neural, OutputSize, Settings, SourceHeight, Upscaler};
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
@@ -32,7 +32,7 @@ fn flat(width: u32, height: u32, color: [u8; 4]) -> Picture {
 /// Every pass off.
 fn neutral() -> Settings {
     Settings {
-        source_height: None,
+        source_height: SourceHeight::Capture,
         neural: Neural { enabled: false, ..Default::default() },
         detail: Detail { sharpness: 0.0, ..Default::default() },
         ..Default::default()
@@ -69,7 +69,7 @@ fn turned_off_everything_else_is_ignored() -> anyhow::Result<()> {
     let frame = pattern(160, 90);
     let settings = Settings {
         enabled: false,
-        source_height: Some(144),
+        source_height: SourceHeight::Lines(144),
         detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0, restore: true },
         color: gray(),
         compare: Compare { enabled: true, position: 0.5 },
@@ -114,7 +114,7 @@ fn no_filter_shifts_the_level_of_a_flat_picture() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let color = [90, 140, 200, 255];
     let settings = Settings {
-        source_height: Some(144),
+        source_height: SourceHeight::Lines(144),
         detail: Detail { sharpness: 1.0, denoise: 1.0, ..Default::default() },
         ..neutral()
     };
@@ -129,30 +129,31 @@ fn no_filter_shifts_the_level_of_a_flat_picture() -> anyhow::Result<()> {
 #[test]
 fn a_frame_beyond_the_limit_shows_the_previous_one() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
-    let settings = Settings { frame_limit: Some(10), ..neutral() };
-    let mut renderer = Renderer::new(&gpu, Vec::new(), settings, FORMAT)?;
+    let mut renderer = Renderer::new(&gpu, Vec::new(), neutral(), FORMAT)?;
     let target = create_target(&gpu, 64, 64);
     let (first, second) = (flat(64, 64, [200, 0, 0, 255]), flat(64, 64, [0, 200, 0, 255]));
-
     let (red, green) = (upload(&gpu, &first), upload(&gpu, &second));
-    let next_turn = || std::thread::sleep(Duration::from_millis(110));
 
     // Two frames on a busy machine can take longer than a turn: only a pair within one says something.
-    let mut is_within_a_turn = false;
-    for _ in 0..50 {
-        next_turn();
+    let is_within_a_turn = |renderer: &mut Renderer| -> anyhow::Result<bool> {
+        // Without a limit for one frame, the turns start again from the next.
+        renderer.set_settings(neutral());
+        renderer.render(&gpu, &red, &target)?;
+        renderer.set_settings(Settings { frame_limit: Some(10), ..neutral() });
+
         let started = Instant::now();
         renderer.render(&gpu, &red, &target)?;
         renderer.render(&gpu, &green, &target)?;
-        is_within_a_turn = started.elapsed() < Duration::from_millis(80);
-        if is_within_a_turn {
-            break;
-        }
+        Ok(started.elapsed() < Duration::from_millis(80))
+    };
+    let mut attempts = 0;
+    while !is_within_a_turn(&mut renderer)? {
+        attempts += 1;
+        anyhow::ensure!(attempts < 50, "this machine never drew 2 frames in 80 ms");
     }
-    assert!(is_within_a_turn, "this machine never drew 2 frames in 80 ms");
     assert!(download(&gpu, &target)? == first);
 
-    next_turn();
+    std::thread::sleep(Duration::from_millis(110));
     renderer.render(&gpu, &green, &target)?;
     assert!(download(&gpu, &target)? == second);
     Ok(())
@@ -176,7 +177,7 @@ fn without_its_network_the_picture_is_still_rendered() -> anyhow::Result<()> {
 /// Every filter that needs no engine, at once.
 fn every_filter() -> Settings {
     Settings {
-        source_height: Some(144),
+        source_height: SourceHeight::Lines(144),
         upscaler: Upscaler::Fsr,
         detail: Detail { sharpness: 0.7, denoise: 0.6, deband: 0.6, grain: 0.2, ..Default::default() },
         color: Color { warmth: 0.3, contrast: 0.1, vibrance: 0.2, brightness: -0.1, ..Default::default() },

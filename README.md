@@ -131,7 +131,7 @@ Play a video, then name its window: part of its title or of the application name
 ```sh
 silmaril doctor                    # what works on this machine
 silmaril start --window youtube    # runs until stop, or until the window closes
-silmaril set source-height 1080    # the quality picked in the player
+silmaril set source-height auto    # or the quality picked in the player, such as 1080
 silmaril compare                   # original on the left, result on the right
 silmaril stop
 ```
@@ -151,7 +151,7 @@ With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
 
 | Group | What you set |
 | --- | --- |
-| **Video** | the real height of the video (1080 by default), FSR, RTX Video, Anime4K or bilinear, the size of the result, the order of the steps, a frame limit |
+| **Video** | the real height of the video (found by itself by default), FSR, RTX Video, Anime4K or bilinear, the size of the result, the order of the steps, a frame limit |
 | **Neural** | on or off, small or full network, intensity, passes, working size, tone, structure, skin, how much colour to keep |
 | **Detail** | sharpness, noise, banding, grain |
 | **Colour** | brightness, contrast, saturation, vibrance, warmth, shadows |
@@ -160,7 +160,7 @@ With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
 7 presets are ready: Natural, Sharp, Cinema, Animation, Old CGI, Old video and Performance. Save your own next to them. The [usage guide](docs/usage.md#settings) lists every setting with its range.
 
 > [!TIP]
-> Set the height to the quality you picked in the player. A 1080p video shown full screen in 4K was already enlarged by the browser: Silmaril brings it back to 1080p first, then does the upscale itself.
+> Silmaril finds the quality you picked in the player by itself, and shows it in the panel. If it is wrong, set the height yourself. A 1080p video shown full screen in 4K was already enlarged by the browser: Silmaril brings it back to 1080p first, then does the upscale itself.
 
 ## The DLSS 5 model
 

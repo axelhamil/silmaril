@@ -18,6 +18,7 @@ mod neural;
 mod pacer;
 mod params;
 mod passes;
+mod picture_rows;
 mod plan;
 mod recorder;
 mod renderer;
@@ -29,6 +30,7 @@ mod upscale;
 
 pub use gpu::Gpu;
 pub use neural::NeuralState;
+pub use picture_rows::{PictureRows, RowReader};
 pub use renderer::{Renderer, Stats};
 pub use timer::{Stage, Timing};
 pub use upscale::UpscalerState;

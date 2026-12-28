@@ -12,4 +12,5 @@ pub mod setting_catalog;
 pub mod setting_key;
 pub mod setting_search;
 pub mod step;
+pub mod video_height;
 pub mod view_mode;

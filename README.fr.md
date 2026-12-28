@@ -131,7 +131,7 @@ Lancez une vidéo, puis nommez sa fenêtre : une partie de son titre ou du nom d
 ```sh
 silmaril doctor                    # ce qui marche sur cette machine
 silmaril start --window youtube    # tourne jusqu'à stop, ou jusqu'à la fermeture de la fenêtre
-silmaril set source-height 1080    # la qualité choisie dans le lecteur
+silmaril set source-height auto    # ou la qualité choisie dans le lecteur, comme 1080
 silmaril compare                   # l'original à gauche, le résultat à droite
 silmaril stop
 ```
@@ -151,7 +151,7 @@ Avec l'ancien `hyprland.conf` : `bind = SUPER, F10, exec, silmaril toggle`.
 
 | Groupe | Ce que vous réglez |
 | --- | --- |
-| **Vidéo** | la vraie hauteur de la vidéo (1080 par défaut), FSR, RTX Video, Anime4K ou bilinéaire, la taille du résultat, l'ordre des étapes, une limite d'images par seconde |
+| **Vidéo** | la vraie hauteur de la vidéo (trouvée toute seule par défaut), FSR, RTX Video, Anime4K ou bilinéaire, la taille du résultat, l'ordre des étapes, une limite d'images par seconde |
 | **Neuronal** | activé ou non, réseau petit ou complet, intensité, passes, taille de travail, tons, structure, peau, part des couleurs à garder |
 | **Détail** | netteté, bruit, dégradés en bandes, grain |
 | **Couleur** | luminosité, contraste, saturation, vibrance, chaleur, ombres |
@@ -160,7 +160,7 @@ Avec l'ancien `hyprland.conf` : `bind = SUPER, F10, exec, silmaril toggle`.
 7 préréglages sont prêts : Natural, Sharp, Cinema, Animation, Old CGI, Old video et Performance. Enregistrez les vôtres à côté. Le [guide d'utilisation](docs/usage.fr.md#réglages) liste chaque réglage avec ses bornes.
 
 > [!TIP]
-> Réglez la hauteur sur la qualité choisie dans le lecteur. Une vidéo 1080p affichée en plein écran 4K a déjà été agrandie par le navigateur : Silmaril la ramène d'abord en 1080p, puis fait lui-même l'agrandissement.
+> Silmaril cherche tout seul la qualité choisie dans le lecteur et l'affiche dans le panneau. S'il se trompe, réglez la hauteur vous-même. Une vidéo 1080p affichée en plein écran 4K a déjà été agrandie par le navigateur : Silmaril la ramène d'abord en 1080p, puis fait lui-même l'agrandissement.
 
 ## Le modèle DLSS 5
 

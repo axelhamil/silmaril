@@ -3,6 +3,7 @@
 mod fps_meter;
 mod frame_loop;
 mod frame_pacer;
+mod height_finder;
 mod held_frame;
 mod screen;
 
@@ -14,7 +15,7 @@ use silmaril_render::Gpu;
 use silmaril_settings::Settings;
 
 use self::{
-    frame_loop::{FrameLoop, Installed},
+    frame_loop::{FrameLoop, Installed, Window},
     screen::Screen,
 };
 use super::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder};
@@ -45,8 +46,8 @@ impl InProcessOverlay {
 
     fn run(&self, window: &WindowChoice, settings: Settings) -> anyhow::Result<()> {
         let target = to_target(window);
-        let window = window_name(window);
-        let (live, commands) = LiveSession::new(SessionStatus { window: window.clone(), ..SessionStatus::default() });
+        let name = window_name(window);
+        let (live, commands) = LiveSession::new(SessionStatus { window: name.clone(), ..SessionStatus::default() });
         let live = Arc::new(live);
         let _way_in = (self.serve)(live.clone())?;
 
@@ -54,6 +55,7 @@ impl InProcessOverlay {
         let gpu = Gpu::new(session.display()).context("cannot open the GPU")?;
         let screen = Screen::new(&gpu, session.surface(&gpu.instance)?, session.size())?;
         let installed = Installed { models: &self.models, rtx_video: &self.rtx_video };
+        let window = Window { name, process: session.process() };
         let mut frames = FrameLoop::new(&gpu, screen, installed, settings, &live, commands, window)?;
 
         session.run(&gpu.device, &gpu.queue, &mut |event| frames.on_event(event))

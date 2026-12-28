@@ -5,8 +5,9 @@ use super::step::Step;
 /// Lines DLSS 5 brings the picture down to when its size limit is automatic.
 const AUTO_LINES: u32 = 1080;
 
-/// Why the place of `block` looks worse or costs more than it could. Any order still runs.
-pub fn warning(block: Block, settings: &Settings) -> Option<&'static str> {
+/// Why the place of `block` looks worse or costs more than it could. Any order still runs. `found` is the height of the
+/// video, once known.
+pub fn warning(block: Block, settings: &Settings, found: Option<u32>) -> Option<&'static str> {
     let chain = settings.chain;
     let is_on = |block| Step::of(block).is_on(settings);
     let is_before = |first, second| is_on(first) && is_on(second) && chain.is_before(first, second);
@@ -20,7 +21,7 @@ pub fn warning(block: Block, settings: &Settings) -> Option<&'static str> {
         Block::Sharpness if is_before(block, Block::Neural) => Some("DLSS 5 will exaggerate sharpened edges."),
         Block::Sharpness if is_before(block, Block::Upscale) => Some("Upscale will enlarge sharpened edges."),
         Block::Color if is_before(block, Block::Neural) => Some("DLSS 5 works best on untouched colors."),
-        Block::Neural if is_on(block) => neural_cost(settings),
+        Block::Neural if is_on(block) => neural_cost(settings, found),
         _ => None,
     }
 }
@@ -32,19 +33,19 @@ pub fn is_neural_unlimited(settings: &Settings) -> bool {
         && settings.output_size != OutputSize::Lines1080
 }
 
-fn neural_cost(settings: &Settings) -> Option<&'static str> {
+fn neural_cost(settings: &Settings, found: Option<u32>) -> Option<&'static str> {
     if is_neural_unlimited(settings) {
         return Some("Very slow here without a size limit.");
     }
 
-    let is_small = settings.source_height.is_some_and(|height| height < AUTO_LINES);
+    let is_small = settings.source_height.lines(found).is_some_and(|height| height < AUTO_LINES);
     let is_enlarged = settings.chain.is_before(Block::Upscale, Block::Neural) && is_small;
     is_enlarged.then_some("Slower here: more pixels than the video.")
 }
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::Chain;
+    use silmaril_settings::{Chain, SourceHeight};
 
     use super::*;
 
@@ -59,7 +60,7 @@ mod tests {
     }
 
     fn warned(settings: &Settings) -> Vec<Block> {
-        Block::ALL.into_iter().filter(|block| warning(*block, settings).is_some()).collect()
+        Block::ALL.into_iter().filter(|block| warning(*block, settings, None).is_some()).collect()
     }
 
     #[test]
@@ -106,7 +107,11 @@ mod tests {
     fn dlss_5_after_the_upscale_is_told_when_it_gets_more_work() {
         let after = ordered(&NEURAL_AFTER);
 
-        assert_eq!(warned(&Settings { source_height: Some(720), ..after.clone() }), [Block::Neural]);
+        assert_eq!(warned(&Settings { source_height: SourceHeight::Lines(720), ..after.clone() }), [Block::Neural]);
+        assert!(warning(Block::Neural, &after, Some(720)).is_some(), "found by itself");
+        assert!(warning(Block::Neural, &after, Some(1080)).is_none());
+        let whole = Settings { source_height: SourceHeight::Capture, ..after.clone() };
+        assert!(warning(Block::Neural, &whole, Some(720)).is_none(), "the settings do not follow the video");
 
         let mut unlimited = after;
         unlimited.neural.work_size = WorkSize::Source;

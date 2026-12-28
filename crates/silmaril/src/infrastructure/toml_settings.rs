@@ -50,7 +50,7 @@ impl SettingsRepository for TomlSettings {
 mod tests {
     use std::fs;
 
-    use silmaril_settings::Block;
+    use silmaril_settings::{Block, SourceHeight};
 
     use super::*;
 
@@ -58,7 +58,8 @@ mod tests {
     fn what_is_saved_comes_back() {
         let folder = tempfile::tempdir().expect("a folder");
         let repository = TomlSettings::new(folder.path().join("new/settings.toml"));
-        let mut settings = Settings { source_height: None, frame_limit: Some(30), ..Settings::default() };
+        let mut settings =
+            Settings { source_height: SourceHeight::Capture, frame_limit: Some(30), ..Settings::default() };
         settings.color.warmth = -0.35;
 
         repository.save(&settings).expect("saved");
@@ -71,15 +72,36 @@ mod tests {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("settings.toml");
         let repository = TomlSettings::new(path.clone());
-        let unlimited = Settings { source_height: None, frame_limit: None, ..Settings::default() };
+        let unlimited = Settings { source_height: SourceHeight::Capture, frame_limit: None, ..Settings::default() };
 
         repository.save(&unlimited).expect("saved");
         let text = fs::read_to_string(&path).expect("read");
         assert!(text.contains("source-height = \"none\"") && text.contains("frame-limit = \"none\""), "{text}");
         assert_eq!(repository.load().expect("loaded"), unlimited);
+    }
 
-        fs::write(&path, "source-height = \"capture\"\n").expect("written");
-        assert_eq!(repository.load().expect("loaded"), unlimited);
+    #[test]
+    fn every_way_to_give_the_height_is_read() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        let repository = TomlSettings::new(path.clone());
+        let cases = [
+            ("", SourceHeight::Auto),
+            ("source-height = \"auto\"", SourceHeight::Auto),
+            ("source-height = \"auto-1080\"", SourceHeight::AutoFrom(1080)),
+            ("source-height = \"none\"", SourceHeight::Capture),
+            ("source-height = \"capture\"", SourceHeight::Capture),
+            ("source-height = 720", SourceHeight::Lines(720)),
+        ];
+
+        for (text, height) in cases {
+            fs::write(&path, text).expect("written");
+            let settings = repository.load().expect("loaded");
+            assert_eq!(settings.source_height, height, "{text}");
+
+            repository.save(&settings).expect("saved");
+            assert_eq!(repository.load().expect("loaded"), settings, "{text}");
+        }
     }
 
     #[test]

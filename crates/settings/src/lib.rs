@@ -2,11 +2,13 @@
 
 mod chain;
 mod choice;
+mod source_height;
 
 use serde::{Deserialize, Serialize};
 
 pub use chain::{Block, Chain};
 pub use choice::{Choice, ChoiceOption};
+pub use source_height::SourceHeight;
 
 /// The look the network was taught to give.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -102,8 +104,7 @@ impl OutputSize {
 pub struct Settings {
     /// False shows the capture untouched.
     pub enabled: bool,
-    /// Height the frame is brought down to before anything else: the real height of the video. `None` keeps the capture.
-    pub source_height: Option<u32>,
+    pub source_height: SourceHeight,
     /// The order of the blocks between the source and the output.
     pub chain: Chain,
     pub upscaler: Upscaler,
@@ -188,7 +189,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             enabled: true,
-            source_height: Some(1080),
+            source_height: SourceHeight::default(),
             chain: Chain::default(),
             upscaler: Upscaler::default(),
             rtx_video_quality: VideoQuality::default(),
@@ -242,7 +243,7 @@ impl Settings {
             *value = if value.is_nan() { default } else { value.clamp(min, max) };
         };
 
-        self.source_height = self.source_height.map(|height| height.clamp(144, 4320));
+        self.source_height = self.source_height.sanitized();
         self.frame_limit = self.frame_limit.map(|limit| limit.clamp(10, 480));
         self.neural.passes = self.neural.passes.clamp(1, 4);
 

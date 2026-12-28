@@ -9,6 +9,8 @@ The overlay must be transparent while hidden, and let every input through.
 - Hyprland 0.57.2 draws tiled, then fullscreen, floating, special workspace and pinned windows. Inside each of these, `j/clients` goes from back to front. `focusHistoryID` does not tell the stacking: a floating window can have the focus and stay below.
 - In `j/clients`, the background tab of a group has `hidden: false`: only `acceptsInput` tells it, and also what a fullscreen or maximized window hides.
 - Hyprland sends no event for a window moved, resized or raised: `tracker.rs` asks again every 50 ms while that can change the answer.
+- `shared_buffers.rs` reads the sizes of the browser's shared buffers and nothing else, a promise made to the user in `docs/usage.md`: no `mem`, `map_files`, file descriptor, `ptrace` or added privilege. A command line is only tested for the process type, never kept nor logged.
+- Chromium's GPU process is a grandchild of the window's process. A video decoded by the graphics card has no such buffer.
 - Test with your own windows, never by changing the user's windows or compositor config.
 
 ## macOS

@@ -6,12 +6,17 @@ use std::{
 
 use silmaril_platform::Event;
 use silmaril_render::{Gpu, NeuralState, Renderer, Stage, UpscalerState};
-use silmaril_settings::{Block, Settings};
+use silmaril_settings::{Block, Settings, SourceHeight};
 
-use super::{fps_meter::FpsMeter, frame_pacer::FramePacer, held_frame::HeldFrame, screen::Screen};
+use super::{
+    fps_meter::FpsMeter, frame_pacer::FramePacer, height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen,
+};
 use crate::{
     application::live_session::{Command, LiveSession},
-    domain::session::{Phase, SessionStatus, StepTime, StepTimes},
+    domain::{
+        session::{Phase, SessionStatus, StepTime, StepTimes},
+        video_height::VideoHeight,
+    },
     infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},
 };
 
@@ -28,10 +33,17 @@ pub struct Installed<'a> {
 }
 
 impl Installed<'_> {
-    fn renderer(self, gpu: &Gpu, settings: &Settings, format: wgpu::TextureFormat) -> anyhow::Result<Renderer> {
-        let renderer = Renderer::new(gpu, self.models.models(), without_limit(settings), format)?;
+    fn renderer(self, gpu: &Gpu, settings: Settings, format: wgpu::TextureFormat) -> anyhow::Result<Renderer> {
+        let renderer = Renderer::new(gpu, self.models.models(), settings, format)?;
         Ok(renderer.with_rtx_video(gpu, self.rtx_video.package()))
     }
+}
+
+/// The window the overlay is on.
+pub struct Window {
+    pub name: String,
+    /// When the system tells.
+    pub process: Option<u32>,
 }
 
 /// The path of every frame, from the capture to the screen. It answers to the platform events and never waits.
@@ -40,6 +52,8 @@ pub struct FrameLoop<'a> {
     screen: Screen,
     renderer: Renderer,
     settings: Settings,
+    /// `None` while the settings give the height themselves.
+    finder: Option<HeightFinder>,
     installed: Installed<'a>,
 
     held: HeldFrame,
@@ -52,7 +66,7 @@ pub struct FrameLoop<'a> {
 
     live: &'a LiveSession,
     commands: Receiver<Command>,
-    window: String,
+    window: Window,
     status_due: Instant,
 }
 
@@ -64,9 +78,10 @@ impl<'a> FrameLoop<'a> {
         settings: Settings,
         live: &'a LiveSession,
         commands: Receiver<Command>,
-        window: String,
+        window: Window,
     ) -> anyhow::Result<Self> {
-        let renderer = installed.renderer(gpu, &settings, screen.format())?;
+        let finder = settings.source_height.is_automatic().then(|| HeightFinder::new(window.process));
+        let renderer = installed.renderer(gpu, resolved(&settings, None), screen.format())?;
 
         Ok(Self {
             gpu,
@@ -80,6 +95,7 @@ impl<'a> FrameLoop<'a> {
             pacer: FramePacer::new(settings.frame_limit),
             meter: FpsMeter::default(),
             settings,
+            finder,
             live,
             commands,
             window,
@@ -106,6 +122,7 @@ impl<'a> FrameLoop<'a> {
             Event::Idle if self.is_stale && self.pacer.accepts(Instant::now()) => self.refresh()?,
             Event::Idle => {}
         }
+        self.follow_height();
         self.report();
 
         Ok(ControlFlow::Continue(()))
@@ -136,13 +153,23 @@ impl<'a> FrameLoop<'a> {
 
     fn apply(&mut self, settings: Settings) {
         self.pacer.set_limit(settings.frame_limit);
-        self.renderer.set_settings(without_limit(&settings));
+        self.finder = match self.finder.take() {
+            _ if !settings.source_height.is_automatic() => None,
+            None => Some(HeightFinder::new(self.window.process)),
+            finder => finder,
+        };
         self.settings = settings;
+        self.update_renderer();
+    }
+
+    fn update_renderer(&mut self) {
+        self.renderer.set_settings(resolved(&self.settings, self.found_height()));
         self.change_picture();
     }
 
     fn reload_models(&mut self) -> anyhow::Result<()> {
-        self.renderer = self.installed.renderer(self.gpu, &self.settings, self.screen.format())?;
+        let settings = resolved(&self.settings, self.found_height());
+        self.renderer = self.installed.renderer(self.gpu, settings, self.screen.format())?;
         self.change_picture();
 
         Ok(())
@@ -200,6 +227,23 @@ impl<'a> FrameLoop<'a> {
         Ok(is_shown)
     }
 
+    /// From the held frame: a paused video sends no other, and one is not enough to be sure.
+    fn follow_height(&mut self) {
+        let Some(finder) = &mut self.finder else { return };
+        let has_changed = finder.advance(self.gpu);
+        if let Some(picture) = self.held.texture().filter(|_| self.is_visible) {
+            finder.sample(self.gpu, picture);
+        }
+
+        if has_changed {
+            self.update_renderer();
+        }
+    }
+
+    fn found_height(&self) -> Option<VideoHeight> {
+        self.finder.as_ref()?.found()
+    }
+
     fn report(&mut self) {
         let now = Instant::now();
         if now < self.status_due {
@@ -211,11 +255,12 @@ impl<'a> FrameLoop<'a> {
         let neural = self.renderer.neural_state();
         self.live.publish(SessionStatus {
             phase: if self.is_visible { Phase::Running } else { Phase::Hidden },
-            window: self.window.clone(),
+            window: self.window.name.clone(),
             fps: self.meter.rate(now),
             neural_ms: stats.neural_ms,
             total_ms: stats.total_ms,
             source: stats.source,
+            video_height: self.found_height().map(|height| height.quality),
             output: stats.output,
             is_neural_loading: neural == NeuralState::Building,
             neural_off: neural_off(neural),
@@ -262,8 +307,11 @@ fn upscaler_off(state: UpscalerState) -> Option<String> {
     }
 }
 
-/// The loop applies the limit itself: a frame over it is not even drawn, where the renderer would draw the last one
-/// again.
-fn without_limit(settings: &Settings) -> Settings {
-    Settings { frame_limit: None, ..settings.clone() }
+/// What the renderer is asked. The loop applies the limit itself: a frame over it is not even drawn, where the renderer
+/// would draw the last one again. It also follows the height of the video.
+fn resolved(settings: &Settings, found: Option<VideoHeight>) -> Settings {
+    let lines = settings.source_height.lines(found.map(|height| height.lines));
+    let source_height = lines.map_or(SourceHeight::Capture, SourceHeight::Lines);
+
+    Settings { source_height, frame_limit: None, ..settings.clone() }
 }

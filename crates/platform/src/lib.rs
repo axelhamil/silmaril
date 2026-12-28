@@ -6,13 +6,15 @@ use std::ops::ControlFlow;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(any(target_os = "linux", test))]
+mod video_buffer;
 
 #[cfg(target_os = "linux")]
 use linux as imp;
 #[cfg(target_os = "macos")]
 use macos as imp;
 
-pub use imp::Session;
+pub use imp::{Browser, Session};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WindowInfo {
@@ -59,6 +61,9 @@ pub trait Platform: Sized {
 
     /// Size of the overlay, in physical pixels.
     fn size(&self) -> (u32, u32);
+
+    /// Process of the target, when the system tells.
+    fn process(&self) -> Option<u32>;
 
     /// Captures the target until it closes or `on_event` breaks. Frames that arrive while `on_event` runs are dropped,
     /// never queued.

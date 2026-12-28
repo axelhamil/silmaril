@@ -121,7 +121,7 @@ fn card(
     let time = state.session.as_ref().and_then(|session| session.times.as_ref()).map(|times| times.of(step));
     let cost_text = time.filter(|_| cost != Cost::None).map_or_else(|| cost_words(cost).to_owned(), time_words);
     let stands_in = (step == Step::Upscale && state.upscaler_problem().is_some()).then_some("FSR 1 stands in");
-    let summary = idle.or(stands_in).map_or_else(|| step.summary(&settings), str::to_owned);
+    let summary = idle.or(stands_in).map_or_else(|| step.summary(&settings, state.found_height()), str::to_owned);
     let switch = step.switch().and_then(|key| {
         let Slot::Toggle(value) = key.slot(&mut settings) else {
             return None;
@@ -147,7 +147,7 @@ fn card(
         warning: step
             .block()
             .filter(|_| idle.is_none())
-            .and_then(|block| chain_advice::warning(block, &state.settings)),
+            .and_then(|block| chain_advice::warning(block, &state.settings, state.found_height())),
         help: setting_help::of_step(step, cost, time),
         switch,
     };

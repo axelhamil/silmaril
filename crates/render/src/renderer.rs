@@ -252,7 +252,7 @@ impl Renderer {
     }
 
     fn source_size(&self, frame: Size) -> Size {
-        if self.settings.enabled { source_size(frame, self.settings.source_height) } else { frame }
+        if self.settings.enabled { source_size(frame, self.settings.source_height.lines(None)) } else { frame }
     }
 
     /// `neural` is `None` for a frame that only repeats the previous one.

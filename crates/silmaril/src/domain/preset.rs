@@ -1,6 +1,6 @@
 use std::fmt;
 
-use silmaril_settings::{Chain, ChoiceOption, Color, Detail, Network, Neural, Settings, Upscaler};
+use silmaril_settings::{Chain, ChoiceOption, Color, Detail, Network, Neural, Settings, SourceHeight, Upscaler};
 
 use super::cost::Cost;
 
@@ -151,7 +151,7 @@ impl BuiltIn {
                 name: "old video",
                 label: "Old video",
                 summary: "Best for low quality uploads",
-                detail: "Removes noise and stripes. Set the video height to match the player.",
+                detail: "Removes noise and stripes.",
                 cost: None,
                 recommended: false,
             },
@@ -175,7 +175,9 @@ impl BuiltIn {
         let (neural, detail, color) = self.look();
 
         let source_height = match self {
-            Self::OldCgi => current.source_height.map(|height| height.max(1080)),
+            Self::OldCgi => current.source_height.at_least(1080),
+            // What Old CGI added to it.
+            _ if current.source_height.is_automatic() => SourceHeight::Auto,
             _ => current.source_height,
         };
 

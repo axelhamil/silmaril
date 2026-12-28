@@ -25,6 +25,8 @@ struct Client {
     monitor: i64,
     class: String,
     title: String,
+    #[serde(default)]
+    pid: i64,
     fullscreen: u8,
     floating: bool,
     pinned: bool,
@@ -111,6 +113,12 @@ impl Hyprland {
         let clients: Vec<Client> = serde_json::from_str(&self.ask("j/clients")?)?;
         let focused = clients.into_iter().find(|client| client.focus_history == 0);
         Ok(focused.and_then(|client| client.stable_id))
+    }
+
+    pub fn process(&self, target: &Toplevel) -> anyhow::Result<Option<u32>> {
+        let clients: Vec<Client> = serde_json::from_str(&self.ask("j/clients")?)?;
+        let target = clients.into_iter().find(|client| client.is(target));
+        Ok(target.and_then(|client| u32::try_from(client.pid).ok()))
     }
 
     pub fn view(&self, target: &Toplevel) -> anyhow::Result<View> {

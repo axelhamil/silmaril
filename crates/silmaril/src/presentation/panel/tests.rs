@@ -148,6 +148,16 @@ fn the_settings_of_dlss_5_say_why_they_are_disabled() {
     }
 }
 
+#[test]
+fn the_height_found_is_written_beside_the_automatic_choice() {
+    let session = SessionStatus { phase: Phase::Running, video_height: Some(720), ..SessionStatus::default() };
+    let harness = open(420.0, PanelState { session: Some(session), open_steps: [Step::Source].into(), ..ready() });
+
+    let choice = harness.get_by_role_and_label(Role::ComboBox, "Video height");
+
+    assert_eq!(choice.accesskit_node().value(), Some("Automatic, 720p found".to_owned()));
+}
+
 /// Whatever can be clicked, moved or typed in has a tooltip, whose words are also read aloud.
 #[test]
 fn every_control_has_a_tooltip() {

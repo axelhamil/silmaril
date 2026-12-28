@@ -3,7 +3,7 @@
 use std::ops::RangeInclusive;
 
 use egui::{Response, Ui};
-use silmaril_settings::{Choice, Settings};
+use silmaril_settings::{Choice, Settings, SourceHeight};
 
 use super::{
     kit::{
@@ -22,6 +22,7 @@ use super::{
 use crate::domain::{
     setting_catalog::SettingKey,
     setting_key::{Scale, Slot},
+    step::found_words,
 };
 
 const PERCENT_WIDTH: f32 = 56.0;
@@ -41,6 +42,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
             _ => Room::Half,
         },
     };
+    let found = state.found_height();
     let is_usable = state.machine.blocks(key, &state.settings).is_none();
 
     let wants_reset = ui
@@ -49,6 +51,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
                 Slot::Toggle(value) => vec![switch(ui, value, setting.label)],
                 Slot::Amount(value, range) => amount(ui, key, value, &range),
                 Slot::Count(value, range) => count(ui, key, value, range),
+                Slot::Height(value, scale) => height(ui, key, value, scale, found),
                 Slot::Limit(value, _, scale) => limit(ui, key, value, scale),
                 Slot::Choice(value) => choice(ui, key, value, state),
                 Slot::Order(_) => {
@@ -100,6 +103,32 @@ fn limit(ui: &mut Ui, key: SettingKey, value: &mut Option<u32>, scale: &Scale) -
     let options: Vec<Option<u32>> =
         std::iter::once(None).chain(scale.usual.iter().copied().chain(unusual).map(Some)).collect();
     let texts: Vec<String> = options.iter().map(|option| scale.shown(*option)).collect();
+    let selected = options.iter().position(|option| option == value);
+
+    let pick = pick(ui, key, &texts, selected);
+    if let Some(index) = pick.picked {
+        *value = options[index];
+    }
+
+    pick.parts
+}
+
+/// Both ways to follow the video or the window, the usual values, and the current one when it is not among them. What was
+/// found is written beside the automatic one.
+fn height(ui: &mut Ui, key: SettingKey, value: &mut SourceHeight, scale: &Scale, found: Option<u32>) -> Vec<Response> {
+    let usual = scale.usual.iter().copied().map(SourceHeight::Lines);
+    let mut options: Vec<SourceHeight> = [SourceHeight::Auto, SourceHeight::Capture].into_iter().chain(usual).collect();
+    if !options.contains(value) {
+        options.insert(1, *value);
+    }
+
+    let text = |option: &SourceHeight| match found {
+        Some(lines) if option.is_automatic() && option == value => {
+            format!("{}, {}", scale.shown_height(*option), found_words(lines))
+        }
+        _ => scale.shown_height(*option),
+    };
+    let texts: Vec<String> = options.iter().map(text).collect();
     let selected = options.iter().position(|option| option == value);
 
     let pick = pick(ui, key, &texts, selected);

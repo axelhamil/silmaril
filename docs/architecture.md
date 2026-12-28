@@ -14,7 +14,7 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 ## The path of a frame
 
 1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
-2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. The network and FSR both want the real pixels of the video, not those the browser enlarged.
+2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto`, `domain/video_height.rs` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
 3. **The blocks**, in the order of the `chain` setting. By default:
    - **Denoise**, optional.
    - **Restore lines**, optional: Restore CNN S of Anime4K, a small network for animation.

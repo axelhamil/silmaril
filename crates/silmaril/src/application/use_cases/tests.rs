@@ -2,7 +2,7 @@
 
 use std::{path::Path, sync::Arc};
 
-use silmaril_settings::{Chain, Network, OutputSize, Settings};
+use silmaril_settings::{Chain, Network, OutputSize, Settings, SourceHeight};
 
 use super::{
     apply_preset::ApplyPreset,
@@ -143,7 +143,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
     ApplyPreset::new(world.clone(), world.live_settings()).execute("natural").expect("names ignore case");
 
     let saved = world.saved();
-    assert_eq!((saved.source_height, saved.frame_limit), (Some(480), Some(30)));
+    assert_eq!((saved.source_height, saved.frame_limit), (SourceHeight::Lines(480), Some(30)));
     assert!(saved.compare.enabled);
     assert_eq!(saved.detail.grain, 0.0);
     assert_eq!((saved.chain, saved.output_size), (Chain::default(), OutputSize::Lines1440));
@@ -160,7 +160,7 @@ fn old_cgi_gives_the_settings_of_the_pictures_in_the_readme() {
 
     let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old CGI").expect("exists");
 
-    let mut expected = Settings { source_height: Some(1080), ..sharpened(1.0) };
+    let mut expected = Settings { source_height: SourceHeight::Lines(1080), ..sharpened(1.0) };
     expected.neural.network = Network::Full;
     expected.neural.intensity = 1.0;
     expected.neural.work_scale = 0.67;
@@ -180,14 +180,23 @@ fn old_cgi_keeps_a_4k_video_whole() {
 }
 
 #[test]
+fn old_cgi_works_at_1080_lines_or_more_only_while_it_is_there() {
+    let world = Arc::new(World::default());
+    let apply = ApplyPreset::new(world.clone(), world.live_settings());
+
+    assert_eq!(apply.execute("Old CGI").expect("exists").source_height, SourceHeight::AutoFrom(1080));
+    assert_eq!(apply.execute("Natural").expect("exists").source_height, SourceHeight::Auto);
+}
+
+#[test]
 fn a_user_preset_restores_the_height_it_was_saved_with() {
     let world = Arc::new(World::default());
-    let old_show = Settings { source_height: Some(360), show_stats: true, ..sharpened(0.2) };
+    let old_show = Settings { source_height: SourceHeight::Lines(360), show_stats: true, ..sharpened(0.2) };
     SavePreset::new(world.clone()).execute(" Old show ", old_show).expect("a free name");
 
     let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old show").expect("exists");
 
-    assert_eq!(applied, Settings { source_height: Some(360), ..sharpened(0.2) });
+    assert_eq!(applied, Settings { source_height: SourceHeight::Lines(360), ..sharpened(0.2) });
 }
 
 #[test]

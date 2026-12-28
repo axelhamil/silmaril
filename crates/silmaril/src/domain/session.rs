@@ -74,6 +74,9 @@ pub struct SessionStatus {
     pub total_ms: f32,
     pub source: (u32, u32),
     pub output: (u32, u32),
+    /// Height found for the video, as its player names it. `None` until it is sure, or when the settings give one.
+    #[serde(default)]
+    pub video_height: Option<u32>,
     /// Why the neural pass the settings ask for does not run.
     pub neural_off: Option<String>,
     /// The network is being prepared, which takes seconds.

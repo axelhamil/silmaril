@@ -47,6 +47,19 @@ pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
     Ok(infos.collect())
 }
 
+/// Chromium shares its frames as IOSurfaces here, which another process cannot list: it is never known to play anything.
+pub struct Browser;
+
+impl Browser {
+    pub fn new(_process: u32) -> Self {
+        Self
+    }
+
+    pub fn playing(&mut self) -> Vec<Vec<(u32, u32)>> {
+        Vec::new()
+    }
+}
+
 impl Platform for Session {
     fn open(target: &Target) -> anyhow::Result<Self> {
         let mtm = main_thread()?;
@@ -69,6 +82,10 @@ impl Platform for Session {
 
     fn size(&self) -> (u32, u32) {
         self.size
+    }
+
+    fn process(&self) -> Option<u32> {
+        None
     }
 
     fn run(

@@ -139,7 +139,8 @@ impl Step {
     }
 
     /// What it does at these settings, in a few words.
-    pub fn summary(self, settings: &Settings) -> String {
+    /// `found` is the height of the video, once known.
+    pub fn summary(self, settings: &Settings, found: Option<u32>) -> String {
         if !self.is_on(settings) {
             return "Off".to_owned();
         }
@@ -148,7 +149,8 @@ impl Step {
             Self::Source | Self::View => {
                 let limit = settings.frame_limit.map(|_| SettingKey::FrameLimit.shown_value(settings));
                 let height = SettingKey::SourceHeight.shown_value(settings);
-                [Some(height), limit].into_iter().flatten().collect::<Vec<_>>().join(", ")
+                let found = found.filter(|_| settings.source_height.is_automatic()).map(found_words);
+                [Some(height), found, limit].into_iter().flatten().collect::<Vec<_>>().join(", ")
             }
             Self::Neural => {
                 let neural = &settings.neural;
@@ -206,4 +208,8 @@ impl Step {
     pub fn reset(self, settings: &mut Settings) {
         self.keys().for_each(|key| key.reset(settings));
     }
+}
+/// Beside a height that follows the video.
+pub fn found_words(height: u32) -> String {
+    format!("{height}p found")
 }

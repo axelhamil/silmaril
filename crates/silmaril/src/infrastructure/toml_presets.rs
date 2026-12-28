@@ -84,7 +84,7 @@ fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
 mod tests {
     use std::fs;
 
-    use silmaril_settings::Settings;
+    use silmaril_settings::{Settings, SourceHeight};
 
     use super::*;
 
@@ -93,7 +93,7 @@ mod tests {
         let folder = tempfile::tempdir().expect("a folder");
         let repository = TomlPresets::new(folder.path().join("presets.toml"));
         let mut book = PresetBook::default();
-        for (name, height) in [("Été \"90\"", None), ("Streams", Some(720))] {
+        for (name, height) in [("Été \"90\"", SourceHeight::Capture), ("Streams", SourceHeight::Lines(720))] {
             let name = PresetName::parse(name).expect("a valid name");
             book.save(name, Settings { source_height: height, ..Settings::default() }).expect("a free name");
         }

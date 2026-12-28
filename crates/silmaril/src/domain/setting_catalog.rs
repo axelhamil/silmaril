@@ -106,14 +106,16 @@ catalog! {
     SourceHeight => Setting {
         name: "source-height",
         step: Step::Source,
-        slot: |settings| Slot::Limit(&mut settings.source_height, 144..=4320, &HEIGHTS),
+        slot: |settings| Slot::Height(&mut settings.source_height, &HEIGHTS),
         label: "Video height",
-        hint: "Set the same quality as in the player. The other steps work better on the real pixels of the video.",
+        hint: "Automatic follows the quality of the player. The other steps work better on the real pixels of the video.",
         more: "Keeps more detail, if the video really has it, and DLSS 5 has more work.",
         less: "Faster. Below the quality of the video, detail is lost.",
-        when: "Each time the quality of the player changes. In doubt, 1080p.",
+        when: "When the height found is wrong. Automatic takes 1080p until it is sure. It looks at the picture and, on \
+               Linux, at the sizes of the memory blocks the browser shares to show videos, never at what is in them. A \
+               fixed height turns that off.",
         cost: "Sets the work of DLSS 5, up to 1080p. Above, only its size limit changes that.",
-        recommended: "The quality shown in the player",
+        recommended: "Automatic",
     },
     FrameLimit => Setting {
         name: "frame-limit",

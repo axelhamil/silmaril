@@ -1,6 +1,6 @@
 use std::ops::RangeInclusive;
 
-use silmaril_settings::{Block, Chain, Choice, Settings};
+use silmaril_settings::{Block, Chain, Choice, Settings, SourceHeight};
 
 pub use super::setting_catalog::SettingKey;
 use super::step::Step;
@@ -20,6 +20,7 @@ pub enum Slot<'a> {
     Toggle(&'a mut bool),
     Amount(&'a mut f32, RangeInclusive<f32>),
     Count(&'a mut u32, RangeInclusive<u32>),
+    Height(&'a mut SourceHeight, &'static Scale),
     /// A number, or nothing when the setting follows the source.
     Limit(&'a mut Option<u32>, RangeInclusive<u32>, &'static Scale),
     Choice(&'a mut dyn Choice),
@@ -90,7 +91,7 @@ impl SettingKey {
             Slot::Amount(value, _) => *value == 0.0,
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
-            Slot::Count(..) | Slot::Choice(_) | Slot::Order(_) => false,
+            Slot::Count(..) | Slot::Height(..) | Slot::Choice(_) | Slot::Order(_) => false,
         }
     }
 
@@ -108,6 +109,7 @@ impl SettingKey {
             (Slot::Toggle(value), Slot::Toggle(default)) => *value = *default,
             (Slot::Amount(value, _), Slot::Amount(default, _)) => *value = *default,
             (Slot::Count(value, _), Slot::Count(default, _)) => *value = *default,
+            (Slot::Height(value, _), Slot::Height(default, _)) => *value = *default,
             (Slot::Limit(value, ..), Slot::Limit(default, ..)) => *value = *default,
             (Slot::Order(value), Slot::Order(default)) => *value = *default,
             (Slot::Choice(value), Slot::Choice(default)) => {
@@ -128,6 +130,7 @@ impl Slot<'_> {
             Self::Toggle(value) => **value = parse_toggle(text)?,
             Self::Amount(value, range) => **value = parse_amount(text)?.clamp(*range.start(), *range.end()),
             Self::Count(value, range) => **value = parse_count(text, range)?,
+            Self::Height(value, _) => **value = text.parse().ok()?,
             Self::Limit(value, ..) if text == NO_LIMIT => **value = None,
             Self::Limit(value, range, _) => **value = Some(parse_count(text, range)?),
             Self::Choice(value) => value.select(text)?,
@@ -143,6 +146,7 @@ impl Slot<'_> {
             Self::Toggle(false) => "off".to_owned(),
             Self::Amount(value, _) => value.to_string(),
             Self::Count(value, _) => value.to_string(),
+            Self::Height(value, _) => value.to_string(),
             Self::Limit(value, ..) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
             Self::Choice(value) => value.selected().name.to_owned(),
             Self::Order(value) => joined(value.blocks().map(Block::name)),
@@ -155,6 +159,7 @@ impl Slot<'_> {
             Self::Toggle(false) => "Off".to_owned(),
             Self::Amount(value, range) => shown_share(**value, range),
             Self::Count(value, _) => value.to_string(),
+            Self::Height(value, scale) => scale.shown_height(**value),
             Self::Limit(value, _, scale) => scale.shown(**value),
             Self::Choice(value) => value.selected().label.to_owned(),
             Self::Order(value) => joined(value.blocks().map(|block| Step::of(block).words().title)),
@@ -166,6 +171,7 @@ impl Slot<'_> {
             Self::Toggle(_) => "on or off".to_owned(),
             Self::Amount(_, range) => format!("a number from {} to {}", range.start(), range.end()),
             Self::Count(_, range) => format!("a whole number from {} to {}", range.start(), range.end()),
+            Self::Height(..) => SourceHeight::EXPECTED.to_owned(),
             Self::Limit(_, range, _) => {
                 format!("{NO_LIMIT}, or a whole number from {} to {}", range.start(), range.end())
             }
@@ -179,6 +185,15 @@ impl Slot<'_> {
 }
 
 impl Scale {
+    pub fn shown_height(&self, height: SourceHeight) -> String {
+        match height {
+            SourceHeight::Auto => "Automatic".to_owned(),
+            SourceHeight::AutoFrom(least) => format!("Automatic, at least {}", self.shown(Some(least))),
+            SourceHeight::Capture => self.shown(None),
+            SourceHeight::Lines(lines) => self.shown(Some(lines)),
+        }
+    }
+
     pub fn shown(&self, value: Option<u32>) -> String {
         value.map_or_else(|| self.none.to_owned(), |value| format!("{value}{}", self.unit))
     }
@@ -225,7 +240,7 @@ mod tests {
     /// A field added to the settings without its key would be out of reach of the command line and of the panel.
     #[test]
     fn every_setting_has_a_key() {
-        let settings = Settings { source_height: Some(720), frame_limit: Some(30), ..Settings::default() };
+        let settings = Settings { frame_limit: Some(30), ..Settings::default() };
         let table = toml::Table::try_from(settings).expect("settings serialize");
 
         let mut paths = leaf_paths("", &table);

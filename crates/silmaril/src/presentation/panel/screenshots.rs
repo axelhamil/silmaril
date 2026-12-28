@@ -61,6 +61,7 @@ fn running() -> PanelState {
             ],
             output_ms: 0.3,
         }),
+        video_height: Some(1080),
         ..SessionStatus::default()
     };
 
@@ -143,6 +144,16 @@ fn shots() -> Vec<Shot> {
             name: "08-dlss5",
             state: PanelState { open_steps: [Step::Neural].into(), ..tuned() },
             act: |panel| scroll_to(panel, "Reset DLSS 5"),
+        },
+        Shot {
+            name: "24-source",
+            state: PanelState { open_steps: [Step::Source].into(), ..tuned() },
+            act: |panel| {
+                panel.get_by_role_and_label(Role::ComboBox, "Video height").scroll_to_me();
+                panel.run_steps(20);
+                panel.get_by_role_and_label(Role::ComboBox, "Video height").hover();
+                panel.run_steps(10);
+            },
         },
         Shot {
             name: "09-tooltip",

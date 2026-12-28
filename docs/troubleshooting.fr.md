@@ -7,7 +7,7 @@ Lancez d'abord `silmaril doctor` : il dit ce qui marche sur cette machine et ce 
 | Ce que vous voyez | Pourquoi, et que faire |
 | --- | --- |
 | La fenêtre est capturée en noir | La vidéo est protégée par DRM (Netflix et autres). Silmaril ne contourne pas cette protection. |
-| L'image est molle | `source-height` n'est pas la hauteur de la vidéo. Regardez la qualité dans le lecteur (720p, 1080p) et mettez le même nombre : 2160 pour une vidéo 4K, sinon elle est ramenée à 1080. |
+| L'image est molle | `source-height` n'est pas la hauteur de la vidéo. Le panneau affiche celle que `auto` a trouvée. Si le lecteur indique une autre qualité, ou si rien n'est trouvé (une vidéo 4K décodée par la carte graphique, par exemple), mettez ce nombre : 2160 pour une vidéo 4K, sinon elle est ramenée à 1080. |
 | Des halos autour des bords | Trop de netteté : baissez `detail.sharpness`. Les halos déjà présents dans la vidéo ressortent aussi davantage. |
 | Les visages ou les couleurs sont faux | Baissez `neural.intensity`, et gardez `neural.keep-colors` à 1. Le réseau a été entraîné pour les jeux. |
 | Le détail scintille | Montez `neural.stability`, ou baissez `neural.intensity`. |
