@@ -31,6 +31,8 @@ struct Buffer {
   const char* label = "";
   const void* contents = nullptr;   // what the first use uploads; zeros after contentBytes
   VkDeviceSize contentBytes = 0;
+  const Buffer* host = nullptr;    // lends its memory, from hostOffset on, instead of an allocation
+  VkDeviceSize hostOffset = 0;
 };
 
 constexpr uint32_t kGenericBindings = 12;

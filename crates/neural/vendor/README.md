@@ -27,6 +27,9 @@ Then, for Silmaril:
 - the staging buffer is 32 MiB instead of 256;
 - the activations and the raw tensors get their memory, and their contents, the first time a kernel is given them
   (`vk::Context::createBufferOnUse`): upstream gives it to every buffer of every route, a third of it never read;
+- the activations after the 32-channel encoder live in the memory of the input features, which only block 0 reads, and
+  hand it to one another stage by stage (`nr::Graph::reuseMemoryOf`): a part is only handed back behind a barrier;
+- `nr::Model::auxOf` gives the split and the ViT blocks the aux values of a tensor without its matrix;
 - timestamps are reset from a command buffer, so `hostQueryReset` is not needed;
 - `shaders/preprocess.comp` reads the previous output, already moved, from a second buffer, and
   `Kernels::preprocessFromProxy` binds it: the published kernel had no history, while `demo/shaders/nr_preprocess.comp`,

@@ -129,6 +129,12 @@ Buffer Context::createBufferOnUse(VkDeviceSize size, const char* label, const vo
 
 void Context::ensureMemory(const Buffer& buffer) {
   if (buffer.memory) return;
+  if (buffer.host) {   // not zeroed: the memory may be in use, and whoever is lent it writes before reading
+    ensureMemory(*buffer.host);
+    VK_CHECK(vkBindBufferMemory(device_, buffer.buffer, buffer.host->memory, buffer.hostOffset));
+    buffer.memory = buffer.host->memory;
+    return;
+  }
   bindMemory(buffer);
   fillZero(buffer);
   if (buffer.contents) upload(buffer, buffer.contents, buffer.contentBytes);
@@ -167,7 +173,7 @@ void Context::bindMemory(const Buffer& buffer) {
 void Context::destroyBuffer(Buffer& buffer) {
   if (buffer.mapped) vkUnmapMemory(device_, buffer.memory);
   if (buffer.buffer) vkDestroyBuffer(device_, buffer.buffer, nullptr);
-  if (buffer.memory) vkFreeMemory(device_, buffer.memory, nullptr);
+  if (buffer.memory && !buffer.host) vkFreeMemory(device_, buffer.memory, nullptr);
   buffer = Buffer{};
 }
 

@@ -116,6 +116,7 @@ Model::Model(vk::Context& context, const std::string& directory, bool verifyHash
 Model::~Model() {
   for (auto& [name, buffer] : matrices_) context_.destroyBuffer(buffer);
   for (auto& [name, tensor] : tensors_) context_.destroyBuffer(tensor.raw);
+  for (auto& [name, tensor] : aux_) context_.destroyBuffer(tensor.raw);
 }
 
 const Tensor& Model::tensor(int block, int layer, const std::string& parameter) const {
@@ -123,6 +124,21 @@ const Tensor& Model::tensor(int block, int layer, const std::string& parameter) 
   auto it = tensors_.find(name);
   if (it == tensors_.end()) throw std::runtime_error("missing tensor " + name);
   return it->second;
+}
+
+const Tensor& Model::auxOf(const Tensor& tensor, uint32_t byteOffset, uint32_t byteLength) {
+  if (byteLength == 0 && byteOffset < tensor.byteLength) byteLength = tensor.byteLength - byteOffset;
+  if (byteLength == 0 || (size_t)byteOffset + byteLength > tensor.byteLength)
+    throw std::runtime_error("aux values exceed tensor " + tensor.name);
+  const std::string key = tensor.name + "/aux/" + std::to_string(byteOffset);
+  auto it = aux_.find(key);
+  if (it != aux_.end()) return it->second;
+  Tensor aux;
+  aux.name = key;
+  aux.byteLength = byteLength;
+  aux.bytes = tensor.bytes + byteOffset;
+  aux.raw = context_.createBufferOnUse((byteLength + 3) & ~3u, "aux values", aux.bytes, byteLength);
+  return aux_[key] = aux;
 }
 
 std::vector<uint8_t> Model::fp8MatrixBytes(const Tensor& tensor, uint32_t byteOffset, uint32_t K, uint32_t Nmatrix,
