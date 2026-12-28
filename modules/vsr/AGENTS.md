@@ -7,7 +7,7 @@
 - Sizes are checked against the wheel's `RECORD` before the first load: a library that was cut raises SIGBUS in `dlopen`, which kills the overlay.
 - They are never unloaded: they start threads.
 - Each load keeps 2 file descriptors for ever, inside NVIDIA's libraries, which crash the process once out of them: load as rarely as possible. The overlay raises its limit when it starts.
-- `RELEASE` pins the version and its checksum. A new version may rename the network file and change the enum values: check both, and the look, before moving the pin.
+- `RELEASE` (`domain/release.rs`) pins the version and its checksum. A new version may rename the network file and change the enum values: check both, and the look, before moving the pin.
 
 ## Vulkan and CUDA
 
