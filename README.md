@@ -29,14 +29,14 @@
 
 ## Before and after
 
-What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. The modelling clay look goes away, and so does the shiny, smeared, VHS-like layer over the picture. Gollum gets real skin, wrinkles and shadows, almost like an actor in makeup. To our eyes, it makes the film more dramatic and stays true to the look the director chose.
+What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. The modelling clay look goes away, and so does the shiny, smeared, VHS-like layer over the picture. Gollum gets real skin, wrinkles and shadows, almost like an actor in makeup, and at night he is far scarier. To our eyes, it makes the film more dramatic and stays true to the look the director chose.
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum in daylight, original on the left, after Silmaril on the right: deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
 </p>
 
 <p align="center">
-  <img src="assets/before-after-gollum-night.webp" alt="Gollum at night, original on the left, after Silmaril on the right: finer skin and more modelled light on the face" width="100%">
+  <img src="assets/before-after-gollum-night.webp" alt="Gollum at night, original on the left, after Silmaril on the right: hollow shadows around the eyes, spotted and wrinkled skin" width="100%">
 </p>
 
 <p align="center">

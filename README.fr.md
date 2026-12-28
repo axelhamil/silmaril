@@ -29,14 +29,14 @@
 
 ## Avant et après
 
-Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé. À nos yeux, le film y gagne en intensité dramatique et la direction artistique du réalisateur est respectée.
+Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique et la direction artistique du réalisateur est respectée.
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum de jour, l'original à gauche, après Silmaril à droite : rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
 </p>
 
 <p align="center">
-  <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : peau plus fine et lumière plus modelée sur le visage" width="100%">
+  <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : ombres creusées autour des yeux, peau tachetée et ridée" width="100%">
 </p>
 
 <p align="center">
