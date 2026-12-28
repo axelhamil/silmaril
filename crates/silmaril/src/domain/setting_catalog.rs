@@ -237,7 +237,7 @@ catalog! {
         label: "Frame limit",
         hint: "How many frames per second are enhanced at most. The others are skipped.",
         more: "Smoother motion, up to the frame rate of the video.",
-        less: "The graphics card rests more. Below the frame rate of the video, motion looks jerky.",
+        less: "The graphics card rests more. Below the frame rate of the video, motion looks jerky, least at half or a third of it.",
         when: "On a laptop, or when a game needs the graphics card too.",
         cost: "Lower saves power.",
         recommended: "No limit",

@@ -22,8 +22,6 @@ use crate::{
     infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},
 };
 
-/// Without another frame for that long, the video is taken for paused.
-const LAST_FRAME: Duration = Duration::from_millis(100);
 const STATUS_INTERVAL: Duration = Duration::from_millis(250);
 /// After a change, the renderer waits for the sliders to rest before it loads another network. A paused video sends no
 /// frame meanwhile, so the loop keeps drawing for that long.
@@ -127,7 +125,7 @@ impl<'a> FrameLoop<'a> {
                 self.status_due = Instant::now();
                 self.refresh()?;
             }
-            Event::Idle if self.owes_a_picture() && self.pacer.accepts(Instant::now()) => self.refresh()?,
+            Event::Idle if self.is_stale && self.pacer.accepts_idle(self.came_at, Instant::now()) => self.refresh()?,
             Event::Idle => {}
         }
         self.follow_height();
@@ -223,12 +221,6 @@ impl<'a> FrameLoop<'a> {
         }
 
         Ok(())
-    }
-
-    /// A frame over the limit is not worth a turn while the video plays: the next one is about to come, and the turn it
-    /// takes would make the motion uneven. It is only shown if it was the last.
-    fn owes_a_picture(&self) -> bool {
-        self.is_stale && self.came_at.is_none_or(|came_at| came_at.elapsed() >= LAST_FRAME)
     }
 
     /// Shows the held frame again, or nothing at all while the window is hidden.

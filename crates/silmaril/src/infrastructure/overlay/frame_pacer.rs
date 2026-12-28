@@ -1,5 +1,8 @@
 use std::time::{Duration, Instant};
 
+/// Without another frame for that long, the video is taken for paused.
+const LAST_FRAME: Duration = Duration::from_millis(100);
+
 /// Keeps the frame rate under a limit. Frames follow a schedule rather than a minimum gap: with a gap, the jitter of a
 /// 60 Hz source under a limit of 30 would skip two frames now and then, and give 25.
 pub struct FramePacer {
@@ -32,6 +35,15 @@ impl FramePacer {
         self.due = Some(if is_late { now + interval } else { due + interval });
         true
     }
+
+    /// Whether the held picture may be shown while no frame comes, given when the frame it holds came if it was refused.
+    /// Such a frame is not worth a turn while the video plays: the next one is about to come, and the turn it takes would
+    /// make the motion uneven. It is only shown if it was the last.
+    pub fn accepts_idle(&mut self, refused_at: Option<Instant>, now: Instant) -> bool {
+        let is_playing = refused_at.is_some_and(|refused_at| now < refused_at + LAST_FRAME);
+
+        !is_playing && self.accepts(now)
+    }
 }
 
 fn interval(limit: Option<u32>) -> Option<Duration> {
@@ -63,6 +75,20 @@ mod tests {
         assert_eq!(accepted_per_second(60, Some(30)), 30);
         assert_eq!(accepted_per_second(60, Some(24)), 24);
         assert_eq!(accepted_per_second(144, Some(60)), 60);
+    }
+
+    #[test]
+    fn a_refused_frame_is_only_shown_when_it_was_the_last() {
+        let start = Instant::now();
+        let at = |milliseconds| start + Duration::from_millis(milliseconds);
+        let mut pacer = FramePacer::new(Some(10));
+
+        assert!(pacer.accepts(at(0)));
+        assert!(!pacer.accepts(at(42)));
+        assert!(!pacer.accepts_idle(Some(at(42)), at(80)), "the next frame is about to come");
+        assert!(pacer.accepts(at(83)), "its turn is still free");
+        assert!(!pacer.accepts(at(125)));
+        assert!(pacer.accepts_idle(Some(at(125)), at(225)), "the video is paused");
     }
 
     #[test]
