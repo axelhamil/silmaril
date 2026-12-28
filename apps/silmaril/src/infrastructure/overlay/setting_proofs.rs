@@ -13,10 +13,13 @@ use std::{
 
 use silmaril_neural::model;
 use silmaril_render::{Download, Gpu, Renderer};
-use silmaril_settings::{Settings, SourceHeight, Upscaler};
+use silmaril_settings::{
+    Preset, PresetName, SettingKey, Settings, SettingsRepository, SourceHeight, Step, TomlSettings, Upscaler,
+    picture_changes,
+};
 
 use super::{frame_pacer::FramePacer, snapshot};
-use crate::domain::{machine::Machine, no_effect, preset::Preset, setting_catalog::SettingKey, step::Step};
+use crate::domain::{machine::Machine, no_effect};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// What an eye can tell from nothing, in levels out of 255 on the pixel that changes the most.
@@ -235,19 +238,20 @@ fn a_setting_that_waits_for_another_says_so() {
 /// From the command line and the files to the settings of a preset, the same value.
 #[test]
 fn a_moved_setting_is_kept_by_files_and_presets() {
-    use crate::infrastructure::settings_table::{from_settings, into_settings};
+    let folder = tempfile::tempdir().expect("a folder");
+    let file = TomlSettings::new(folder.path().join("settings.toml"));
 
     for key in SettingKey::ALL.iter().copied() {
         let (before, after) = pair(key, "/looks/warm.cube");
         assert_ne!(key.value_text(&before), key.value_text(&after), "{}", key.name());
 
-        let text = toml::to_string(&from_settings(&after).expect("a table")).expect("TOML");
-        let read = into_settings(text.parse().expect("TOML")).expect("settings");
+        file.save(&after).expect("saved");
+        let read = file.load().expect("loaded");
         assert_eq!(read, after, "{}", key.name());
 
-        let name = crate::domain::preset::PresetName::parse("Mine").expect("a name");
+        let name = PresetName::parse("Mine").expect("a name");
         let applied = Preset { name, settings: read }.applied_to(&before);
-        let belongs_to_the_picture = crate::domain::history::picture_changes(&before, &after) == [key];
+        let belongs_to_the_picture = picture_changes(&before, &after) == [key];
         assert_eq!(key.value_text(&applied) == key.value_text(&after), belongs_to_the_picture, "{}", key.name());
     }
 }

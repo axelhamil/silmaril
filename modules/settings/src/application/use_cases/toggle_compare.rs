@@ -1,4 +1,4 @@
-use crate::application::{services::live_settings::LiveSettings, settings_error::SettingsResult};
+use crate::application::{error::SettingsResult, services::live_settings::LiveSettings};
 
 pub struct ToggleCompare {
     settings: LiveSettings,

@@ -1,9 +1,10 @@
-use crate::domain::catalog::SettingKey;
-use crate::domain::catalog::choice::Choice;
-use crate::domain::catalog::key::Slot;
-use crate::domain::chain_advice::is_neural_unlimited;
-use crate::domain::cost::Cost;
-use crate::{Block, Order, Settings, Upscaler};
+use crate::domain::{
+    catalog::{SettingKey, choice::Choice, key::Slot},
+    chain_advice::is_neural_unlimited,
+    cost::Cost,
+    order::{Block, Order},
+    values::{Settings, Upscaler},
+};
 
 /// Values written on the card of a step.
 const MOST_IN_SUMMARY: usize = 3;

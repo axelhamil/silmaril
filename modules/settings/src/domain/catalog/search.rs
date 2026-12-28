@@ -1,6 +1,7 @@
-use crate::Settings;
-use crate::domain::catalog::SettingKey;
-use crate::domain::catalog::key::Slot;
+use crate::domain::{
+    catalog::{SettingKey, key::Slot},
+    values::Settings,
+};
 
 /// The settings whose words hold every word of `query`, in the order of the chain.
 pub fn search(query: &str) -> Vec<SettingKey> {

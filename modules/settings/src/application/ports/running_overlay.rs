@@ -1,6 +1,4 @@
-use silmaril_settings::Settings;
-
-use crate::application::settings_error::SettingsResult;
+use crate::{application::error::SettingsResult, domain::values::Settings};
 
 /// The overlay that shows the settings. Nothing running is not a failure.
 pub trait RunningOverlay: Send + Sync {

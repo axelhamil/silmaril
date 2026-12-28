@@ -1,6 +1,7 @@
 //! The top of the panel: which window, on or off, what happens now, and what is looked at.
 
 use egui::{Align, Key, Layout, Modifiers, Ui};
+use silmaril_settings::{SettingKey, ViewMode};
 
 use super::{
     kit::{
@@ -17,7 +18,6 @@ use super::{
     theme::{self, Weight},
     update_row,
 };
-use crate::domain::{setting_catalog::SettingKey, view_mode::ViewMode};
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     title_row(ui, state, intents);

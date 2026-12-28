@@ -1,7 +1,10 @@
-use silmaril_settings::{Block, Settings};
 use toml::{Table, Value};
 
-use crate::domain::{setting_catalog::SettingKey, setting_key::NO_LIMIT};
+use crate::domain::{
+    catalog::{SettingKey, key::NO_LIMIT},
+    order::Block,
+    values::Settings,
+};
 
 const FRAME_LIMIT: &str = "frame-limit";
 

@@ -16,29 +16,31 @@ use std::{
 };
 
 use clap::Parser;
+use silmaril_settings::{
+    ApplyPreset, DeletePreset, LiveSettings, PresetRepository, RenamePreset, SavePreset, SettingsRepository,
+    ToggleCompare, TomlPresets, TomlSettings, UpdateSetting,
+};
 
 use crate::{
     application::{
         live_session::{Command as LiveCommand, LiveSession},
         ports::{
-            model_repository::ModelRepository, overlay_launcher::OverlayLauncher, preset_repository::PresetRepository,
-            session_control::SessionControl, settings_repository::SettingsRepository, video_package::VideoPackage,
+            model_repository::ModelRepository, overlay_launcher::OverlayLauncher, session_control::SessionControl,
+            video_package::VideoPackage,
         },
-        services::live_settings::LiveSettings,
         signals::Emit,
         use_cases::{
-            apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, dismiss_update::DismissUpdate,
-            import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
-            look_for_update::LookForUpdate, remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset,
-            save_preset::SavePreset, start_session::StartSession, take_screenshot::TakeScreenshot,
-            toggle_compare::ToggleCompare, toggle_session::ToggleSession, update_setting::UpdateSetting,
+            diagnose::Diagnose, dismiss_update::DismissUpdate, import_model::ImportModel,
+            install_rtx_video::InstallRtxVideo, list_windows::ListWindows, look_for_update::LookForUpdate,
+            remove_rtx_video::RemoveRtxVideo, start_session::StartSession, take_screenshot::TakeScreenshot,
+            toggle_session::ToggleSession,
         },
     },
     infrastructure::{
         desktop::Desktop, detached_overlay::DetachedOverlay, github_releases::GithubReleases, guide_mark::GuideMark,
         model_folder::ModelFolder, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
         rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch, socket_client::SocketClient,
-        toml_presets::TomlPresets, toml_settings::TomlSettings, toml_update_record::TomlUpdateRecord,
+        toml_update_record::TomlUpdateRecord,
     },
     presentation::{
         cli::{Cli, CliController},

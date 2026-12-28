@@ -2,12 +2,14 @@ use std::path::PathBuf;
 
 use anyhow::Context;
 use silmaril_kit::atomic_file;
-use silmaril_settings::Settings;
 
-use super::settings_table;
-use crate::application::{
-    ports::settings_repository::SettingsRepository,
-    settings_error::{SettingsError, SettingsResult},
+use crate::{
+    application::{
+        error::{SettingsError, SettingsResult},
+        ports::settings_repository::SettingsRepository,
+    },
+    domain::values::Settings,
+    infrastructure::toml::table,
 };
 
 pub struct TomlSettings {
@@ -24,10 +26,7 @@ impl TomlSettings {
             return Ok(Settings::default());
         };
 
-        text.parse()
-            .map_err(anyhow::Error::from)
-            .and_then(settings_table::into_settings)
-            .with_context(|| self.refusal())
+        text.parse().map_err(anyhow::Error::from).and_then(table::into_settings).with_context(|| self.refusal())
     }
 
     fn refusal(&self) -> String {
@@ -38,7 +37,7 @@ impl TomlSettings {
     }
 
     fn write(&self, settings: &Settings) -> anyhow::Result<()> {
-        let table = settings_table::from_settings(settings)?;
+        let table = table::from_settings(settings)?;
         self.keep_refused_file()?;
 
         atomic_file::write(&self.path, &toml::to_string(&table)?)
@@ -68,9 +67,8 @@ impl SettingsRepository for TomlSettings {
 mod tests {
     use std::fs;
 
-    use silmaril_settings::SourceHeight;
-
     use super::*;
+    use crate::domain::source_height::SourceHeight;
 
     #[test]
     fn what_is_saved_comes_back() {

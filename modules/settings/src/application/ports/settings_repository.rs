@@ -1,6 +1,4 @@
-use silmaril_settings::Settings;
-
-use crate::application::settings_error::SettingsResult;
+use crate::{application::error::SettingsResult, domain::values::Settings};
 
 pub trait SettingsRepository: Send + Sync {
     /// The saved settings, every value in range. The defaults when nothing was saved.

@@ -8,10 +8,16 @@ pub mod search;
 pub mod step;
 pub mod view_mode;
 
-use crate::domain::catalog::fold::Fold;
-use crate::domain::catalog::key::{Scale, Slot, Unit};
-use crate::domain::catalog::step::Step;
-use crate::{Change, Color, Compare, Detail, Lut, Mixer, Neural, Primaries, Settings, Tone, Wheels};
+use crate::domain::{
+    catalog::{
+        fold::Fold,
+        key::{Scale, Slot, Unit},
+        step::Step,
+    },
+    change::Change,
+    grade::{Lut, Mixer, Primaries, Tone, Wheels},
+    values::{Color, Compare, Detail, Neural, Settings},
+};
 
 /// What is known about one setting. The words are those of someone who watches videos, not of the code.
 pub struct Setting {

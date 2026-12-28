@@ -1,6 +1,4 @@
-use crate::Settings;
-use crate::domain::catalog::SettingKey;
-use crate::domain::preset::with_moment_of;
+use crate::domain::{catalog::SettingKey, preset::with_moment_of, values::Settings};
 
 const LONGEST: usize = 50;
 
@@ -62,9 +60,8 @@ pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
 
 #[cfg(test)]
 mod tests {
-    use crate::Block;
-
     use super::*;
+    use crate::domain::order::Block;
 
     fn sharpened(sharpness: f32) -> Settings {
         let mut settings = Settings::default();

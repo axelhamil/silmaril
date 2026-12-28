@@ -1,4 +1,4 @@
-use super::settings_error::SettingsError;
+use silmaril_settings::SettingsError;
 
 pub type AppResult<T> = Result<T, AppError>;
 

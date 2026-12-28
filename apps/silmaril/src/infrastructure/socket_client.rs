@@ -6,14 +6,13 @@ use std::{
 };
 
 use anyhow::Context;
-use silmaril_settings::Settings;
+use silmaril_settings::{RunningOverlay, Settings, SettingsError, SettingsResult};
 
 use crate::{
     application::{
         error::{AppError, AppResult},
         messages::{Reply, Request},
-        ports::{running_overlay::RunningOverlay, session_control::SessionControl},
-        settings_error::{SettingsError, SettingsResult},
+        ports::session_control::SessionControl,
     },
     domain::session::SessionStatus,
 };

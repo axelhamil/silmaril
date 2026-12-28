@@ -5,16 +5,13 @@ use serde::{Deserialize, Serialize};
 use silmaril_kit::atomic_file;
 use toml::Table;
 
-use super::settings_table;
 use crate::{
     application::{
+        error::{SettingsError, SettingsResult},
         ports::preset_repository::PresetRepository,
-        settings_error::{SettingsError, SettingsResult},
     },
-    domain::{
-        preset::{Preset, PresetName},
-        preset_book::PresetBook,
-    },
+    domain::preset::{Preset, PresetName, book::PresetBook},
+    infrastructure::toml::table,
 };
 
 #[derive(Default, Serialize, Deserialize)]
@@ -72,11 +69,11 @@ fn to_book(text: &str) -> anyhow::Result<PresetBook> {
 }
 
 fn to_preset(entry: PresetEntry) -> anyhow::Result<Preset> {
-    Ok(Preset { name: PresetName::parse(&entry.name)?, settings: settings_table::into_settings(entry.settings)? })
+    Ok(Preset { name: PresetName::parse(&entry.name)?, settings: table::into_settings(entry.settings)? })
 }
 
 fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
-    let settings = settings_table::from_settings(&preset.settings)?;
+    let settings = table::from_settings(&preset.settings)?;
 
     Ok(PresetEntry { name: preset.name.as_str().to_owned(), settings })
 }
@@ -85,15 +82,16 @@ fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
 mod tests {
     use std::{fs, sync::Arc};
 
-    use silmaril_settings::{Settings, SourceHeight};
-
     use super::*;
-    use crate::application::use_cases::{
-        apply_preset::{ApplyPreset, PresetPick},
-        delete_preset::DeletePreset,
-        doubles::World,
-        rename_preset::RenamePreset,
-        save_preset::SavePreset,
+    use crate::{
+        application::use_cases::{
+            apply_preset::{ApplyPreset, PresetPick},
+            delete_preset::DeletePreset,
+            doubles::World,
+            rename_preset::RenamePreset,
+            save_preset::SavePreset,
+        },
+        domain::{source_height::SourceHeight, values::Settings},
     };
 
     #[test]

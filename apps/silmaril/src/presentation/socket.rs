@@ -176,12 +176,12 @@ fn write_reply(stream: &mut UnixStream, reply: &Reply) -> anyhow::Result<()> {
 mod tests {
     use std::sync::mpsc::Receiver;
 
-    use silmaril_settings::{Settings, SourceHeight};
+    use silmaril_settings::{RunningOverlay, Settings, SourceHeight};
     use tempfile::TempDir;
 
     use super::*;
     use crate::{
-        application::ports::{running_overlay::RunningOverlay, session_control::SessionControl},
+        application::ports::session_control::SessionControl,
         domain::session::{Phase, SessionStatus},
         infrastructure::socket_client::SocketClient,
     };

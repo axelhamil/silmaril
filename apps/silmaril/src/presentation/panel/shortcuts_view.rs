@@ -1,15 +1,11 @@
 use egui::{CornerRadius, Frame, Label, Margin, Ui};
+use silmaril_settings::{NO_LIMIT, SettingKey, Step, changed_words};
 
 use super::{
     kit::{button::Button, collapsible::Collapsible, icon::Icon, tooltip::WithTooltip},
     setting_row,
     state::{Intent, PanelState},
     theme::{self, Weight, color, height, radius},
-};
-use crate::domain::{
-    setting_catalog::SettingKey,
-    setting_key::NO_LIMIT,
-    step::{Step, changed_words},
 };
 
 /// How this desktop writes a key binding.

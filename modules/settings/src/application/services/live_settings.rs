@@ -1,10 +1,11 @@
 use std::sync::Arc;
 
-use silmaril_settings::Settings;
-
-use crate::application::{
-    ports::{running_overlay::RunningOverlay, settings_repository::SettingsRepository},
-    settings_error::SettingsResult,
+use crate::{
+    application::{
+        error::SettingsResult,
+        ports::{running_overlay::RunningOverlay, settings_repository::SettingsRepository},
+    },
+    domain::values::Settings,
 };
 
 /// The saved settings and those of the running overlay, changed together.

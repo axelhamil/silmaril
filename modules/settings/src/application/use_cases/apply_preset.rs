@@ -1,15 +1,12 @@
 use std::sync::Arc;
 
-use silmaril_settings::Settings;
-
 use crate::{
     application::{
-        ports::preset_repository::PresetRepository, services::live_settings::LiveSettings,
-        settings_error::SettingsResult,
+        error::SettingsResult, ports::preset_repository::PresetRepository, services::live_settings::LiveSettings,
     },
     domain::{
-        preset::{BuiltIn, Neighbor, PresetName},
-        preset_book::PresetBook,
+        preset::{BuiltIn, Neighbor, PresetName, book::PresetBook},
+        values::Settings,
     },
 };
 

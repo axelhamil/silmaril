@@ -1,4 +1,4 @@
-use crate::domain::{preset::PresetError, setting_key::SettingError};
+use crate::domain::{catalog::key::SettingError, preset::PresetError};
 
 pub type SettingsResult<T> = Result<T, SettingsError>;
 

@@ -1,8 +1,11 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line and the
 //! panel both read them here.
 
-use crate::{
-    LutInput, MotionSearch, Network, OutputSize, SizeLimit, SourceRange, StabilityMethod, Style, Upscaler, VideoQuality,
+use crate::domain::{
+    grade::LutInput,
+    values::{
+        MotionSearch, Network, OutputSize, SizeLimit, SourceRange, StabilityMethod, Style, Upscaler, VideoQuality,
+    },
 };
 
 /// One option, as shown to the user.

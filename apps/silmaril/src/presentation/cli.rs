@@ -5,27 +5,22 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
+use silmaril_settings::{ApplyPreset, Choice, PresetPick, SettingKey, ToggleCompare, UpdateSetting};
 
-use crate::{
-    application::{
-        error::AppResult,
-        package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-        ports::{model_repository::ModelRepository, session_control::SessionControl, video_package::VideoPackage},
-        use_cases::{
-            apply_preset::{ApplyPreset, PresetPick},
-            diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
-            import_model::ImportModel,
-            install_rtx_video::{InstallOutcome, InstallRtxVideo},
-            list_windows::ListWindows,
-            remove_rtx_video::RemoveRtxVideo,
-            start_session::StartSession,
-            take_screenshot::TakeScreenshot,
-            toggle_compare::ToggleCompare,
-            toggle_session::ToggleSession,
-            update_setting::UpdateSetting,
-        },
+use crate::application::{
+    error::AppResult,
+    package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
+    ports::{model_repository::ModelRepository, session_control::SessionControl, video_package::VideoPackage},
+    use_cases::{
+        diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
+        import_model::ImportModel,
+        install_rtx_video::{InstallOutcome, InstallRtxVideo},
+        list_windows::ListWindows,
+        remove_rtx_video::RemoveRtxVideo,
+        start_session::StartSession,
+        take_screenshot::TakeScreenshot,
+        toggle_session::ToggleSession,
     },
-    domain::{choice::Choice, setting_catalog::SettingKey},
 };
 
 /// Enhances the video playing in a window. Without a command, opens the control panel.

@@ -1,8 +1,7 @@
 //! What happens right now: the state in one sentence, the parts that come from NVIDIA, and the time of a frame against what it may take.
 
 use egui::{Align, CornerRadius, CursorIcon, Frame, Label, Layout, Margin, Sense, Stroke, Ui};
-
-use silmaril_settings::Upscaler;
+use silmaril_settings::{Choice, SettingKey, Upscaler, ViewMode};
 
 use super::{
     chain_view::import_button,
@@ -17,12 +16,9 @@ use super::{
     theme::{self, Weight, color, height, radius},
 };
 use crate::domain::{
-    choice::Choice,
     frame_budget::{FrameBudget, Pace},
     machine::{NeuralStanding, RtxVideoPackage},
     session::{Phase, SessionStatus},
-    setting_catalog::SettingKey,
-    view_mode::ViewMode,
 };
 
 /// Under that width, some messages take two lines: the height is kept for all, so that nothing moves.

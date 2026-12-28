@@ -10,6 +10,11 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+use silmaril_settings::{
+    ApplyPreset, BuiltIn, DeletePreset, History, LiveSettings, PresetBook, PresetPick, PresetRepository, RenamePreset,
+    SavePreset, SettingsResult,
+};
+
 use super::{
     shortcuts_view::KeyBindings,
     state::{Installation, Intent, Notice, PanelState},
@@ -20,30 +25,17 @@ use crate::{
         error::AppResult,
         ports::{
             gpu_probe::GpuProbe, guide_repository::GuideRepository, model_repository::ModelRepository,
-            preset_repository::PresetRepository, session_control::SessionControl, video_package::VideoPackage,
+            session_control::SessionControl, video_package::VideoPackage,
         },
-        services::live_settings::LiveSettings,
-        settings_error::SettingsResult,
         signals::{Emit, Signal},
         use_cases::{
-            apply_preset::{ApplyPreset, PresetPick},
-            delete_preset::DeletePreset,
-            dismiss_update::DismissUpdate,
-            import_model::ImportModel,
-            install_rtx_video::InstallRtxVideo,
-            list_windows::ListWindows,
-            look_for_update::LookForUpdate,
-            rename_preset::RenamePreset,
-            save_preset::SavePreset,
-            start_session::StartSession,
+            dismiss_update::DismissUpdate, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
+            list_windows::ListWindows, look_for_update::LookForUpdate, start_session::StartSession,
             take_screenshot::TakeScreenshot,
         },
     },
     domain::{
-        history::History,
         machine::{Machine, RtxVideoPackage},
-        preset::BuiltIn,
-        preset_book::PresetBook,
         session::Phase,
         update::Version,
     },

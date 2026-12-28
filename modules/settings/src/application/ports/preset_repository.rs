@@ -1,4 +1,4 @@
-use crate::{application::settings_error::SettingsResult, domain::preset_book::PresetBook};
+use crate::{application::error::SettingsResult, domain::preset::book::PresetBook};
 
 pub trait PresetRepository: Send + Sync {
     fn load(&self) -> SettingsResult<PresetBook>;

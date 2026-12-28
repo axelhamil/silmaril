@@ -2,8 +2,8 @@ use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
-use super::{
-    amounts::amounts,
+use super::amounts::amounts;
+use crate::domain::{
     change::Change,
     grade::{Curves, Lut, Mixer, Primaries, Tone, Wheels},
     order::Order,

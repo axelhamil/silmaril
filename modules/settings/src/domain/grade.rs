@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::amounts::amounts;
-use super::curve::Curve;
+use crate::domain::curve::Curve;
 
 amounts! {
     /// Light, tint and the parts of the tone curve.
