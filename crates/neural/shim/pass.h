@@ -28,7 +28,6 @@ struct SilmarilPassInfo {
 
 struct SilmarilPassLayout {
   uint64_t input;
-  uint64_t history;
   uint64_t output;
   uint32_t fullWidth;
   uint32_t fullHeight;
@@ -41,6 +40,7 @@ struct SilmarilFrame {
   float skinStructure;
   float style;
   uint32_t seed;
+  uint64_t history;   // a VkBuffer, or 0
 };
 
 struct SilmarilFrameReport {

@@ -71,7 +71,6 @@ struct SilmarilPass {
     if (fence_) vkDestroyFence(context_.device(), fence_, nullptr);
     if (timestamps_) vkDestroyQueryPool(context_.device(), timestamps_, nullptr);
     context_.destroyBuffer(input_);
-    context_.destroyBuffer(history_);
   }
 
   // Outside the constructor so that a failure half way runs the destructor.
@@ -79,8 +78,6 @@ struct SilmarilPass {
     kernels_.setSiluTable(ref::siluTable());
     input_ = context_.createBuffer((VkDeviceSize)geometry_.validWidth * geometry_.validHeight * kChannels * sizeof(float), false, "proxy");
     context_.fillZero(input_);
-    history_ = context_.createBuffer(input_.size, false, "history");
-    context_.fillZero(history_);
     timestamps_ = context_.createTimestampPool(kTimestamps);
     VkFenceCreateInfo fenceInfo{VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     VK_CHECK(vkCreateFence(context_.device(), &fenceInfo, nullptr, &fence_));
@@ -88,7 +85,7 @@ struct SilmarilPass {
     graph_ = std::make_unique<nr::Graph>(context_, model_, kernels_, geometry_, nr::Graph::Options{});
     features_ = graph_->allocate("input features", geometry_.fullWidth * geometry_.fullHeight, 16, nr::Format::F32);
     recordNetwork();
-    run(SilmarilFrame{1.0f, 1.0f, -1.0f, 0.0f, 0});
+    run(SilmarilFrame{1.0f, 1.0f, -1.0f, 0.0f, 0, 0});
   }
 
   SilmarilFrameReport run(const SilmarilFrame& frame) {
@@ -106,7 +103,7 @@ struct SilmarilPass {
   }
 
   SilmarilPassLayout layout() const {
-    return {(uint64_t)input_.buffer, (uint64_t)history_.buffer, (uint64_t)graph_->head().buffer.buffer,
+    return {(uint64_t)input_.buffer, (uint64_t)graph_->head().buffer.buffer,
             geometry_.fullWidth, geometry_.fullHeight, blendScale()};
   }
 
@@ -136,7 +133,14 @@ struct SilmarilPass {
     const uint32_t width = geometry_.validWidth, height = geometry_.validHeight;
     const nr::Kernels::PreprocessArgs args{geometry_.fullWidth, geometry_.fullHeight, width, height, width, height, frame.seed, true,
                                            frame.localTone, frame.localStructure, frame.skinStructure, frame.style};
-    kernels_.preprocessFromProxy(commands, input_, history_, *features_, args);
+    vk::Buffer history = input_;   // the shader puts the input in the place of a missing history anyway
+    if (frame.history) {
+      history = vk::Buffer{};
+      history.buffer = (VkBuffer)frame.history;
+      history.size = input_.size;
+      history.isForeign = true;
+    }
+    kernels_.preprocessFromProxy(commands, input_, history, *features_, args);
     preprocess_.end();
   }
 
@@ -168,7 +172,7 @@ struct SilmarilPass {
   nr::Kernels kernels_;
   std::unique_ptr<nr::Graph> graph_;
   nr::Activation* features_ = nullptr;
-  vk::Buffer input_, history_;
+  vk::Buffer input_;
   Commands preprocess_, network_;
   VkQueryPool timestamps_ = VK_NULL_HANDLE;
   VkFence fence_ = VK_NULL_HANDLE;

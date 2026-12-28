@@ -33,6 +33,7 @@ struct Buffer {
   VkDeviceSize contentBytes = 0;
   const Buffer* host = nullptr;    // lends its memory, from hostOffset on, instead of an allocation
   VkDeviceSize hostOffset = 0;
+  bool isForeign = false;   // of the caller, who gave it its memory
 };
 
 constexpr uint32_t kGenericBindings = 12;

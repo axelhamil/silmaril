@@ -30,6 +30,7 @@ Then, for Silmaril:
 - the activations after the 32-channel encoder live in the memory of the input features, which only block 0 reads, and
   hand it to one another stage by stage (`nr::Graph::reuseMemoryOf`): a part is only handed back behind a barrier;
 - `nr::Model::auxOf` gives the split and the ViT blocks the aux values of a tensor without its matrix;
+- `vk::Buffer::isForeign` marks a buffer the caller owns, for the history given with a frame;
 - timestamps are reset from a command buffer, so `hostQueryReset` is not needed;
 - `shaders/preprocess.comp` reads the previous output, already moved, from a second buffer, and
   `Kernels::preprocessFromProxy` binds it: the published kernel had no history, while `demo/shaders/nr_preprocess.comp`,

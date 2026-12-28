@@ -145,9 +145,10 @@ impl Processing<'_> {
 
             if is_first {
                 // SAFETY: `submit_and_wait` just waited for what `show` recorded.
-                unsafe { self.stability.start(recorder, engine) }?;
+                unsafe { self.stability.start(recorder) }?;
             }
-            let run = engine.run(if is_first { &first } else { &others }, self.stability.seed())?;
+            let conditioning = if is_first { &first } else { &others };
+            let run = engine.run(conditioning, self.stability.seed(), self.stability.recalled())?;
             recorder.add_engine_time("network", run);
             elapsed += run;
             recorder.see_other_queue();

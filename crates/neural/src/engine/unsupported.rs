@@ -19,10 +19,6 @@ impl Pass {
         match self.0 {}
     }
 
-    pub fn history(&self) -> vk::Buffer {
-        match self.0 {}
-    }
-
     pub fn output(&self) -> vk::Buffer {
         match self.0 {}
     }
@@ -37,7 +33,7 @@ impl Pass {
 
     /// # Safety
     /// None is needed: a pass cannot exist.
-    pub unsafe fn run(&mut self, _: &Conditioning, _: u32) -> anyhow::Result<Duration> {
+    pub unsafe fn run(&mut self, _: &Conditioning, _: u32, _: Option<vk::Buffer>) -> anyhow::Result<Duration> {
         match self.0 {}
     }
 }

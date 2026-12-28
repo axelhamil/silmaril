@@ -128,7 +128,7 @@ Buffer Context::createBufferOnUse(VkDeviceSize size, const char* label, const vo
 }
 
 void Context::ensureMemory(const Buffer& buffer) {
-  if (buffer.memory) return;
+  if (buffer.memory || buffer.isForeign) return;
   if (buffer.host) {   // not zeroed: the memory may be in use, and whoever is lent it writes before reading
     ensureMemory(*buffer.host);
     VK_CHECK(vkBindBufferMemory(device_, buffer.buffer, buffer.host->memory, buffer.hostOffset));
