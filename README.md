@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/before-after-gollum-night.webp" alt="Gollum at night, original on the left, after Silmaril on the right: hollow shadows around the eyes, spotted and wrinkled skin" width="100%">
+  <img src="assets/bar-gollum-night.webp" alt="Gollum at night, a bar sweeps across the picture: original on its left, Silmaril on its right; hollow shadows around the eyes, spotted and wrinkled skin" width="100%">
 </p>
 
 > Look under the eyes: the shadows sink in, and small spots show up on the cheeks.
@@ -35,37 +35,37 @@
 What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. The modelling clay look goes away, and so does the shiny, smeared, VHS-like layer over the picture. Gollum gets real skin, wrinkles and shadows, almost like an actor in makeup, and at night he is far scarier. To our eyes, it makes the film more dramatic.
 
 <p align="center">
-  <img src="assets/before-after-gollum.webp" alt="Gollum in daylight, original on the left, after Silmaril on the right: deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
+  <img src="assets/bar-gollum.webp" alt="Gollum in daylight, a bar sweeps across the picture: original on its left, Silmaril on its right; deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
 </p>
 
 > The forehead creases and the bags under the eyes stand out, in a noticeably darker face.
 
 <p align="center">
-  <img src="assets/before-after-gandalf-bridge.webp" alt="Gandalf facing the Balrog, original on the left, after Silmaril on the right: finer hair and beard, less glow on the skin" width="100%">
+  <img src="assets/bar-gandalf-bridge.webp" alt="Gandalf facing the Balrog, a bar sweeps across the picture: original on its left, Silmaril on its right; finer hair and beard, less glow on the skin" width="100%">
 </p>
 
 > The orange glow on the skin fades and the eyebrows separate into hairs; the whole shot loses light.
 
 <p align="center">
-  <img src="assets/before-after-balrog.webp" alt="The Balrog facing Gandalf, original on top, after Silmaril below: less haze and deeper blacks around the flames" width="100%">
+  <img src="assets/bar-balrog.webp" alt="The Balrog facing Gandalf, a bar sweeps across the picture: original on its left, Silmaril on its right; less haze and deeper blacks around the flames" width="100%">
 </p>
 
 > Follow the horn: its ridges are crisper, while the rock on the right sinks into black.
 
 <p align="center">
-  <img src="assets/before-after-blade-runner-deckard.webp" alt="Deckard under the snow, original on the left, after Silmaril on the right" width="100%">
+  <img src="assets/bar-blade-runner-deckard.webp" alt="Deckard under the snow, a bar sweeps across the picture: original on its left, Silmaril on its right" width="100%">
 </p>
 
 > Pores and fine lines appear on the cheeks and nose, but the pink of the skin turns greyer.
 
 <p align="center">
-  <img src="assets/before-after-star-wars-qui-gon.webp" alt="Qui-Gon in the sun, original on the left, after Silmaril on the right" width="100%">
+  <img src="assets/bar-star-wars-qui-gon.webp" alt="Qui-Gon in the sun, a bar sweeps across the picture: original on its left, Silmaril on its right" width="100%">
 </p>
 
 > Smooth, pinkish skin becomes weathered skin, with crow's feet and pores right up to the hairline.
 
 <p align="center">
-  <img src="assets/before-after-rocky-mickey.webp" alt="Mickey, original on the left, after Silmaril on the right" width="100%">
+  <img src="assets/bar-rocky-mickey.webp" alt="Mickey, a bar sweeps across the picture: original on its left, Silmaril on its right" width="100%">
 </p>
 
 > It feels like going from a 70s film to a 70 mm print of today.
@@ -74,7 +74,7 @@ What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off earl
 
 It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
-<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %. The **Old CGI** preset gives you exactly these. The original is on the left or on top. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
+<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %. The **Old CGI** preset gives you exactly these. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
 
 ## What it does
 

@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : ombres creusées autour des yeux, peau tachetée et ridée" width="100%">
+  <img src="assets/bar-gollum-night.webp" alt="Gollum de nuit, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite ; ombres creusées autour des yeux, peau tachetée et ridée" width="100%">
 </p>
 
 > Sous les yeux, les ombres se creusent, et de petites taches apparaissent sur les joues.
@@ -35,37 +35,37 @@
 Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique.
 
 <p align="center">
-  <img src="assets/before-after-gollum.webp" alt="Gollum de jour, l'original à gauche, après Silmaril à droite : rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
+  <img src="assets/bar-gollum.webp" alt="Gollum de jour, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite ; rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
 </p>
 
 > Les plis du front et les poches sous les yeux ressortent, sur un visage nettement plus sombre.
 
 <p align="center">
-  <img src="assets/before-after-gandalf-bridge.webp" alt="Gandalf face au Balrog, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, peau moins brillante" width="100%">
+  <img src="assets/bar-gandalf-bridge.webp" alt="Gandalf face au Balrog, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite ; cheveux et barbe plus fins, peau moins brillante" width="100%">
 </p>
 
 > La lueur orange quitte la peau, les sourcils se détaillent, mais tout le plan perd en lumière.
 
 <p align="center">
-  <img src="assets/before-after-balrog.webp" alt="Le Balrog face à Gandalf, l'original en haut, après Silmaril en bas : moins de voile et des noirs plus profonds autour des flammes" width="100%">
+  <img src="assets/bar-balrog.webp" alt="Le Balrog face à Gandalf, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite ; moins de voile et des noirs plus profonds autour des flammes" width="100%">
 </p>
 
 > Suivez la corne : ses stries sont plus nettes, alors que la roche à droite plonge dans le noir.
 
 <p align="center">
-  <img src="assets/before-after-blade-runner-deckard.webp" alt="Deckard sous la neige, l'original à gauche, après Silmaril à droite" width="100%">
+  <img src="assets/bar-blade-runner-deckard.webp" alt="Deckard sous la neige, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite" width="100%">
 </p>
 
 > Les joues et le nez prennent des pores et des ridules, mais le rose de la peau vire au gris.
 
 <p align="center">
-  <img src="assets/before-after-star-wars-qui-gon.webp" alt="Qui-Gon en plein soleil, l'original à gauche, après Silmaril à droite" width="100%">
+  <img src="assets/bar-star-wars-qui-gon.webp" alt="Qui-Gon en plein soleil, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite" width="100%">
 </p>
 
 > La peau lisse et rosée devient une peau burinée, des pattes d'oie jusqu'aux pores du front.
 
 <p align="center">
-  <img src="assets/before-after-rocky-mickey.webp" alt="Mickey, l'original à gauche, après Silmaril à droite" width="100%">
+  <img src="assets/bar-rocky-mickey.webp" alt="Mickey, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite" width="100%">
 </p>
 
 > On dirait qu'on passe d'un film des années 70 à un 70 mm d'aujourd'hui.
@@ -74,7 +74,7 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
-<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. Le préréglage **Old CGI** donne exactement ceux-là. L'original est à gauche ou en haut. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
+<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. Le préréglage **Old CGI** donne exactement ceux-là. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
 ## Ce qu'il fait
 
