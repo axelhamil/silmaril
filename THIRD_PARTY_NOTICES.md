@@ -8,11 +8,12 @@ Silmaril is not affiliated with, endorsed by, or supported by NVIDIA Corporation
 
 | Work | Where | Licence |
 | --- | --- | --- |
-| [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), Copyright (c) 2026 maan: the Vulkan implementation of the network | `crates/neural/vendor/opendlss-nr`, vendored | MIT, `LICENSE` and `NOTICE` in the folder |
+| [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), Copyright (c) 2026 maan: the Vulkan implementation of the network, and its temporal loop | `crates/neural/vendor/opendlss-nr`, vendored, and `crates/render/src/shaders/network_history.wgsl`, ported to WGSL | MIT, `LICENSE` and `NOTICE` in the folder |
 | [volk](https://github.com/zeux/volk), Copyright (c) 2018-2026 Arseny Kapoulkine: Vulkan loader | `crates/neural/vendor/volk`, vendored | MIT, `LICENSE.md` in the folder |
 | [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), Copyright 2015-2026 The Khronos Group Inc. | `crates/neural/vendor/vulkan-headers`, vendored | Apache-2.0 or MIT, `LICENSE.md` in the folder |
 | [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR), Copyright (c) 2021 Advanced Micro Devices, Inc.: EASU and RCAS | `crates/render/src/shaders`, ported to WGSL | MIT, text below |
 | [Anime4K](https://github.com/bloc97/Anime4K), Copyright (c) 2019-2021 bloc97: the networks Upscale CNN x2 VL and Restore CNN S, with their weights | `crates/render/src/shaders/anime4k`, converted to WGSL | MIT, text below |
+| [PySceneDetect](https://github.com/Breakthrough/PySceneDetect), Copyright (C) 2014, Brandon Castellano: the score that tells a cut | `crates/render/src/shaders/cut.wgsl`, ported to WGSL | BSD 3-Clause, text below |
 | [Maxine VFX SDK](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK), Copyright (c) 2020-2021 NVIDIA Corporation: the C interface of its MIT headers | `crates/vsr/src/engine/linux/vfx.rs`, declared again in Rust | MIT, text below |
 
 ### FidelityFX Super Resolution 1
@@ -34,6 +35,20 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+### PySceneDetect
+
+Copyright (C) 2014, Brandon Castellano
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ### Maxine VFX SDK, headers only
 

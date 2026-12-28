@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line and the
 //! panel both read them here.
 
-use silmaril_settings::{Network, OutputSize, SizeLimit, Style, Upscaler, VideoQuality};
+use silmaril_settings::{Network, OutputSize, SizeLimit, StabilityMethod, Style, Upscaler, VideoQuality};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,6 +179,35 @@ choices!(Style {
     },
 });
 
+choices!(StabilityMethod {
+    Nvidia => ChoiceOption {
+        name: "nvidia",
+        label: "NVIDIA",
+        summary: "DLSS 5 remembers, as in games",
+        detail: "DLSS 5 sees its own previous picture and chooses what to keep of it. Made for games, which know how \
+                 everything moves. In a video that motion is a guess, so faces can drift more than with Averaged.",
+        cost: Some("About 1.3 ms"),
+        recommended: false,
+    },
+    Average => ChoiceOption {
+        name: "average",
+        label: "Averaged",
+        summary: "Best for most videos",
+        detail: "Averages what DLSS 5 changed along the motion of the video. The video itself is never averaged, so \
+                 it cannot blur or leave a trail.",
+        cost: Some("Light, 0.3 ms"),
+        recommended: true,
+    },
+    Off => ChoiceOption {
+        name: "off",
+        label: "Off",
+        summary: "To compare, it shimmers",
+        detail: "DLSS 5 draws each frame without knowing the others. Faces and textures change all the time.",
+        cost: Some("None"),
+        recommended: false,
+    },
+});
+
 choices!(SizeLimit {
     Auto => ChoiceOption {
         name: "auto",
@@ -260,6 +289,7 @@ mod tests {
         assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
         assert_names_match_the_file::<Style>();
+        assert_names_match_the_file::<StabilityMethod>();
         assert_names_match_the_file::<SizeLimit>();
         assert_names_match_the_file::<OutputSize>();
     }

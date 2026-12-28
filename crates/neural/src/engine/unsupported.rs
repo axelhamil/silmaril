@@ -19,11 +19,19 @@ impl Pass {
         match self.0 {}
     }
 
+    pub fn history(&self) -> vk::Buffer {
+        match self.0 {}
+    }
+
     pub fn output(&self) -> vk::Buffer {
         match self.0 {}
     }
 
     pub fn full_size(&self) -> (u32, u32) {
+        match self.0 {}
+    }
+
+    pub fn blend_scale(&self) -> f32 {
         match self.0 {}
     }
 

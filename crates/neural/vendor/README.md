@@ -26,6 +26,9 @@ Then, for Silmaril:
 - a buffer whose allocation fails is destroyed;
 - the staging buffer is 32 MiB instead of 256;
 - timestamps are reset from a command buffer, so `hostQueryReset` is not needed;
+- `shaders/preprocess.comp` reads the previous output, already moved, from a second buffer, and
+  `Kernels::preprocessFromProxy` binds it: the published kernel had no history, while `demo/shaders/nr_preprocess.comp`,
+  which it follows, has one. Where its alpha is 0, the features are those of the published kernel;
 - `nr::Graph::disableChaining` turns the chained kernels off for one graph.
 
 ## Generated files

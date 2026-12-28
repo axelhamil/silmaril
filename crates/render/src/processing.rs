@@ -127,14 +127,14 @@ impl Processing<'_> {
             let exchange = if is_first { Exchange::Fill } else { Exchange::FeedBack };
             recorder.compute(recorder.passes().exchange(exchange), &[&pictures, &engine.writable], engine.key.size);
             if is_first {
-                self.stability.show(recorder, &pictures);
+                self.stability.show(recorder, work);
             }
             recorder.submit_and_wait()?;
 
             if is_first {
-                self.stability.start()?;
+                self.stability.start(recorder, engine)?;
             }
-            let run = engine.run(&conditioning)?;
+            let run = engine.run(&conditioning, self.stability.seed())?;
             recorder.add_engine_time("network", run);
             elapsed += run;
             recorder.see_other_queue();
@@ -154,7 +154,7 @@ impl Processing<'_> {
         let passes = recorder.passes();
         let blended = self.targets.get(recorder.device(), Slot::Blended, picture.size);
 
-        match self.stability.record(recorder, work, &engine.readable)? {
+        match self.stability.record(recorder, work, engine)? {
             Some(steady) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &steady, &blended, &[]),
             None => recorder.draw(passes.draw(Draw::Blend), &picture.view, work, &blended, &[&engine.readable]),
         }

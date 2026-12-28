@@ -36,6 +36,8 @@ pub(crate) struct Params {
     text_scale: f32,
     text_length: f32,
     stability: f32,
+    blend_scale: f32,
+    _padding: [u32; 3],
     text: Glyphs,
 }
 
@@ -48,6 +50,7 @@ pub(crate) struct FrameContext<'a> {
     pub neural_stride: u32,
     /// How much of the past the network's change may keep. 0 when there is none.
     pub stability: f32,
+    pub blend_scale: f32,
     pub seed: u32,
     pub linear_target: bool,
 }
@@ -90,6 +93,8 @@ impl Params {
             text_scale: 0.0,
             text_length: 0.0,
             stability: context.stability,
+            blend_scale: context.blend_scale,
+            _padding: [0; 3],
             text: Glyphs::zeroed(),
         }
     }

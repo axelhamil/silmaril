@@ -260,7 +260,7 @@ fn model(ui: &mut Ui, state: &PanelState, intents: &mut Vec<Intent>) {
     let is_complete = Network::default()
         .options()
         .iter()
-        .all(|option| state.machine.blocks_option(SettingKey::Network, option.name).is_none());
+        .all(|option| state.machine.blocks_option(SettingKey::Network, option.name, &state.settings).is_none());
     let label = if state.machine.imported.is_empty() { "Import the model" } else { "Import another copy" };
     if !is_complete {
         import_button(ui, label, state, intents);

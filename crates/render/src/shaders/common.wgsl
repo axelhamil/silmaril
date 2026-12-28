@@ -27,6 +27,8 @@ struct Params {
   text_scale: f32,
   text_length: f32,
   stability: f32,
+  // The most the network lets its own past weigh.
+  blend_scale: f32,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }

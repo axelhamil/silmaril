@@ -28,9 +28,11 @@ struct SilmarilPassInfo {
 
 struct SilmarilPassLayout {
   uint64_t input;
+  uint64_t history;
   uint64_t output;
   uint32_t fullWidth;
   uint32_t fullHeight;
+  float blendScale;
 };
 
 struct SilmarilFrame {

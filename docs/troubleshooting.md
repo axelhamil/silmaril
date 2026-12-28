@@ -10,7 +10,7 @@ Run `silmaril doctor` first: it says what works on this machine and what is miss
 | The picture is soft | `source-height` is not the height of the video. The panel shows the one `auto` found. If the player shows another quality, or if none is found (a 4K video decoded by the graphics card, for instance), set that number: 2160 for a 4K video, or it is brought down to 1080. |
 | Halos around edges | Too much sharpening: lower `detail.sharpness`. Halos already in the video get stronger too. |
 | Faces or colours look wrong | Lower `neural.intensity`, and keep `neural.keep-colors` at 1. The network was trained for games. |
-| Detail shimmers | Raise `neural.stability`, or lower `neural.intensity`. |
+| Detail shimmers | Set `neural.stability-method` to `average` and raise `neural.stability`, or lower `neural.intensity`. |
 | It stutters, or `Too slow for 60 fps. Try the Performance preset.` | The GPU time is over the length of a frame (16.7 ms at 60 fps). Turn on `show-stats` to read it. Use the Performance preset, the small network, 1 pass, a lower `neural.work-scale`, `fsr` as the `upscaler`, a smaller `output-size` or a `frame-limit`. |
 | Buttons and text look odd | The whole window is processed. Put the video in full screen. |
 | `no window has an application or a title that contains "..."` | `silmaril windows` lists what can be enhanced; give `--window` a part of one of those. |

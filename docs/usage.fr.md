@@ -94,7 +94,8 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Lequel des 3 rendus appris par le réseau. `bold` a plus de contraste et des visages plus chauds, `cool` a des ombres plus profondes. Les deux s'éloignent beaucoup de l'original |
 | `neural.intensity` | 0 à 1 | 0.7 | Mélange vers l'image du réseau |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
-| `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
+| `neural.stability-method` | `nvidia`, `average`, `off` | `average` | Comment le détail du réseau reste le même d'une image à l'autre. `nvidia` donne au réseau sa propre image précédente, comme dans les jeux, avec 1 seule passe. `average` fait la moyenne de ce qu'il a changé le long du mouvement de la vidéo : plus calme sur les films, et les visages dérivent moins. Les deux utilisent le flux optique matériel de la carte |
+| `neural.stability` | 0 à 1 | 0.8 | Pour `average`, part du passé qui est gardée, pour que le détail ne scintille plus. 0 désactive |
 | `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
 | `neural.size-limit` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : presque 4 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |
 | `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |

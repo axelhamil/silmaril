@@ -64,6 +64,7 @@ pub trait GuideRepository: Send + Sync {
 pub struct GpuReport {
     pub name: String,
     pub neural_unavailable: Option<String>,
+    pub has_optical_flow: bool,
 }
 
 pub trait GpuProbe: Send + Sync {

@@ -103,6 +103,18 @@ impl OutputSize {
     }
 }
 
+/// How the detail of DLSS 5 is kept from shimmering.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StabilityMethod {
+    /// The network sees its own previous result, as in the runtime of NVIDIA. Only with 1 pass.
+    Nvidia,
+    /// What the network changed is averaged over time, by [`Neural::stability`].
+    #[default]
+    Average,
+    Off,
+}
+
 /// A missing field takes its default, so an older file always loads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -148,7 +160,8 @@ pub struct Neural {
     pub skin_texture: f32,
     /// How much of the source's hue and saturation is kept. At 1 the network only changes detail and light.
     pub keep_colors: f32,
-    /// How much the network's change is averaged over time, so that detail stops shimmering. 0 skips the passes.
+    pub stability_method: StabilityMethod,
+    /// How much of the past [`StabilityMethod::Average`] keeps. 0 skips its passes.
     pub stability: f32,
 }
 
@@ -223,6 +236,7 @@ impl Default for Neural {
             texture: 1.0,
             skin_texture: -1.0,
             keep_colors: 1.0,
+            stability_method: StabilityMethod::default(),
             stability: 0.8,
         }
     }

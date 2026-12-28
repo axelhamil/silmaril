@@ -162,15 +162,16 @@ impl Passes {
         draw_pass(device, &self.pictures, extra, label, source, format)
     }
 
-    /// A pass on the picture, bound as those of [`Draw`], and on the buffers of `extra`. `label` is also its entry point.
+    /// A pass on the picture, bound as those of [`Draw`], then on the `extra` groups. `label` is also its entry point.
     pub fn create_compute(
         &self,
         device: &wgpu::Device,
         label: &'static str,
         source: &'static str,
-        extra: &wgpu::BindGroupLayout,
+        extra: &[&wgpu::BindGroupLayout],
     ) -> ComputePass {
-        let layout = pipeline_layout(device, &[Some(&self.pictures), Some(extra)]);
+        let groups: Vec<_> = std::iter::once(&self.pictures).chain(extra.iter().copied()).map(Some).collect();
+        let layout = pipeline_layout(device, &groups);
         compute_pass(device, &layout, &module(device, label, source), label)
     }
 

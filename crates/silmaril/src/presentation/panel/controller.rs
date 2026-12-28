@@ -185,8 +185,11 @@ impl PanelController {
         let (gpu, emit) = (self.use_cases.gpu.clone(), self.emit.clone());
 
         thread::spawn(move || {
-            if let Some(reason) = gpu.probe().ok().and_then(|report| report.neural_unavailable) {
-                emit(Signal::NeuralUnsupported(reason));
+            let Ok(report) = gpu.probe() else { return };
+            match report.neural_unavailable {
+                Some(reason) => emit(Signal::NeuralUnsupported(reason)),
+                None if !report.has_optical_flow => emit(Signal::NoOpticalFlow),
+                None => {}
             }
         });
     }

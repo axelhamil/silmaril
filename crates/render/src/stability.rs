@@ -1,14 +1,16 @@
-//! Stability over time: what the network changes is averaged along the motion of the picture, or its detail would
-//! shimmer. Everything works at the size of the network, wherever the picture comes from.
+//! Stability over time, or the detail the network adds would shimmer: either the network follows its own past, or what
+//! it changes is averaged along the motion of the picture. Everything works at the size of the network, wherever the
+//! picture comes from.
 
 use silmaril_neural::Conditioning;
-use silmaril_settings::Neural;
+use silmaril_settings::{Neural, StabilityMethod};
 
+use crate::cut::CutDetector;
 use crate::gpu::Gpu;
 use crate::layout::Size;
 use crate::motion::{Motion, MotionPasses};
-use crate::neural::{Key, conditioning};
-use crate::passes::{DrawPass, PICTURE, Passes, shader};
+use crate::neural::{Engine, Key, conditioning};
+use crate::passes::{ComputePass, DrawPass, PICTURE, Passes, bind_buffers, buffers_layout, shader};
 use crate::recorder::Recorder;
 use crate::targets::{WORKING_FORMAT, create_view};
 
@@ -19,101 +21,174 @@ const LONGEST_MEMORY: f32 = 0.95;
 
 pub(crate) struct Stability {
     motion: MotionPasses,
+    cut: CutDetector,
+    recall: ComputePass,
+    remember: DrawPass,
+    difference: DrawPass,
     stabilize: DrawPass,
     keep: DrawPass,
+    recalled_layout: wgpu::BindGroupLayout,
+    history_layout: wgpu::BindGroupLayout,
     past_layout: wgpu::BindGroupLayout,
     history: Option<History>,
     /// The size at which the GPU could not find the motion, not to try again at every frame.
     refused: Option<Size>,
 }
 
-/// What the network was asked for. Its changes only average with those made alike.
+/// What the network was asked for. Its results only mix with those made alike.
 #[derive(Clone, Copy, PartialEq)]
 struct Recipe {
     key: Key,
     passes: u32,
     conditioning: Conditioning,
+    method: StabilityMethod,
 }
 
 struct History {
     recipe: Recipe,
-    is_empty: bool,
-    /// Which of `changes` is the past. The other one is being written.
-    past: usize,
+    /// Frames of the shot it holds.
+    age: u32,
     /// The previous picture given to the network.
     kept: wgpu::TextureView,
-    changes: [wgpu::TextureView; 2],
+    past: Past,
     motion: Motion,
+}
+
+enum Past {
+    /// The previous result of the network, and what it changed.
+    Network { result: wgpu::TextureView, change: wgpu::TextureView },
+    /// The average of what the network changed, and the one being written.
+    Average { last: wgpu::TextureView, next: wgpu::TextureView },
 }
 
 impl Stability {
     pub fn new(device: &wgpu::Device, passes: &Passes) -> Self {
         let motion = MotionPasses::new(device, passes);
         let past_layout = past_layout(device);
-        let groups = [&past_layout, passes.readable_field(), &motion.vectors_layout];
+        let recalled_layout = buffers_layout(device, wgpu::ShaderStages::COMPUTE, &[false]);
+        let history_layout = buffers_layout(device, wgpu::ShaderStages::FRAGMENT, &[true]);
+        let recalling = [&motion.vectors_layout, &recalled_layout];
+        let remembering = [passes.readable_field(), &history_layout];
+        let averaging = [&past_layout, passes.readable_field(), &motion.vectors_layout];
+        let network = shader!("network_history");
 
         Self {
-            stabilize: passes.create_draw(device, "stabilize", shader!("stabilize"), WORKING_FORMAT, &groups),
+            cut: CutDetector::new(device, passes),
+            recall: passes.create_compute(device, "recall", network, &recalling),
+            remember: passes.create_draw(device, "remember", network, WORKING_FORMAT, &remembering),
+            difference: passes.create_draw(device, "difference", network, WORKING_FORMAT, &[]),
+            stabilize: passes.create_draw(device, "stabilize", shader!("stabilize"), WORKING_FORMAT, &averaging),
             keep: passes.create_draw(device, "to_work", shader!("scale"), KEPT_FORMAT, &[]),
             motion,
+            recalled_layout,
+            history_layout,
             past_layout,
             history: None,
             refused: None,
         }
     }
 
-    /// Prepares the history of the next frame, and returns how much of it that frame may keep: 0 when it has no past.
+    /// Prepares the history of the next frame, and returns how much of it an average may keep: 0 when it has no past.
     pub fn follow(&mut self, gpu: &Gpu, neural: &Neural, key: Key) -> f32 {
-        if neural.stability == 0.0 {
-            self.history = None;
+        if !is_wanted(neural) {
+            self.forget();
             return 0.0;
         }
 
-        let recipe = Recipe { key, passes: neural.passes, conditioning: conditioning(neural) };
+        let method = neural.stability_method;
+        let recipe = Recipe { key, passes: neural.passes, conditioning: conditioning(neural), method };
         match &mut self.history {
             Some(history) if history.recipe == recipe => {}
-            Some(history) if history.recipe.key.size == key.size => {
+            Some(history) if history.recipe.key.size == key.size && history.recipe.method == method => {
                 history.recipe = recipe;
-                history.is_empty = true;
+                history.age = 0;
             }
             _ => self.history = self.open(gpu, recipe),
         }
 
-        let has_past = self.history.as_ref().is_some_and(|history| !history.is_empty);
+        let has_past = self.history.as_ref().is_some_and(|history| history.age > 0);
         if has_past { neural.stability * LONGEST_MEMORY } else { 0.0 }
     }
 
-    /// Records what the search of the motion reads. The caller then waits for it and calls [`Self::start`].
-    pub fn show(&self, recorder: &mut Recorder<'_>, pictures: &wgpu::BindGroup) {
-        if let Some(history) = &self.history {
-            history.motion.show(recorder, &self.motion, pictures, history.recipe.key.size);
+    /// To call when the network does not run: what comes later does not follow what was seen before.
+    pub fn forget(&mut self) {
+        self.history = None;
+    }
+
+    /// Records what the search of the motion and of a cut read. The caller then waits for it and calls
+    /// [`Self::start`].
+    pub fn show(&self, recorder: &mut Recorder<'_>, picture: &wgpu::TextureView) {
+        let Some(history) = &self.history else { return };
+
+        let pictures = recorder.passes().bind_pictures(recorder.device(), picture, &history.kept);
+        history.motion.show(recorder, &self.motion, &pictures, history.recipe.key.size);
+        if history.follows_network() && history.age > 0 {
+            self.cut.record(recorder, &pictures);
         }
     }
 
-    /// Starts the search of the motion, to be called before the network runs: they work at the same time.
-    pub fn start(&mut self) -> anyhow::Result<()> {
-        self.history.as_mut().map_or(Ok(()), |history| history.motion.start())
+    /// Starts the search of the motion, to be called before the network runs: they work at the same time. A network
+    /// that follows its own past waits for it, to be given its previous result where things are now.
+    pub fn start(&mut self, recorder: &mut Recorder<'_>, engine: &mut Engine) -> anyhow::Result<()> {
+        let Some(history) = &mut self.history else {
+            return engine.forget(recorder);
+        };
+        history.motion.start()?;
+        let Past::Network { result, .. } = &history.past else {
+            return engine.forget(recorder);
+        };
+
+        if history.age > 0 && self.cut.is_cut(recorder.device())? {
+            history.age = 0;
+        }
+        history.motion.wait(recorder)?;
+        if history.age == 0 {
+            return engine.forget(recorder);
+        }
+
+        let pictures = recorder.passes().bind_pictures(recorder.device(), result, result);
+        let recalled = bind_buffers(recorder.device(), &self.recalled_layout, &[&engine.history]);
+        recorder.compute(&self.recall, &[&pictures, &history.motion.vectors, &recalled], engine.key.size);
+        engine.has_history = true;
+        recorder.submit_and_wait()
     }
 
-    /// Returns what the network changes in `picture`, averaged with its past, or `None` when nothing asks for it.
+    /// The seed of the noise the network draws its detail from. Fixed, or that grain would boil from one frame to the
+    /// next; but with its own past the network expects another one each time, counted from the start of the shot.
+    pub fn seed(&self) -> u32 {
+        self.history.as_ref().filter(|history| history.follows_network()).map_or(0, |history| history.age)
+    }
+
+    /// Returns what the network changes in `picture`, steadied by its past, or `None` when nothing asks for it.
     pub fn record(
         &mut self,
         recorder: &mut Recorder<'_>,
         picture: &wgpu::TextureView,
-        field: &wgpu::BindGroup,
+        engine: &Engine,
     ) -> anyhow::Result<Option<wgpu::TextureView>> {
-        let Some(history) = &mut self.history else { return Ok(None) };
-        history.motion.wait(recorder)?;
+        let Some(history) = &mut self.history else {
+            return Ok(None);
+        };
+        let device = recorder.device();
 
-        let (past, present) = (&history.changes[history.past], &history.changes[1 - history.past]);
-        let past = bind_past(recorder.device(), &self.past_layout, past);
-        let groups = [&past, field, &history.motion.vectors];
-        recorder.draw(&self.stabilize, picture, &history.kept, present, &groups);
+        let steady = match &mut history.past {
+            Past::Network { result, change } => {
+                let before = bind_buffers(device, &self.history_layout, &[&engine.history]);
+                recorder.draw(&self.remember, picture, picture, result, &[&engine.readable, &before]);
+                recorder.draw(&self.difference, result, picture, change, &[]);
+                change.clone()
+            }
+            Past::Average { last, next } => {
+                history.motion.wait(recorder)?;
+                let before = bind_past(device, &self.past_layout, last);
+                let groups = [&before, &engine.readable, &history.motion.vectors];
+                recorder.draw(&self.stabilize, picture, &history.kept, next, &groups);
+                std::mem::swap(last, next);
+                last.clone()
+            }
+        };
         recorder.draw(&self.keep, picture, picture, &history.kept, &[]);
-
-        let steady = present.clone();
-        history.past = 1 - history.past;
-        history.is_empty = false;
+        history.age += 1;
         Ok(Some(steady))
     }
 
@@ -133,21 +208,31 @@ impl Stability {
     }
 }
 
-impl History {
-    fn new(device: &wgpu::Device, recipe: Recipe, motion: Motion) -> Self {
-        let size = recipe.key.size;
-        let change = || create_view(device, size, WORKING_FORMAT);
-        Self {
-            recipe,
-            is_empty: true,
-            past: 0,
-            kept: create_view(device, size, KEPT_FORMAT),
-            changes: [change(), change()],
-            motion,
-        }
+/// The runtime of NVIDIA runs its network once per frame: nothing says what its past would be for a second pass.
+fn is_wanted(neural: &Neural) -> bool {
+    match neural.stability_method {
+        StabilityMethod::Nvidia => neural.passes == 1,
+        StabilityMethod::Average => neural.stability > 0.0,
+        StabilityMethod::Off => false,
     }
 }
 
+impl History {
+    fn new(device: &wgpu::Device, recipe: Recipe, motion: Motion) -> Self {
+        let size = recipe.key.size;
+        let picture = || create_view(device, size, WORKING_FORMAT);
+        let past = if recipe.method == StabilityMethod::Nvidia {
+            Past::Network { result: picture(), change: picture() }
+        } else {
+            Past::Average { last: picture(), next: picture() }
+        };
+        Self { recipe, age: 0, kept: create_view(device, size, KEPT_FORMAT), past, motion }
+    }
+
+    fn follows_network(&self) -> bool {
+        matches!(self.past, Past::Network { .. })
+    }
+}
 fn past_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
         label: Some("past"),

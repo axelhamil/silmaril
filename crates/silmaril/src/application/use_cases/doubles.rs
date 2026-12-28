@@ -187,7 +187,11 @@ impl GpuProbe for World {
     fn probe(&self) -> AppResult<GpuReport> {
         match self.gpu_error {
             Some(error) => Err(AppError::Gpu(anyhow::anyhow!(error))),
-            None => Ok(GpuReport { name: "Test GPU".to_owned(), neural_unavailable: Some("no engine".to_owned()) }),
+            None => Ok(GpuReport {
+                name: "Test GPU".to_owned(),
+                neural_unavailable: Some("no engine".to_owned()),
+                has_optical_flow: false,
+            }),
         }
     }
 }

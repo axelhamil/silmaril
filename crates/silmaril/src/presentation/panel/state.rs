@@ -165,6 +165,7 @@ impl PanelState {
                 self.notice = Some(Notice::Problem(problem));
             }
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
+            Signal::NoOpticalFlow => self.machine.lacks_optical_flow = true,
             Signal::SettingsChanged | Signal::PresetsChanged => {}
         }
     }

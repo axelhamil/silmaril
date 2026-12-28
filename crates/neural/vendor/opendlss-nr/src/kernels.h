@@ -86,9 +86,10 @@ class Kernels {
     bool autoMask;
     float localTone, localStructure, skinStructure, style;
   };
-  // Input features from an RGBA f32 proxy image (display code values).
-  void preprocessFromProxy(VkCommandBuffer commands, const vk::Buffer& proxy, Activation& features,
-                           const PreprocessArgs& args);
+  // Input features from an RGBA f32 proxy image (display code values) and the reprojected previous output, on the same
+  // grid, whose alpha is above 0 where there is one.
+  void preprocessFromProxy(VkCommandBuffer commands, const vk::Buffer& proxy, const vk::Buffer& history,
+                           Activation& features, const PreprocessArgs& args);
   void convertF32ToF16(VkCommandBuffer commands, const Activation& input, Activation& output);
   void quantize(VkCommandBuffer commands, const Activation& input, Activation& output);
   void downsample2x(VkCommandBuffer commands, const Activation& input, Activation& output, uint32_t inWidth,

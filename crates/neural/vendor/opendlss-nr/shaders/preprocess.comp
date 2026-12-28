@@ -26,6 +26,7 @@ layout(push_constant) uniform Push {
 } pc;
 
 layout(std430, binding = 0) readonly buffer Source { vec4 proxy[]; };   // RGBA f32 proxy code values
+layout(std430, binding = 1) readonly buffer History { vec4 previous[]; };   // the reprojected previous output on the same grid, alpha > 0 where there is one
 layout(std430, binding = 7) writeonly buffer Features { float features[]; };
 
 float hashUniform(uint value) {
@@ -63,11 +64,19 @@ void main() {
   uint sourceY = id.y < pc.validHeight ? id.y : 2u * pc.validHeight - id.y - 2u;
   uint imageX = ((2u * sourceX + 1u) * pc.sourceWidth) / (2u * pc.validWidth);
   uint imageY = ((2u * sourceY + 1u) * pc.sourceHeight) / (2u * pc.validHeight);
-  vec4 rgba = proxy[imageY * pc.sourceWidth + imageX];
+  uint source = imageY * pc.sourceWidth + imageX;
+  vec4 rgba = proxy[source];
   // Native: texture sample -> cvt.rn.f16, sub.f16(0.5), mul.f16(0.125).
   float r = roundF16(roundF16(roundF16(rgba.r) - 0.5) * 0.125);
   float g = roundF16(roundF16(roundF16(rgba.g) - 0.5) * 0.125);
   float b = roundF16(roundF16(roundF16(rgba.b) - 0.5) * 0.125);
+  // Lanes 7-9: without a history, the current proxy stands in, as on a first frame (demo/shaders/nr_preprocess.comp).
+  vec4 before = previous[source];
+  vec3 history = vec3(r, g, b);
+  if (before.a > 0.0) {
+    history = vec3(roundF16(roundF16(roundF16(before.r) - 0.5) * 0.125), roundF16(roundF16(roundF16(before.g) - 0.5) * 0.125),
+                   roundF16(roundF16(roundF16(before.b) - 0.5) * 0.125));
+  }
   vec3 noise = gaussian3(id.x, id.y, pc.seed);
   uint base = (id.y * pc.fullWidth + id.x) * 16u;
   features[base + 0u] = noise.x;
@@ -77,9 +86,9 @@ void main() {
   features[base + 4u] = r;
   features[base + 5u] = g;
   features[base + 6u] = b;
-  features[base + 7u] = r;
-  features[base + 8u] = g;
-  features[base + 9u] = b;
+  features[base + 7u] = history.r;
+  features[base + 8u] = history.g;
+  features[base + 9u] = history.b;
   features[base + 10u] = pc.style / 128.0;
   features[base + 11u] = roundF16(pc.localTone);
   features[base + 12u] = roundF16(pc.autoMask > 0.0 ? 1.0 : pc.localStructure);
