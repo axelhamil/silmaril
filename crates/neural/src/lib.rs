@@ -4,16 +4,22 @@
 //! need no `cfg`. It never ships, downloads or loads an NVIDIA binary: [`model::import`] only parses the weights out
 //! of a file the user owns.
 
+mod device;
+#[cfg_attr(target_os = "linux", path = "engine/linux.rs")]
+#[cfg_attr(not(target_os = "linux"), path = "engine/unsupported.rs")]
+mod engine;
 pub mod model;
 
-use std::ffi::CStr;
+use std::time::Duration;
 
 use ash::vk;
+
+pub use device::{DeviceFeatures, Unsupported, check_device, required_extensions};
 
 /// Whether this build carries the engine.
 pub const SUPPORTED: bool = cfg!(target_os = "linux");
 
-/// The Vulkan device the caller already created, with [`required_extensions`] and the matching features enabled.
+/// The Vulkan device the caller already created, with [`required_extensions`] and [`DeviceFeatures`] enabled.
 /// Everything must outlive the pass.
 #[derive(Clone, Copy)]
 pub struct VulkanHandles {
@@ -22,11 +28,6 @@ pub struct VulkanHandles {
     pub device: vk::Device,
     pub queue_family: u32,
     pub queue_index: u32,
-}
-
-/// Device extensions the engine needs. A device lacking one cannot run it.
-pub fn required_extensions() -> &'static [&'static CStr] {
-    &[]
 }
 
 /// Conditioning of one frame. The defaults are those of the reference implementation.
@@ -45,37 +46,41 @@ impl Default for Conditioning {
 
 /// One network at one resolution.
 pub struct NeuralPass {
-    _private: (),
+    pass: engine::Pass,
+    gpu_time: Duration,
 }
 
 impl NeuralPass {
     /// Loads the weights, uploads them and warms the pipelines up. Takes seconds: never call it per frame.
     ///
     /// # Safety
-    /// `handles` must be live, created with the required extensions and features, and outlive the pass.
-    pub unsafe fn new(
-        _handles: VulkanHandles,
-        _model: &model::Model,
-        _width: u32,
-        _height: u32,
-    ) -> anyhow::Result<Self> {
-        anyhow::bail!("not implemented")
+    /// `handles` must be live, created with the required extensions and features, and outlive the pass. The queue must
+    /// not be used by another thread during the call, nor while the pass is dropped.
+    pub unsafe fn new(handles: VulkanHandles, model: &model::Model, width: u32, height: u32) -> anyhow::Result<Self> {
+        // SAFETY: the same contract.
+        let pass = unsafe { engine::Pass::new(handles, model, width, height) }?;
+        Ok(Self { pass, gpu_time: Duration::ZERO })
     }
 
     /// Storage buffer to fill before [`Self::run`]: `width * height` RGBA `f32`, sRGB-encoded in 0..=1, row major.
     pub fn input(&self) -> vk::Buffer {
-        vk::Buffer::null()
+        self.pass.input()
     }
 
     /// Storage buffer to read after [`Self::run`]: `full_size().0 * full_size().1` RGBA `f32`, row major.
     /// The enhanced colour is `clamp(input.rgb + output.rgb / 4, 0, 1)`; alpha is the temporal blend logit.
     pub fn output(&self) -> vk::Buffer {
-        vk::Buffer::null()
+        self.pass.output()
     }
 
     /// Size of the padded field, whose width is the row stride of [`Self::output`].
     pub fn full_size(&self) -> (u32, u32) {
-        (0, 0)
+        self.pass.full_size()
+    }
+
+    /// Time the GPU spent on the last [`Self::run`].
+    pub fn gpu_time(&self) -> Duration {
+        self.gpu_time
     }
 
     /// Submits the network on the queue and waits for it. A full memory barrier guards both ends, so a compute pass
@@ -83,7 +88,9 @@ impl NeuralPass {
     ///
     /// # Safety
     /// The queue must not be used by another thread during the call.
-    pub unsafe fn run(&mut self, _conditioning: &Conditioning, _seed: u32) -> anyhow::Result<()> {
-        anyhow::bail!("not implemented")
+    pub unsafe fn run(&mut self, conditioning: &Conditioning, seed: u32) -> anyhow::Result<()> {
+        // SAFETY: the same contract.
+        self.gpu_time = unsafe { self.pass.run(conditioning, seed) }?;
+        Ok(())
     }
 }

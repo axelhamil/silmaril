@@ -16,3 +16,10 @@ log.workspace = true
 silmaril-settings.workspace = true
 ash.workspace = true
 thiserror.workspace = true
+object = { version = "0.41", default-features = false, features = ["read_core", "pe"] }
+
+[build-dependencies]
+cc = "1"
+
+[dev-dependencies]
+png = "0.18"

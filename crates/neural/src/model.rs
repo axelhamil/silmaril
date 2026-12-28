@@ -1,8 +1,34 @@
 //! The model: where it lives on disk and how it is read out of `nvngx_dlssnr.dll`.
 
-use std::path::{Path, PathBuf};
+mod resources;
+mod store;
+mod weights;
 
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
+
+use anyhow::{Context, ensure};
 pub use silmaril_settings::Network;
+
+use resources::Resources;
+use weights::Weights;
+
+/// Far above any release of the DLL. Keeps a wrong pick, such as a disk image, from filling the memory.
+const MAX_DLL_BYTES: u64 = 2 << 30;
+
+const NETWORKS: [Source; 2] = [
+    Source { network: Network::Small, resource: "WEIGHTS_CC_SMALL_FP8", magic: 0x06c9_dfdf },
+    Source { network: Network::Full, resource: "WEIGHTS_HT", magic: 0x08cd_a732 },
+];
+
+/// Where the DLL keeps a network.
+struct Source {
+    network: Network,
+    resource: &'static str,
+    magic: u32,
+}
 
 /// An imported model on disk.
 #[derive(Clone, Debug)]
@@ -13,11 +39,58 @@ pub struct Model {
 
 /// Parses the networks out of `dll` and writes each under `destination`, one directory per network. The DLL is read
 /// as data and never executed. Returns what it found.
-pub fn import(_dll: &Path, _destination: &Path) -> anyhow::Result<Vec<Model>> {
-    anyhow::bail!("not implemented")
+///
+/// Nothing is written unless every network found is sound, and a network only appears under its final name once whole.
+pub fn import(dll: &Path, destination: &Path) -> anyhow::Result<Vec<Model>> {
+    let bytes = read_dll(dll)?;
+    let networks = parse(&bytes).with_context(|| format!("cannot import {}", dll.display()))?;
+
+    networks
+        .iter()
+        .map(|(network, weights)| {
+            let directory = destination.join(directory_name(*network));
+            store::write(weights, &directory).with_context(|| format!("cannot write {}", directory.display()))?;
+            Ok(Model { network: *network, directory })
+        })
+        .collect()
 }
 
 /// Finds an imported network under `root`, the `destination` of a previous [`import`].
-pub fn find(_root: &Path, _network: Network) -> Option<Model> {
-    None
+pub fn find(root: &Path, network: Network) -> Option<Model> {
+    let directory = root.join(directory_name(network));
+    store::is_complete(&directory).then_some(Model { network, directory })
 }
+
+fn directory_name(network: Network) -> &'static str {
+    match network {
+        Network::Small => "small",
+        Network::Full => "full",
+    }
+}
+
+fn read_dll(dll: &Path) -> anyhow::Result<Vec<u8>> {
+    let unreadable = || format!("cannot read {}", dll.display());
+    let metadata = fs::metadata(dll).with_context(unreadable)?;
+    ensure!(metadata.is_file(), "{} is not a file", dll.display());
+    ensure!(metadata.len() <= MAX_DLL_BYTES, "{} is too large to be nvngx_dlssnr.dll", dll.display());
+
+    fs::read(dll).with_context(unreadable)
+}
+
+fn parse(dll: &[u8]) -> anyhow::Result<Vec<(Network, Weights<'_>)>> {
+    let resources = Resources::parse(dll)?;
+    let mut networks = Vec::new();
+
+    for source in &NETWORKS {
+        let Some(data) = resources.raw_data(source.resource)? else { continue };
+        let weights =
+            Weights::parse(data, source.magic).with_context(|| format!("resource {} is damaged", source.resource))?;
+        networks.push((source.network, weights));
+    }
+
+    ensure!(!networks.is_empty(), "it holds no DLSS 5 network, so it is not nvngx_dlssnr.dll");
+    Ok(networks)
+}
+
+#[cfg(test)]
+mod tests;
