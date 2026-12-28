@@ -9,6 +9,11 @@
 - Input and output buffers belong to the pass. wgpu wraps them with `from_raw_externally_owned` (`from_raw` destroys them) and drops them first.
 - `NeuralPass::new` takes a noticeable time: never in a frame.
 
+## Optical flow
+
+- `flow.rs` drives `VK_NV_optical_flow`. It is apart from the network and optional: never put it in the required extensions.
+- Its buffers are shared by two queue families, so no ownership is handed over. The vectors go from now to the past, in 1/32 of a pixel.
+
 ## Engine
 
 - DLSS 5 is OpenDLSS-NR, used as published: our job is the plumbing around it. Its kernels and shaders are never rewritten here; a fix goes upstream first.

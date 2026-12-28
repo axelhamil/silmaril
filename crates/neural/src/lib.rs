@@ -8,6 +8,7 @@ mod device;
 #[cfg_attr(target_os = "linux", path = "engine/linux.rs")]
 #[cfg_attr(not(target_os = "linux"), path = "engine/unsupported.rs")]
 mod engine;
+mod flow;
 pub mod model;
 
 use std::time::Duration;
@@ -15,6 +16,7 @@ use std::time::Duration;
 use ash::vk;
 
 pub use device::{DeviceFeatures, Unsupported, check_device, required_extensions};
+pub use flow::{FlowHandles, OpticalFlow};
 
 /// Whether this build carries the engine.
 pub const SUPPORTED: bool = cfg!(target_os = "linux");
@@ -32,16 +34,19 @@ pub struct VulkanHandles {
 }
 
 /// Conditioning of one frame. The defaults are those of the reference implementation.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Conditioning {
     pub local_tone: f32,
     pub local_structure: f32,
+    /// Below 0, skin follows `local_structure`.
     pub skin_structure: f32,
+    /// One of the looks the network learned, 0 to 2.
+    pub style: u8,
 }
 
 impl Default for Conditioning {
     fn default() -> Self {
-        Self { local_tone: 1.0, local_structure: 1.0, skin_structure: -1.0 }
+        Self { local_tone: 1.0, local_structure: 1.0, skin_structure: -1.0, style: 0 }
     }
 }
 

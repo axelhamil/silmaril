@@ -6,6 +6,7 @@
 
 mod gpu;
 mod layout;
+mod motion;
 mod neural;
 mod pacer;
 mod params;

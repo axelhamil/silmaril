@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, anyhow};
 use silmaril_neural::model::{Model, Network};
 use silmaril_neural::{Conditioning, NeuralPass, VulkanHandles};
+use silmaril_settings::{Neural, Style};
 
 use crate::gpu::{Gpu, interop};
 use crate::layout::Size;
@@ -33,6 +34,19 @@ pub enum NeuralState {
 pub(crate) struct Key {
     pub network: Network,
     pub size: Size,
+}
+
+pub(crate) fn conditioning(settings: &Neural) -> Conditioning {
+    Conditioning {
+        local_tone: settings.local_tone,
+        local_structure: settings.local_structure,
+        skin_structure: settings.skin_structure,
+        style: match settings.style {
+            Style::Standard => 0,
+            Style::Bold => 1,
+            Style::Cool => 2,
+        },
+    }
 }
 
 type Build = JoinHandle<anyhow::Result<NeuralPass>>;

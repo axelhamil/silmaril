@@ -6,6 +6,18 @@ use serde::{Deserialize, Serialize};
 
 pub use choice::{Choice, ChoiceOption};
 
+/// The look the network was taught to give.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Style {
+    #[default]
+    Standard,
+    /// More contrast, warmer.
+    Bold,
+    /// Darker, cooler.
+    Cool,
+}
+
 /// Which of the two DLSS 5 networks to run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -84,14 +96,15 @@ pub struct Neural {
     pub intensity: f32,
     /// How many times the network runs on its own result, 1..=4. Each pass costs as much as the first.
     pub passes: u32,
+    pub style: Style,
     pub work_size: WorkSize,
     /// Share of `work_size` the network works at, 0.25..=1. Lower is faster.
     pub work_scale: f32,
     /// Conditioning of the network, -1..=1.
     pub local_tone: f32,
-    /// Conditioning of the network, -1..=1.
+    /// Conditioning of the network, 0..=1.
     pub local_structure: f32,
-    /// Conditioning of the network on skin, -1..=1.
+    /// Conditioning of the network on skin, 0..=1. Below 0, it follows `local_structure`.
     pub skin_structure: f32,
     /// How much of the source's hue and saturation is kept, 0..=1. At 1 the network only changes detail and light.
     pub keep_colors: f32,
@@ -161,6 +174,7 @@ impl Default for Neural {
             network: Network::default(),
             intensity: 0.7,
             passes: 1,
+            style: Style::default(),
             work_size: WorkSize::default(),
             work_scale: 1.0,
             local_tone: 1.0,
@@ -199,7 +213,7 @@ impl Settings {
         fix(&mut self.neural.intensity, 0.0, 1.0, default.neural.intensity);
         fix(&mut self.neural.work_scale, 0.25, 1.0, default.neural.work_scale);
         fix(&mut self.neural.local_tone, -1.0, 1.0, default.neural.local_tone);
-        fix(&mut self.neural.local_structure, -1.0, 1.0, default.neural.local_structure);
+        fix(&mut self.neural.local_structure, 0.0, 1.0, default.neural.local_structure);
         fix(&mut self.neural.skin_structure, -1.0, 1.0, default.neural.skin_structure);
         fix(&mut self.neural.keep_colors, 0.0, 1.0, default.neural.keep_colors);
         fix(&mut self.neural.stability, 0.0, 1.0, default.neural.stability);

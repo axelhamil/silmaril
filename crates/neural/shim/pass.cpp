@@ -84,7 +84,7 @@ struct SilmarilPass {
     graph_ = std::make_unique<nr::Graph>(context_, model_, kernels_, geometry_, nr::Graph::Options{});
     features_ = graph_->allocate("input features", geometry_.fullWidth * geometry_.fullHeight, 16, nr::Format::F32);
     recordNetwork();
-    run(SilmarilFrame{1.0f, 1.0f, -1.0f, 0});
+    run(SilmarilFrame{1.0f, 1.0f, -1.0f, 0.0f, 0});
   }
 
   SilmarilFrameReport run(const SilmarilFrame& frame) {
@@ -125,7 +125,7 @@ struct SilmarilPass {
 
     const uint32_t width = geometry_.validWidth, height = geometry_.validHeight;
     const nr::Kernels::PreprocessArgs args{geometry_.fullWidth, geometry_.fullHeight, width, height, width, height, frame.seed, true,
-                                           frame.localTone, frame.localStructure, frame.skinStructure, 0.0f};
+                                           frame.localTone, frame.localStructure, frame.skinStructure, frame.style};
     kernels_.preprocessFromProxy(commands, input_, *features_, args);
     preprocess_.end();
   }

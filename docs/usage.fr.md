@@ -77,15 +77,16 @@ Ils demandent [le modèle](model.fr.md).
 | --- | --- | --- | --- |
 | `neural.enabled` | `on`, `off` | `on` | Lance le réseau |
 | `neural.network` | `small`, `full` | `small` | `full` a un effet plus marqué et prend environ 1,7 fois plus de temps |
+| `neural.style` | `standard`, `bold`, `cool` | `standard` | Lequel des 3 rendus appris par le réseau. `bold` a plus de contraste et des visages plus chauds, `cool` a des ombres plus profondes. Les deux s'éloignent beaucoup de l'original |
 | `neural.intensity` | 0 à 1 | 0.7 | Mélange vers l'image du réseau |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
-| `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive |
+| `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
 | `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
 | `neural.work-size` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : environ 3 fois plus lent sur une vidéo 4K. L'image elle-même n'est jamais réduite |
-| `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide |
+| `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |
 | `neural.local-tone` | -1 à 1 | 1 | Conditionnement du réseau : lumière |
-| `neural.local-structure` | -1 à 1 | 1 | Conditionnement du réseau : détail |
-| `neural.skin-structure` | -1 à 1 | -1 | Conditionnement du réseau : détail de la peau |
+| `neural.local-structure` | 0 à 1 | 1 | Conditionnement du réseau : détail |
+| `neural.skin-structure` | -1 à 1 | -1 | Conditionnement du réseau : détail de la peau. 0 donne des visages plus lisses, en dessous de 0 la peau suit `neural.local-structure` |
 
 ### Détail
 

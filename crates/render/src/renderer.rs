@@ -1,13 +1,12 @@
 use std::time::{Duration, Instant};
 
-use silmaril_neural::Conditioning;
 use silmaril_neural::model::Model;
 use silmaril_settings::{Neural, Settings, Upscaler, VideoQuality};
 use silmaril_vsr::Package;
 
 use crate::gpu::Gpu;
 use crate::layout::{Rect, Size, letterbox, source_size, work_size};
-use crate::neural::{Engine, Key, NeuralStage, NeuralState};
+use crate::neural::{Engine, Key, NeuralStage, NeuralState, conditioning};
 use crate::pacer::Pacer;
 use crate::params::{FrameContext, Params};
 use crate::passes::{Draw, Exchange, Passes};
@@ -140,7 +139,7 @@ impl Renderer {
         self.wanted = self.wanted_network(source);
         let engine = if is_new { self.neural.advance(&self.passes, self.wanted) } else { None };
         let stability = match &engine {
-            Some(engine) => self.stability.follow(&gpu.device, &self.settings.neural, engine.key),
+            Some(engine) => self.stability.follow(gpu, &self.settings.neural, engine.key),
             None => 0.0,
         };
         let context = FrameContext {
@@ -360,11 +359,7 @@ impl Processing<'_> {
         engine: &mut Engine,
     ) -> anyhow::Result<(wgpu::TextureView, Duration)> {
         let neural = &self.settings.neural;
-        let conditioning = Conditioning {
-            local_tone: neural.local_tone,
-            local_structure: neural.local_structure,
-            skin_structure: neural.skin_structure,
-        };
+        let conditioning = conditioning(neural);
         let work = if engine.key.size == self.context.source {
             picture.clone()
         } else {
@@ -374,15 +369,23 @@ impl Processing<'_> {
         let pictures = recorder.passes().bind_pictures(recorder.device(), &work, &work);
         let mut elapsed = Duration::ZERO;
         for pass in 0..neural.passes {
-            let exchange = if pass == 0 { Exchange::Fill } else { Exchange::FeedBack };
+            let is_first = pass == 0;
+            let exchange = if is_first { Exchange::Fill } else { Exchange::FeedBack };
             recorder.compute(recorder.passes().exchange(exchange), &[&pictures, &engine.writable], engine.key.size);
+            if is_first {
+                self.stability.show(recorder, &pictures);
+            }
             recorder.submit_and_wait()?;
+
+            if is_first {
+                self.stability.start()?;
+            }
             elapsed += engine.run(&conditioning)?;
             recorder.see_other_queue();
         }
 
         let blended = self.targets.get(recorder.device(), Slot::Blended, self.context.source);
-        match self.stability.record(recorder, &work, &engine.readable) {
+        match self.stability.record(recorder, &work, &engine.readable)? {
             Some(steady) => recorder.draw(recorder.passes().draw(Draw::BlendSteady), picture, &steady, &blended, &[]),
             None => {
                 recorder.draw(recorder.passes().draw(Draw::Blend), picture, &work, &blended, &[&engine.readable]);

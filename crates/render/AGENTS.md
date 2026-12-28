@@ -3,7 +3,7 @@
 ## GPU
 
 - A `Renderer` lives on one thread, the one that submits to `gpu.queue`. Only the loads of the network and of RTX Video run elsewhere.
-- On Linux the device is opened by hand (`gpu/vulkan.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine. Without a second queue, the neural pass is unavailable; do not share queue 0.
+- On Linux the device is opened by hand (`gpu/vulkan.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine, and a queue of the optical flow family when there is one. Without a second queue, the neural pass is unavailable; do not share queue 0.
 - wgpu does not know about the engine's queue, nor about CUDA: submit and wait before `NeuralPass::run` and `SuperResolution::run`, and put a memory barrier before what reads its output.
 - An engine that cannot open or run degrades to a picture without it, with a reason for the UI. It never fails the frame.
 - At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the setting to settle.
@@ -17,10 +17,10 @@
 
 ## Stability
 
-- `stability.rs` averages what the network changed, never the picture: the source goes through untouched, so nothing of it can trail. Giving the network its own past, as NVIDIA's runtime does, was measured and is worse on video.
+- `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. Without that hardware there is no stability, and no home made search replaces it.
+- `stability.rs` averages what the network changed, never the picture: the source goes through untouched, so nothing of it can trail. Giving the network its own past, as NVIDIA's runtime does, was measured with the same motion: on film it shimmers more and trails more, alone or added to the average.
 - It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.
-- Cuts, seeks and a return from hidden are recognised from the picture. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
-- A frame delivered twice returns the same result. The engine still runs on it.
+- Nothing detects a cut: the shader trusts the past pixel by pixel, where the moved picture matches the new one. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
 
 ## Testing
 

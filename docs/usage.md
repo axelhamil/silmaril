@@ -77,15 +77,16 @@ These need [the model](model.md).
 | --- | --- | --- | --- |
 | `neural.enabled` | `on`, `off` | `on` | Runs the network |
 | `neural.network` | `small`, `full` | `small` | `full` has a stronger effect and takes about 1.7 times as long |
+| `neural.style` | `standard`, `bold`, `cool` | `standard` | Which of the 3 looks the network learned. `bold` has more contrast and warmer faces, `cool` has deeper shadows. Both go far from the original |
 | `neural.intensity` | 0 to 1 | 0.7 | Blend towards the picture of the network |
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
-| `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off |
+| `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
 | `neural.passes` | 1 to 4 | 1 | Runs the network again on its own result; each pass costs as much as the first |
 | `neural.work-size` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: about 3 times slower on a 4K video. The picture itself is never reduced |
-| `neural.work-scale` | 0.25 to 1 | 1 | Share of the work size. Lower is faster |
+| `neural.work-scale` | 0.25 to 1 | 1 | Share of the work size. Lower is faster. NVIDIA stays between 0.5 and 1 |
 | `neural.local-tone` | -1 to 1 | 1 | Conditioning of the network: light |
-| `neural.local-structure` | -1 to 1 | 1 | Conditioning of the network: detail |
-| `neural.skin-structure` | -1 to 1 | -1 | Conditioning of the network: detail on skin |
+| `neural.local-structure` | 0 to 1 | 1 | Conditioning of the network: detail |
+| `neural.skin-structure` | -1 to 1 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.local-structure` |
 
 ### Detail
 

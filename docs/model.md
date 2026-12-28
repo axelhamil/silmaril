@@ -23,7 +23,7 @@ It was trained for games, not for video. On film it can add texture that was nev
 - An NVIDIA RTX 40 or newer, with a driver that offers Vulkan 1.3 and `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` and `VK_NV_shader_sm_builtins`. Only an RTX 5070 Ti with driver 620.85.02 has been tried.
 - `nvngx_dlssnr.dll`, build 310.9.16, from NVIDIA: see below.
 
-If something is missing, Silmaril says what and goes on with FSR 1.
+`VK_NV_optical_flow` is used too when the driver offers it: without it, the network runs but its detail can shimmer. If anything else is missing, Silmaril says what and goes on with FSR 1.
 
 ## Get it and import it
 

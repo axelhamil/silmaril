@@ -23,7 +23,7 @@ Il a été entraîné pour les jeux, pas pour la vidéo. Sur un film, il peut aj
 - Une carte NVIDIA RTX 40 ou plus récente, avec un pilote qui propose Vulkan 1.3 et `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` et `VK_NV_shader_sm_builtins`. Seule une RTX 5070 Ti avec le pilote 620.85.02 a été essayée.
 - `nvngx_dlssnr.dll`, version 310.9.16, de NVIDIA : voir plus bas.
 
-S'il manque quelque chose, Silmaril dit quoi et continue avec FSR 1.
+`VK_NV_optical_flow` sert aussi quand le pilote le propose : sans lui, le réseau tourne mais son détail peut scintiller. S'il manque autre chose, Silmaril dit quoi et continue avec FSR 1.
 
 ## La récupérer et l'importer
 

@@ -1,7 +1,7 @@
 //! Platforms without the neural engine.
 
 use anyhow::bail;
-use silmaril_neural::{NeuralPass, VulkanHandles};
+use silmaril_neural::{NeuralPass, OpticalFlow, VulkanHandles};
 use silmaril_vsr::{PictureBuffer, VulkanDevice};
 
 pub(crate) const BACKENDS: wgpu::Backends = wgpu::Backends::PRIMARY;
@@ -28,6 +28,18 @@ pub(crate) fn import_neural_buffers(
     _size: (u32, u32),
 ) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
     bail!("the neural pass is not supported on this platform")
+}
+
+pub(crate) fn open_flow(_device: &wgpu::Device, _size: (u32, u32)) -> anyhow::Result<OpticalFlow> {
+    bail!("the optical flow is not supported on this platform")
+}
+
+pub(crate) fn import_flow_buffers(
+    _device: &wgpu::Device,
+    _flow: &OpticalFlow,
+    _size: (u32, u32),
+) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
+    bail!("the optical flow is not supported on this platform")
 }
 
 pub(crate) fn see_other_queue(_device: &wgpu::Device) -> Option<wgpu::CommandBuffer> {

@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
 //! and the documentation all read them here.
 
-use crate::{Network, Upscaler, VideoQuality, WorkSize};
+use crate::{Network, Style, Upscaler, VideoQuality, WorkSize};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,6 +142,33 @@ choices!(Network {
     },
 });
 
+choices!(Style {
+    Standard => ChoiceOption {
+        name: "standard",
+        label: "Standard",
+        summary: "Best for most videos",
+        detail: "The default of NVIDIA, and the look of every preset.",
+        cost: None,
+        recommended: true,
+    },
+    Bold => ChoiceOption {
+        name: "bold",
+        label: "Bold",
+        summary: "Stronger light, warmer faces",
+        detail: "More contrast and more fine detail. On animation it adds texture to flat areas and turns skin yellow.",
+        cost: None,
+        recommended: false,
+    },
+    Cool => ChoiceOption {
+        name: "cool",
+        label: "Cool",
+        summary: "Deeper shadows, cooler tones",
+        detail: "Darker films with less fine detail. On animation, sharper lines.",
+        cost: None,
+        recommended: false,
+    },
+});
+
 choices!(WorkSize {
     Auto => ChoiceOption {
         name: "auto",
@@ -156,7 +183,7 @@ choices!(WorkSize {
         label: "No limit",
         summary: "For finer detail on 4K videos",
         detail: "The size of the video. Too slow for a 4K video at 60 frames per second.",
-        cost: None,
+        cost: Some("Heavy on a 4K video"),
         recommended: false,
     },
 });
@@ -187,6 +214,7 @@ mod tests {
         assert_names_match_the_file::<Upscaler>();
         assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
+        assert_names_match_the_file::<Style>();
         assert_names_match_the_file::<WorkSize>();
     }
 }

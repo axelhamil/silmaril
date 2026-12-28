@@ -59,6 +59,7 @@ struct Frame {
     local_tone: f32,
     local_structure: f32,
     skin_structure: f32,
+    style: f32,
     seed: u32,
 }
 
@@ -156,6 +157,7 @@ impl Pass {
             local_tone: conditioning.local_tone,
             local_structure: conditioning.local_structure,
             skin_structure: conditioning.skin_structure,
+            style: f32::from(conditioning.style),
             seed,
         };
         let mut report = FrameReport::default();

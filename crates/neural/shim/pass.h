@@ -37,6 +37,7 @@ struct SilmarilFrame {
   float localTone;
   float localStructure;
   float skinStructure;
+  float style;
   uint32_t seed;
 };
 

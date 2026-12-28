@@ -303,16 +303,45 @@ fn stability_calms_a_still_shot() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The same shot, seen by a camera that turns.
 #[test]
-fn a_frame_delivered_twice_does_not_move() -> anyhow::Result<()> {
+fn stability_follows_a_moving_picture() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
-    let [first, second, third] = [0, 1, 2].map(noisy_shot);
+    let wall = |x: u32, y: u32| {
+        let (x, y) = (x as f32, y as f32);
+        let shape = (x / 9.0).sin() * (y / 7.0).cos() + (x / 31.0 + y / 23.0).sin();
+        [(120.0 + 45.0 * shape) as u8; 3]
+    };
+    let pan: Vec<_> = (0..12).map(|index| picture_of(|x, y| wall(x + index * PAN, y))).collect();
+    let shimmer = |stability| {
+        let outputs = enhance(&gpu, &models, stability, &pan)?;
+        anyhow::Ok(difference_along_the_pan(&outputs[10], &outputs[11]))
+    };
 
-    let once = enhance(&gpu, &models, 1.0, &[first.clone(), second.clone(), third.clone()])?;
-    let twice = enhance(&gpu, &models, 1.0, &[first, second.clone(), second, third])?;
+    let (calmed, raw) = (shimmer(1.0)?, shimmer(0.0)?);
 
-    assert!(twice[2] == twice[1]);
-    assert!(twice[3] == once[2]);
+    assert!(calmed < raw * 0.6, "{calmed} against {raw}");
+    Ok(())
+}
+
+/// In pixels per frame, to the left. More than the reach of a search around the pixel itself.
+const PAN: u32 = 11;
+
+fn difference_along_the_pan(before: &Picture, now: &Picture) -> f32 {
+    let rows = before.pixels.chunks(CLIP.0 as usize).zip(now.pixels.chunks(CLIP.0 as usize));
+    let pairs = rows.flat_map(|(before, now)| before.iter().skip(PAN as usize).zip(now));
+    pairs.map(|(before, now)| f32::from(before[1].abs_diff(now[1]))).sum()
+}
+
+#[test]
+fn a_frame_delivered_twice_hardly_moves() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let [first, second] = [0, 1].map(noisy_shot);
+
+    let shown = enhance(&gpu, &models, 1.0, &[first, second.clone(), second])?;
+
+    let step = mean_difference(&shown[2], &shown[1]);
+    assert!(step < 0.25, "{step} levels");
     Ok(())
 }
 

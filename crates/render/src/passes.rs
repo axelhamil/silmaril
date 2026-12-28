@@ -112,8 +112,8 @@ pub(crate) struct Passes {
 impl Passes {
     pub fn new(device: &wgpu::Device, target_format: wgpu::TextureFormat) -> Self {
         let pictures = pictures_layout(device);
-        let writable_field = field_layout(device, wgpu::ShaderStages::COMPUTE, false);
-        let readable_field = field_layout(device, wgpu::ShaderStages::FRAGMENT, true);
+        let writable_field = buffers_layout(device, wgpu::ShaderStages::COMPUTE, &[false, true]);
+        let readable_field = buffers_layout(device, wgpu::ShaderStages::FRAGMENT, &[true, true]);
 
         let writing = pipeline_layout(device, &[Some(&pictures), Some(&writable_field)]);
 
@@ -160,6 +160,18 @@ impl Passes {
         draw_pass(device, &self.pictures, extra, label, source, format)
     }
 
+    /// A pass on the picture, bound as those of [`Draw`], and on the buffers of `extra`. `label` is also its entry point.
+    pub fn create_compute(
+        &self,
+        device: &wgpu::Device,
+        label: &'static str,
+        source: &'static str,
+        extra: &wgpu::BindGroupLayout,
+    ) -> ComputePass {
+        let layout = pipeline_layout(device, &[Some(&self.pictures), Some(extra)]);
+        compute_pass(device, &layout, &module(device, label, source), label)
+    }
+
     /// Layout of the buffers of the network once it ran.
     pub fn readable_field(&self) -> &wgpu::BindGroupLayout {
         &self.readable_field
@@ -203,16 +215,7 @@ impl Passes {
         input: &wgpu::Buffer,
         output: &wgpu::Buffer,
     ) -> (wgpu::BindGroup, wgpu::BindGroup) {
-        let bind = |layout| {
-            device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("neural field"),
-                layout,
-                entries: &[
-                    wgpu::BindGroupEntry { binding: 0, resource: input.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 1, resource: output.as_entire_binding() },
-                ],
-            })
-        };
+        let bind = |layout| bind_buffers(device, layout, &[input, output]);
         (bind(&self.writable_field), bind(&self.readable_field))
     }
 }
@@ -244,12 +247,13 @@ fn pictures_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
     })
 }
 
-fn field_layout(
+/// Storage buffers, each read only or not.
+pub(crate) fn buffers_layout(
     device: &wgpu::Device,
     visibility: wgpu::ShaderStages,
-    is_input_read_only: bool,
+    are_read_only: &[bool],
 ) -> wgpu::BindGroupLayout {
-    let entry = |binding, read_only| wgpu::BindGroupLayoutEntry {
+    let entry = |(binding, &read_only)| wgpu::BindGroupLayoutEntry {
         binding,
         visibility,
         ty: wgpu::BindingType::Buffer {
@@ -259,10 +263,20 @@ fn field_layout(
         },
         count: None,
     };
-    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("neural field"),
-        entries: &[entry(0, is_input_read_only), entry(1, true)],
-    })
+    let entries: Vec<_> = (0..).zip(are_read_only).map(entry).collect();
+    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("buffers"), entries: &entries })
+}
+
+pub(crate) fn bind_buffers(
+    device: &wgpu::Device,
+    layout: &wgpu::BindGroupLayout,
+    buffers: &[&wgpu::Buffer],
+) -> wgpu::BindGroup {
+    let entries: Vec<_> = (0..)
+        .zip(buffers)
+        .map(|(binding, buffer)| wgpu::BindGroupEntry { binding, resource: buffer.as_entire_binding() })
+        .collect();
+    device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("buffers"), layout, entries: &entries })
 }
 
 fn pipeline_layout(device: &wgpu::Device, groups: &[Option<&wgpu::BindGroupLayout>]) -> wgpu::PipelineLayout {

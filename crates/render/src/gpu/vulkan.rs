@@ -4,7 +4,7 @@ use std::ffi::CStr;
 
 use anyhow::{Context, bail};
 use ash::{ext, khr, vk};
-use silmaril_neural::{DeviceFeatures, NeuralPass, VulkanHandles};
+use silmaril_neural::{DeviceFeatures, FlowHandles, NeuralPass, OpticalFlow, VulkanHandles};
 use silmaril_vsr::{PictureBuffer, VulkanDevice};
 use wgpu_hal::api::Vulkan;
 
@@ -14,6 +14,11 @@ pub(crate) const BACKENDS: wgpu::Backends = wgpu::Backends::VULKAN;
 const QUEUE_FAMILY: u32 = 0;
 /// Queue 0 is wgpu's. The engine gets its own, so that a build on a worker thread never races with a frame.
 const NEURAL_QUEUE: u32 = 1;
+
+/// Four `f32` per pixel.
+const NEURAL_BYTES: u64 = 16;
+/// A BGRA8 pixel, or a vector.
+const FLOW_BYTES: u64 = 4;
 
 /// On top of what wgpu-hal enables by itself, which covers the import of dmabufs.
 const INTEROP_EXTENSIONS: [&CStr; 2] = [khr::external_semaphore_fd::NAME, ext::queue_family_foreign::NAME];
@@ -44,8 +49,10 @@ pub(crate) fn open(
 ) -> anyhow::Result<(wgpu::Device, wgpu::Queue)> {
     // SAFETY: the guard is dropped at the end of the function, before the adapter.
     let hal = unsafe { adapter.as_hal::<Vulkan>() }.context("the adapter is not a Vulkan one")?;
-    let extensions = device_extensions(&hal, descriptor.required_features, with_neural);
-    let raw = create_device(&hal, descriptor.required_features, &extensions, with_neural)?;
+    let flow_family = flow_family(&hal).filter(|_| with_neural);
+    let mut extensions = device_extensions(&hal, descriptor.required_features, with_neural);
+    extensions.extend(flow_family.map(|_| OpticalFlow::EXTENSION));
+    let raw = create_device(&hal, descriptor.required_features, &extensions, with_neural, flow_family)?;
 
     // SAFETY: `raw` was created from this adapter with these extensions, wgpu's features and family; wgpu now owns it.
     let opened = unsafe {
@@ -63,6 +70,12 @@ pub(crate) fn open(
 
     // SAFETY: `opened` comes from this adapter, with the features of `descriptor`.
     Ok(unsafe { adapter.create_device_from_hal::<Vulkan>(opened, descriptor) }?)
+}
+
+/// The optical flow is only used beside the network.
+fn flow_family(hal: &wgpu_hal::vulkan::Adapter) -> Option<u32> {
+    // SAFETY: the physical device comes from this live instance, which wgpu creates for Vulkan 1.3.
+    unsafe { OpticalFlow::queue_family(hal.shared_instance().raw_instance(), hal.raw_physical_device()) }
 }
 
 fn device_extensions(
@@ -88,17 +101,26 @@ fn create_device(
     features: wgpu::Features,
     extensions: &[&'static CStr],
     with_neural: bool,
+    flow_family: Option<u32>,
 ) -> anyhow::Result<ash::Device> {
     let names: Vec<_> = extensions.iter().map(|name| name.as_ptr()).collect();
     let priorities: &[f32] = if with_neural { &[1.0, 1.0] } else { &[1.0] };
-    let queues = [vk::DeviceQueueCreateInfo::default().queue_family_index(QUEUE_FAMILY).queue_priorities(priorities)];
+    let queue = |family, priorities| {
+        vk::DeviceQueueCreateInfo::default().queue_family_index(family).queue_priorities(priorities)
+    };
+    let mut queues = vec![queue(QUEUE_FAMILY, priorities)];
+    queues.extend(flow_family.map(|family| queue(family, &[1.0])));
 
     let mut wgpu_features = hal.physical_device_features(extensions, features);
     let mut neural_features = DeviceFeatures::default();
+    let mut flow_features = vk::PhysicalDeviceOpticalFlowFeaturesNV::default().optical_flow(true);
     let info = vk::DeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&names);
     let mut info = wgpu_features.add_to_device_create(info);
+    if flow_family.is_some() {
+        info = info.push_next(&mut flow_features);
+    }
     if with_neural {
-        // SAFETY: every struct of the chain was pushed by wgpu-hal and is still borrowed.
+        // SAFETY: every struct of the chain was pushed by wgpu-hal or above, and is still borrowed.
         info = unsafe { neural_features.enable(info) };
     }
 
@@ -126,8 +148,38 @@ pub(crate) fn import_neural_buffers(
     pass: &NeuralPass,
     size: (u32, u32),
 ) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
-    let input = import_buffer(device, "neural input", pass.input(), size)?;
-    let output = import_buffer(device, "neural output", pass.output(), pass.full_size())?;
+    let input = import_buffer(device, "neural input", pass.input(), size, NEURAL_BYTES)?;
+    let output = import_buffer(device, "neural output", pass.output(), pass.full_size(), NEURAL_BYTES)?;
+    Ok((input, output))
+}
+
+/// Only succeeds on a device opened with the neural extensions, on a GPU with the hardware for it.
+pub(crate) fn open_flow(device: &wgpu::Device, (width, height): (u32, u32)) -> anyhow::Result<OpticalFlow> {
+    // SAFETY: only handles are copied out; whoever uses them keeps the device alive.
+    let hal = unsafe { device.as_hal::<Vulkan>() }.context("the device is not a Vulkan one")?;
+    if !hal.enabled_device_extensions().contains(&OpticalFlow::EXTENSION) {
+        bail!("the GPU driver has no optical flow");
+    }
+
+    let instance = hal.shared_instance().raw_instance().clone();
+    let physical_device = hal.raw_physical_device();
+    // SAFETY: both handles are live.
+    let queue_family = unsafe { OpticalFlow::queue_family(&instance, physical_device) }.context("no optical flow")?;
+    let device = hal.raw_device().clone();
+    let handles = FlowHandles { instance, physical_device, device, queue_family, caller_family: QUEUE_FAMILY };
+    // SAFETY: the device was opened with the extension, its feature and this queue, which only the renderer uses.
+    unsafe { OpticalFlow::new(handles, width, height) }
+}
+
+/// The input and the output of `flow` as wgpu buffers. They must be dropped before it.
+pub(crate) fn import_flow_buffers(
+    device: &wgpu::Device,
+    flow: &OpticalFlow,
+    (width, height): (u32, u32),
+) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
+    let squares = (width.div_ceil(OpticalFlow::GRID), height.div_ceil(OpticalFlow::GRID));
+    let input = import_buffer(device, "optical flow input", flow.input(), (width, height), FLOW_BYTES)?;
+    let output = import_buffer(device, "optical flow output", flow.output(), squares, FLOW_BYTES)?;
     Ok((input, output))
 }
 
@@ -136,13 +188,14 @@ fn import_buffer(
     label: &str,
     raw: vk::Buffer,
     (width, height): (u32, u32),
+    bytes: u64,
 ) -> anyhow::Result<wgpu::Buffer> {
     if raw == vk::Buffer::null() || width == 0 || height == 0 {
         bail!("the engine has no {label}");
     }
     let descriptor = wgpu::BufferDescriptor {
         label: Some(label),
-        size: u64::from(width) * u64::from(height) * size_of::<[f32; 4]>() as u64,
+        size: u64::from(width) * u64::from(height) * bytes,
         usage: wgpu::BufferUsages::STORAGE,
         mapped_at_creation: false,
     };

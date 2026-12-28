@@ -1,20 +1,35 @@
 // Averages what the network changed over time, along the motion of the picture.
-@group(1) @binding(0) var motion: texture_2d<f32>;
-@group(1) @binding(1) var history: texture_2d<f32>;
-@group(1) @binding(2) var verdict: texture_2d<f32>;
+@group(1) @binding(0) var history: texture_2d<f32>;
 @group(2) @binding(0) var<storage, read> field: array<vec4f>;
 @group(2) @binding(1) var<storage, read> head: array<vec4f>;
+@group(3) @binding(0) var<storage, read> vectors: array<i32>;
 
-// Below, the frame was delivered twice. The previous picture is kept in 8 bits, hence more than half a level.
-const SAME = 0.6 / 255.0;
-// Share of the picture that comes from nowhere above which the shot changed. A cut gives 0.5 to 0.9, fast motion 0.3.
-const CUT = 0.42;
+// Side of the square of pixels that share a vector, `OpticalFlow::GRID`.
+const GRID = 4;
 // How far a pixel may be from the previous picture, moved, to be fully trusted, then to be another surface.
 const KNOWN = 2.0 / 255.0;
 const UNKNOWN = 8.0 / 255.0;
 // The past stays within that many standard deviations of what the network says around the pixel, plus a rounding error.
 const SPREAD = 1.5;
 const SLACK = 0.5 / 255.0;
+
+// Two signed halves of 16 bits, in 1/32 of a pixel.
+fn vector_at(square: vec2i) -> vec2f {
+  let squares = (vec2i(params.work_size) + GRID - 1) / GRID;
+  let inside = clamp(square, vec2i(0), squares - 1);
+  let vector = vectors[inside.y * squares.x + inside.x];
+  return vec2f(f32((vector << 16u) >> 16u), f32(vector >> 16u)) / 32.0;
+}
+
+// Where the pixel was in the previous picture, relative to where it is.
+fn shift_at(at: vec2i) -> vec2f {
+  let place = (vec2f(at) + 0.5) / f32(GRID) - 0.5;
+  let square = vec2i(floor(place));
+  let part = fract(place);
+  let above = mix(vector_at(square), vector_at(square + vec2i(1, 0)), part.x);
+  let below = mix(vector_at(square + vec2i(0, 1)), vector_at(square + 1), part.x);
+  return mix(above, below, part.y);
+}
 
 fn change_at(at: vec2i) -> vec3f {
   let size = vec2i(params.work_size);
@@ -78,16 +93,11 @@ fn bound(past: vec3f, at: vec2i) -> vec3f {
 @fragment
 fn stabilize(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let at = vec2i(position.xy);
-  let judged = textureLoad(verdict, vec2i(0), 0);
-  if (params.stability > 0.0 && judged.g < SAME) {
-    return textureLoad(history, at, 0);
-  }
-
   let current = change_at(at);
-  let shift = load(motion, at / 2).rg * 2.0;
+  let shift = shift_at(at);
   let origin = position.xy + shift;
   let is_inside = all(origin >= vec2f(0.0)) && all(origin <= params.work_size);
-  if (params.stability == 0.0 || judged.r > CUT || !is_inside) {
+  if (params.stability == 0.0 || !is_inside) {
     return vec4f(current, 1.0);
   }
 

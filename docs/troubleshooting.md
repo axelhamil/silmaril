@@ -7,7 +7,7 @@ Run `silmaril doctor` first: it says what works on this machine and what is miss
 | What you see | Why, and what to do |
 | --- | --- |
 | The window is captured black | The video is protected by DRM (Netflix and the like). Silmaril does not work around it. |
-| The picture is soft | `source-height` is not the height of the video. Check the quality in the player (720p, 1080p) and set the same number. |
+| The picture is soft | `source-height` is not the height of the video. Check the quality in the player (720p, 1080p) and set the same number: 2160 for a 4K video, or it is brought down to 1080. |
 | Halos around edges | Too much sharpening: lower `detail.sharpness`. Halos already in the video get stronger too. |
 | Faces or colours look wrong | Lower `neural.intensity`, and keep `neural.keep-colors` at 1. The network was trained for games. |
 | Detail shimmers | Raise `neural.stability`, or lower `neural.intensity`. |
