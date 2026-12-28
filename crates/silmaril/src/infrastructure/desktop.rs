@@ -3,7 +3,7 @@ use silmaril_render::Gpu;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        ports::{GpuProbe, GpuReport, WindowCatalog},
+        ports::{DesktopReport, GpuProbe, GpuReport, WindowCatalog},
     },
     domain::window::Window,
 };
@@ -19,6 +19,12 @@ impl WindowCatalog for Desktop {
             .into_iter()
             .map(|window| Window { app: window.app, title: window.title, focused: window.focused })
             .collect())
+    }
+
+    fn desktop(&self) -> AppResult<DesktopReport> {
+        let mechanism = silmaril_platform::mechanism().map_err(AppError::Windows)?;
+
+        Ok(DesktopReport { name: mechanism.name.to_owned(), limit: mechanism.limit })
     }
 }
 

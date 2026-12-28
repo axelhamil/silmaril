@@ -31,8 +31,12 @@ tooling/ci/check-forbidden-files.sh
 ## Code
 
 - Each crate's `lib.rs` is its public contract.
-- Silmaril orchestrates, it does not invent image processing. Before writing an algorithm or a shader, look for the brick that already does it: NVIDIA (driver, hardware, network), AMD FidelityFX, an MIT compatible library. Plug it in behind its port, in the crate that owns the job.
-- Home made processing needs a reason written in the commit: no usable brick, or a measured gain. It stays replaceable behind the same port, and goes away when a brick does as well.
+- No home made image processing, not even with a good reason. Silmaril only integrates recognised work: NVIDIA (driver, hardware, network), AMD FidelityFX, or an implementation under a permissive licence (MIT, BSD, Apache-2.0, Zlib, CC0). Plug it in behind its port, in the crate that owns the job.
+- A port is faithful: source URL, commit and licence at the top of the file, notice in `THIRD_PARTY_NOTICES.md`, and a comparison with the output of the original wherever it can run.
+- We only write the plumbing (formats, copies, standard resizing, mixing 2 pictures by a factor) and textbook formulas as published, with their reference.
+- Nothing recognised does the job: the setting does not exist, even if another app has it. The one exception is the stability of DLSS 5 (`stability.rs`), because nothing ready made averages what the network changed.
+- The user always has the choice: when several recognised methods do a job and look different, offer them all, with off and one recommended. A method is left out only if it cannot run, its licence forbids it, or it looks the same as another; say which in the PR.
+- Every setting is wired, with a test that proves its effect, has one plain name everywhere, and a tooltip that says what it does, which way to move it and the best choice.
 - The workspace builds on Linux and macOS: the neural engine and RTX Video are Linux only, behind stubs, so callers need no `cfg`.
 - Docs follow the code in the same PR, in English and French where the page has both.
 - No em dash or en dash anywhere.

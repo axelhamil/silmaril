@@ -27,6 +27,8 @@ pub struct PanelState {
     /// Between the click on start and the first news of the overlay.
     pub is_launching: bool,
     pub windows: Vec<Window>,
+    /// What the user must know before starting on this desktop.
+    pub desktop_limit: Option<String>,
     pub window: Option<Window>,
     pub machine: Machine,
     pub is_importing: bool,

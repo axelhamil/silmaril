@@ -7,7 +7,12 @@
 
 <h3 align="center">Sharper video in any window, live.</h3>
 
-<p align="center">A free, open source app for Linux and macOS that sharpens and upscales what is playing, with FSR 1 on any graphics card, RTX Video and DLSS 5 on an NVIDIA RTX under Linux.</p>
+<p align="center">A free, open source app that sharpens and upscales the video playing on your screen.</p>
+
+<p align="center">
+  <b>Linux</b>: DLSS 5 and RTX Video on an NVIDIA RTX, FSR 1 and Anime4K on any graphics card.<br>
+  <b>macOS</b>: FSR 1 and Anime4K only. No DLSS 5, no RTX Video.
+</p>
 
 <p align="center"><a href="README.fr.md">Français</a></p>
 
@@ -31,14 +36,14 @@
 
 - **Any window.** YouTube or Twitch in your browser, a video player: the result shows right above it, and clicks and keys go through.
 - **FSR 1 and sharpening**, on any Vulkan GPU and on macOS. Nothing else to install.
-- **RTX Video**, NVIDIA's upscaler for compressed video, on an RTX card under Linux. It is the default once [one command](docs/rtx-video.md) has installed it; FSR 1 stands in without it.
-- **DLSS 5**, optional, on an NVIDIA RTX 40 or newer under Linux, with [a file you supply](#the-dlss-5-model).
+- **RTX Video** (Linux only), NVIDIA's upscaler for compressed video, on an RTX card. It is the default once [one command](docs/rtx-video.md) has installed it; FSR 1 stands in without it.
+- **DLSS 5** (Linux only), optional, on an NVIDIA RTX 40 or newer, with [a file you supply](#the-dlss-5-model).
 - **Anime4K**, optional, an upscaler for cartoons and anime that can also firm up soft lines, on any graphics card.
 - **The real height of the video**, found by itself: it follows the quality you pick in the player.
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
 - **Banding, grain and colours**, down to curves, a colour mixer, colour wheels and `.cube` looks, and a split view to compare with the original.
 
-It is made for video, not for games.
+It is made for video, not for games. For games on Windows, see [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), a separate project: the two complement each other.
 
 ## Install
 
@@ -141,15 +146,19 @@ It is a matter of taste, and everything can be set in the app. DLSS 5 also rewor
 
 ## The DLSS 5 model
 
+Linux only, on an NVIDIA RTX 40 or newer. There is no DLSS 5 on macOS.
+
 The network keeps the size of the picture: it reworks light and detail, and the upscaler enlarges it. It was trained for games, so on video it can alter faces and colours; the intensity and the colour preservation are there to hold it back.
 
-You need `nvngx_dlssnr.dll`, build 310.9.16. NVIDIA publishes it in [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1): download `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 MB) and take the DLL out of it. Its use is up to NVIDIA's terms.
+Silmaril runs the network with an open source Vulkan engine, [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), without Wine or Proton. What it learned, its weights, belongs to NVIDIA and only exists inside a Windows file, so you supply that file once and Silmaril reads the weights out of it.
+
+The file is `nvngx_dlssnr.dll`, build 310.9.16. NVIDIA publishes it in [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1): download `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 MB) and take the DLL out of it. Its use is up to NVIDIA's terms.
 
 ```sh
 silmaril model import path/to/nvngx_dlssnr.dll
 ```
 
-The file is only read, never executed. **Silmaril ships no NVIDIA file.** It is an unofficial project, not affiliated with or endorsed by NVIDIA. More in [the model guide](docs/model.md).
+The DLL is never executed. **Silmaril ships no NVIDIA file.** It is an unofficial project, not affiliated with or endorsed by NVIDIA. More in [the model guide](docs/model.md).
 
 ## Performance
 
@@ -176,11 +185,26 @@ All of them hold 60 fps, on the same card. Measured in a nested Hyprland with a 
 | | FSR 1, Anime4K, sharpening, colours | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | yes, developed on 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 or newer |
-| Linux x86_64, other Wayland compositors | untested | untested | untested |
+| Linux x86_64, [other desktops](docs/desktops.md) | overlay on KDE, Sway, COSMIC and X11, in fullscreen or in a separate window elsewhere. Tried in test sessions only | NVIDIA RTX | NVIDIA RTX 40 or newer |
 | macOS 14 or newer | builds in CI, never tried on a real Mac | no | no |
-| Windows | no | no | no |
+| Windows | [planned](#what-comes-next) | planned | planned |
 
 The only NVIDIA card tried is an RTX 5070 Ti. Firefox is untested.
+
+## What comes next
+
+- **0.1.0**
+  - More settings with wider ranges, and presets by use: YouTube, Twitch, films, sport, animation.
+- **0.2**
+  - Frame generation, for smoother motion.
+  - Ready to use packages in each release, installed by opening them, with a step by step guide for each system.
+  - Updates from the app, without a terminal.
+- **0.2 or 0.3**
+  - Windows.
+- **Being studied**
+  - Files: enhance a video or a picture and save the result.
+  - Plugins: OBS for streams and webcams, and OpenFX for editors such as DaVinci Resolve.
+  - Cloud gaming and remote play, which reach you as compressed video: the delay has to be measured first.
 
 ## How it works
 

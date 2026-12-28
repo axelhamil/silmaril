@@ -11,27 +11,48 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
-use super::wayland::{LayerState, Wayland};
+use super::{LayerState, Link, Wayland, create_surface, to_physical};
+use crate::linux::ports::{Placement, Screen};
 
 const NAMESPACE: &str = "silmaril";
 
-/// Logical pixels, from the top left corner of the screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Rect {
-    pub x: i32,
-    pub y: i32,
-    pub width: u32,
-    pub height: u32,
+/// The overlay on wlr-layer-shell, with the connection it lives on.
+pub struct LayerOverlay {
+    overlay: Overlay,
+    wayland: Link,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Placement {
-    pub output: String,
-    /// `None` covers the whole screen.
-    pub window: Option<Rect>,
+impl LayerOverlay {
+    pub fn is_offered(wayland: &Link) -> bool {
+        let wayland = wayland.borrow();
+        wayland.offers::<ZwlrLayerShellV1>() && wayland.offers::<WpViewporter>()
+    }
+
+    pub fn new(wayland: &Link, placement: Option<Placement>) -> anyhow::Result<Self> {
+        let overlay = Overlay::new(&mut wayland.borrow_mut(), placement)?;
+        Ok(Self { overlay, wayland: wayland.clone() })
+    }
 }
 
-pub struct Overlay {
+impl Screen for LayerOverlay {
+    fn surface(&self, instance: &wgpu::Instance) -> anyhow::Result<wgpu::Surface<'static>> {
+        create_surface(instance, &self.wayland.borrow().connection, &self.overlay.surface)
+    }
+
+    fn size(&self) -> (u32, u32) {
+        self.overlay.physical
+    }
+
+    fn place(&mut self, placement: Option<Placement>) -> anyhow::Result<bool> {
+        self.overlay.place(&mut self.wayland.borrow_mut(), placement)
+    }
+
+    fn update(&mut self) -> Option<(u32, u32)> {
+        self.overlay.update(&mut self.wayland.borrow_mut())
+    }
+}
+
+struct Overlay {
     layer: ZwlrLayerSurfaceV1,
     fractional: Option<WpFractionalScaleV1>,
     viewport: WpViewport,
@@ -43,7 +64,7 @@ pub struct Overlay {
 }
 
 impl Overlay {
-    pub fn new(wayland: &mut Wayland, placement: Option<Placement>) -> anyhow::Result<Self> {
+    fn new(wayland: &mut Wayland, placement: Option<Placement>) -> anyhow::Result<Self> {
         let placement = placement.context("the screen of the window is unknown")?;
         let compositor: WlCompositor = wayland.require(4)?;
         let viewporter: WpViewporter = wayland.require(1)?;
@@ -67,16 +88,8 @@ impl Overlay {
         Ok(overlay)
     }
 
-    pub fn surface(&self) -> &WlSurface {
-        &self.surface
-    }
-
-    pub fn size(&self) -> (u32, u32) {
-        self.physical
-    }
-
     /// Follows the window; tells whether the overlay lost its image on the way.
-    pub fn place(&mut self, wayland: &mut Wayland, placement: Option<Placement>) -> anyhow::Result<bool> {
+    fn place(&mut self, wayland: &mut Wayland, placement: Option<Placement>) -> anyhow::Result<bool> {
         let Some(placement) = placement else { return Ok(false) };
         let is_closed = wayland.state.layer.closed;
         let is_settled = placement == self.placement && !is_closed;
@@ -95,7 +108,7 @@ impl Overlay {
     }
 
     /// Applies what the compositor asked for; returns the new size in physical pixels when it changed.
-    pub fn update(&mut self, wayland: &mut Wayland) -> Option<(u32, u32)> {
+    fn update(&mut self, wayland: &mut Wayland) -> Option<(u32, u32)> {
         self.acknowledge(wayland);
 
         let scale = self.scale_120(wayland);
@@ -198,8 +211,4 @@ fn create_layer(
     layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     layer.set_exclusive_zone(-1);
     Ok(layer)
-}
-
-fn to_physical(logical: u32, scale_120: u32) -> u32 {
-    (logical * scale_120 + 60) / 120
 }

@@ -90,6 +90,7 @@ impl PanelController {
         let state = PanelState {
             machine: Machine { imported: use_cases.models.imported(), ..Machine::default() },
             rtx_video_offer: use_cases.rtx_video.offer().ok(),
+            desktop_limit: use_cases.windows.limit(),
             is_guided: !use_cases.guide.is_done(),
             ..PanelState::default()
         };

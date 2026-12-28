@@ -1,19 +1,21 @@
 //! What Wayland does not tell: where the target is and whether something covers it, asked to Hyprland's own socket.
 
-use std::io::{ErrorKind, Read, Write};
+use std::io::{Read, Write};
+use std::os::fd::{AsFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use serde::Deserialize;
 
-use super::overlay::{Placement, Rect};
-use super::tracker::View;
-use super::wayland::Toplevel;
+use super::read_all;
+use crate::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
+use crate::linux::wayland::{Link, ToplevelSource};
 
 pub struct Hyprland {
+    wayland: Link,
     directory: PathBuf,
-    pub events: UnixStream,
+    events: UnixStream,
 }
 
 #[derive(Deserialize)]
@@ -76,54 +78,17 @@ fn yes() -> bool {
 
 impl Hyprland {
     /// `None` when the compositor is not Hyprland, an error when it is but cannot be reached.
-    pub fn connect() -> anyhow::Result<Option<Self>> {
+    pub fn connect(wayland: &Link) -> anyhow::Result<Option<Self>> {
         let Some(signature) = std::env::var_os("HYPRLAND_INSTANCE_SIGNATURE") else { return Ok(None) };
         let runtime = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
+        let directory = PathBuf::from(runtime).join("hypr").join(signature);
+        let events = events(&directory)?;
 
-        Self::open(PathBuf::from(runtime).join("hypr").join(signature)).map(Some)
+        Ok(Some(Self { wayland: wayland.clone(), directory, events }))
     }
 
-    fn open(directory: PathBuf) -> anyhow::Result<Self> {
-        let path = directory.join(".socket2.sock");
-        let events =
-            UnixStream::connect(&path).with_context(|| format!("cannot reach Hyprland at {}", path.display()))?;
-        events.set_nonblocking(true)?;
-
-        Ok(Self { directory, events })
-    }
-
-    /// Empties the event socket and tells whether something other than a title or a capture changed.
-    pub fn drain(&mut self) -> bool {
-        let mut received = Vec::new();
-        let mut chunk = [0; 4096];
-
-        loop {
-            match self.events.read(&mut chunk) {
-                Ok(0) => break,
-                Ok(length) => received.extend_from_slice(&chunk[..length]),
-                Err(error) if error.kind() == ErrorKind::Interrupted => {}
-                Err(_) => break,
-            }
-        }
-
-        String::from_utf8_lossy(&received).lines().any(matters)
-    }
-
-    pub fn focused(&self) -> anyhow::Result<Option<String>> {
-        let clients: Vec<Client> = serde_json::from_str(&self.ask("j/clients")?)?;
-        let focused = clients.into_iter().find(|client| client.focus_history == 0);
-        Ok(focused.and_then(|client| client.stable_id))
-    }
-
-    pub fn process(&self, target: &Toplevel) -> anyhow::Result<Option<u32>> {
-        let clients: Vec<Client> = serde_json::from_str(&self.ask("j/clients")?)?;
-        let target = clients.into_iter().find(|client| client.is(target));
-        Ok(target.and_then(|client| u32::try_from(client.pid).ok()))
-    }
-
-    pub fn view(&self, target: &Toplevel) -> anyhow::Result<View> {
-        let answer = self.ask("[[BATCH]]j/clients;j/monitors")?;
-        view(&answer, |client| client.is(target)).context("unexpected answer from Hyprland")
+    fn clients(&self) -> anyhow::Result<Vec<Client>> {
+        Ok(serde_json::from_str(&self.ask("j/clients")?)?)
     }
 
     fn ask(&self, request: &str) -> anyhow::Result<String> {
@@ -135,6 +100,55 @@ impl Hyprland {
         socket.read_to_string(&mut answer)?;
         Ok(answer)
     }
+}
+
+impl Compositor for Hyprland {
+    fn name(&self) -> &'static str {
+        "Hyprland"
+    }
+
+    fn windows(&self) -> anyhow::Result<Vec<Found>> {
+        Ok(self.wayland.borrow().state.windows())
+    }
+
+    fn focused(&self) -> anyhow::Result<Option<Found>> {
+        let focused = self.clients()?.into_iter().find(|client| client.focus_history == 0);
+        let identifier = focused.and_then(|client| client.stable_id);
+
+        Ok(self.windows()?.into_iter().find(|window| Some(&window.id) == identifier.as_ref()))
+    }
+
+    fn process(&self, window: &Found) -> Option<u32> {
+        let client = self.clients().ok()?.into_iter().find(|client| client.is(window))?;
+        u32::try_from(client.pid).ok()
+    }
+
+    fn source(&self, window: &Found) -> anyhow::Result<Box<dyn Source>> {
+        Ok(Box::new(ToplevelSource::new(&self.wayland, window)?))
+    }
+
+    fn events(&self) -> Option<BorrowedFd<'_>> {
+        Some(self.events.as_fd())
+    }
+
+    /// A title or a capture that changes does not count.
+    fn drain(&mut self) -> bool {
+        let received = read_all(&mut self.events);
+        String::from_utf8_lossy(&received).lines().any(matters)
+    }
+
+    fn view(&self, window: &Found) -> anyhow::Result<View> {
+        let answer = self.ask("[[BATCH]]j/clients;j/monitors")?;
+        view(&answer, |client| client.is(window)).context("unexpected answer from Hyprland")
+    }
+}
+
+fn events(directory: &Path) -> anyhow::Result<UnixStream> {
+    let path = directory.join(".socket2.sock");
+    let events = UnixStream::connect(&path).with_context(|| format!("cannot reach Hyprland at {}", path.display()))?;
+    events.set_nonblocking(true)?;
+
+    Ok(events)
 }
 
 fn matters(event: &str) -> bool {
@@ -170,9 +184,9 @@ fn view(answer: &str, is_target: impl Fn(&Client) -> bool) -> anyhow::Result<Vie
 }
 
 impl Client {
-    fn is(&self, target: &Toplevel) -> bool {
+    fn is(&self, target: &Found) -> bool {
         match &self.stable_id {
-            Some(id) => *id == target.identifier,
+            Some(id) => *id == target.id,
             None => self.class == target.app && self.title == target.title,
         }
     }
@@ -203,25 +217,21 @@ impl Client {
     fn covers(&self, target: &Self) -> bool {
         let is_neighbour = self.plane() == target.plane() && !self.floating && self.fullscreen == 0;
 
-        !is_neighbour && self.overlaps(target)
+        !is_neighbour && self.area().overlaps(&target.area())
     }
 
-    fn overlaps(&self, other: &Self) -> bool {
-        let shares = |start: i32, length: i32, other_start: i32, other_length: i32| {
-            start < other_start + other_length && other_start < start + length
-        };
-
-        shares(self.at.0, self.size.0, other.at.0, other.size.0)
-            && shares(self.at.1, self.size.1, other.at.1, other.size.1)
+    fn area(&self) -> Rect {
+        Rect {
+            x: self.at.0,
+            y: self.at.1,
+            width: self.size.0.max(1).unsigned_abs(),
+            height: self.size.1.max(1).unsigned_abs(),
+        }
     }
 
     fn placement(&self, monitor: &Monitor) -> Placement {
-        let rect = Rect {
-            x: self.at.0 - monitor.x,
-            y: self.at.1 - monitor.y,
-            width: self.size.0.max(1).unsigned_abs(),
-            height: self.size.1.max(1).unsigned_abs(),
-        };
+        let area = self.area();
+        let rect = Rect { x: area.x - monitor.x, y: area.y - monitor.y, ..area };
 
         Placement { output: monitor.name.clone(), window: (self.fullscreen != FULLSCREEN).then_some(rect) }
     }
@@ -284,7 +294,7 @@ mod tests {
     fn a_socket_path_that_is_too_long_is_named_as_the_cause() {
         let directory = PathBuf::from("/run").join("x".repeat(120));
 
-        let error = Hyprland::open(directory).err().map(|error| format!("{error:#}")).unwrap_or_default();
+        let error = events(&directory).err().map(|error| format!("{error:#}")).unwrap_or_default();
 
         assert!(error.contains("cannot reach Hyprland at /run/xxx") && error.contains("SUN_LEN"), "{error}");
     }

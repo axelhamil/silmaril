@@ -13,8 +13,8 @@ use crate::{
         error::{AppError, AppResult},
         package_offer::PackageOffer,
         ports::{
-            Album, GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, SessionControl,
-            SettingsRepository, VideoPackage, WindowCatalog,
+            Album, DesktopReport, GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository,
+            SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
         },
         services::live_settings::LiveSettings,
     },
@@ -36,6 +36,7 @@ pub struct World {
     pub pictures: Mutex<Vec<PathBuf>>,
     pub windows: Vec<Window>,
     pub gpu_error: Option<&'static str>,
+    pub desktop_limit: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -190,6 +191,10 @@ impl OverlayLauncher for World {
 impl WindowCatalog for World {
     fn windows(&self) -> AppResult<Vec<Window>> {
         Ok(self.windows.clone())
+    }
+
+    fn desktop(&self) -> AppResult<DesktopReport> {
+        Ok(DesktopReport { name: "Test desktop".to_owned(), limit: self.desktop_limit.map(str::to_owned) })
     }
 }
 

@@ -7,7 +7,12 @@
 
 <h3 align="center">Une vidéo plus nette dans n'importe quelle fenêtre, en direct.</h3>
 
-<p align="center">Une application libre et gratuite pour Linux et macOS qui affine et agrandit la vidéo en cours de lecture, avec FSR 1 sur toute carte graphique, RTX Video et DLSS 5 sur une NVIDIA RTX sous Linux.</p>
+<p align="center">Une application libre et gratuite qui affine et agrandit la vidéo en cours de lecture sur votre écran.</p>
+
+<p align="center">
+  <b>Linux</b> : DLSS 5 et RTX Video sur une NVIDIA RTX, FSR 1 et Anime4K sur toute carte graphique.<br>
+  <b>macOS</b> : FSR 1 et Anime4K seulement. Ni DLSS 5, ni RTX Video.
+</p>
 
 <p align="center"><a href="README.md">English</a></p>
 
@@ -31,14 +36,14 @@
 
 - **N'importe quelle fenêtre.** YouTube ou Twitch dans votre navigateur, un lecteur vidéo : le résultat s'affiche juste au-dessus, et les clics et les touches passent au travers.
 - **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Rien d'autre à installer.
-- **RTX Video**, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. C'est le choix par défaut une fois installé par [une commande](docs/rtx-video.fr.md) ; sans lui, FSR 1 le remplace.
-- **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un fichier que vous fournissez](#le-modèle-dlss-5).
+- **RTX Video** (Linux seulement), l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX. C'est le choix par défaut une fois installé par [une commande](docs/rtx-video.fr.md) ; sans lui, FSR 1 le remplace.
+- **DLSS 5** (Linux seulement), facultatif, sur une NVIDIA RTX 40 ou plus récente, avec [un fichier que vous fournissez](#le-modèle-dlss-5).
 - **Anime4K**, facultatif, un agrandisseur pour les dessins animés qui sait aussi raffermir les traits flous, sur toute carte graphique.
 - **La vraie hauteur de la vidéo**, trouvée toute seule : elle suit la qualité choisie dans le lecteur.
 - **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
 - **Dégradés en bandes, grain et couleurs**, jusqu'aux courbes, au mélangeur de couleurs, aux roues chromatiques et aux rendus `.cube`, et une vue partagée pour comparer avec l'original.
 
-Il est fait pour la vidéo, pas pour les jeux.
+Il est fait pour la vidéo, pas pour les jeux. Pour les jeux sous Windows, voyez [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), un projet distinct : les deux se complètent.
 
 ## Installer
 
@@ -141,15 +146,19 @@ C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille a
 
 ## Le modèle DLSS 5
 
+Sous Linux seulement, sur une NVIDIA RTX 40 ou plus récente. Il n'y a pas de DLSS 5 sous macOS.
+
 Le réseau garde la taille de l'image : il retravaille la lumière et le détail, et la méthode choisie l'agrandit. Il a été entraîné pour les jeux, donc sur une vidéo il peut modifier les visages et les couleurs ; l'intensité et la conservation des couleurs servent à le retenir.
 
-Il vous faut `nvngx_dlssnr.dll`, version 310.9.16. NVIDIA la publie dans [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1) : téléchargez `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 Mo) et sortez-en la DLL. Son utilisation dépend des conditions de NVIDIA.
+Silmaril fait tourner le réseau avec un moteur Vulkan open source, [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), sans Wine ni Proton. Ce que le réseau a appris, ses poids, appartient à NVIDIA et n'existe que dans un fichier Windows : vous fournissez ce fichier une fois, et Silmaril en extrait les poids.
+
+Ce fichier est `nvngx_dlssnr.dll`, version 310.9.16. NVIDIA le publie dans [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1) : téléchargez `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 Mo) et sortez-en la DLL. Son utilisation dépend des conditions de NVIDIA.
 
 ```sh
 silmaril model import chemin/vers/nvngx_dlssnr.dll
 ```
 
-Le fichier est seulement lu, jamais exécuté. **Silmaril ne fournit aucun fichier NVIDIA.** C'est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVIDIA. La suite est dans [le guide du modèle](docs/model.fr.md).
+La DLL n'est jamais exécutée. **Silmaril ne fournit aucun fichier NVIDIA.** C'est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVIDIA. La suite est dans [le guide du modèle](docs/model.fr.md).
 
 ## Performances
 
@@ -176,11 +185,26 @@ Toutes tiennent 60 images par seconde, sur la même carte. Mesuré dans un Hyprl
 | | FSR 1, Anime4K, netteté, couleurs | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
-| Linux x86_64, autres compositeurs Wayland | non testé | non testé | non testé |
+| Linux x86_64, [autres bureaux](docs/desktops.fr.md) | surcouche sur KDE, Sway, COSMIC et X11, en plein écran ou dans une fenêtre à part ailleurs. Essayé en session de test seulement | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
 | macOS 14 ou plus récent | compile en CI, jamais essayé sur un vrai Mac | non | non |
-| Windows | non | non | non |
+| Windows | [prévu](#la-suite) | prévu | prévu |
 
 La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé.
+
+## La suite
+
+- **0.1.0**
+  - Plus de réglages, avec des bornes plus larges, et des préréglages par usage : YouTube, Twitch, films, sport, animation.
+- **0.2**
+  - La génération d'images, pour un mouvement plus fluide.
+  - Des paquets prêts à l'emploi dans chaque release, à installer en les ouvrant, avec un guide pas à pas pour chaque système.
+  - Les mises à jour depuis l'appli, sans terminal.
+- **0.2 ou 0.3**
+  - Windows.
+- **À l'étude**
+  - Les fichiers : améliorer une vidéo ou une image et enregistrer le résultat.
+  - Des plugins : OBS pour les streams et les webcams, OpenFX pour les logiciels de montage comme DaVinci Resolve.
+  - Le cloud gaming et le jeu à distance, qui arrivent sous forme de vidéo compressée : il faut d'abord mesurer le délai.
 
 ## Comment ça marche
 

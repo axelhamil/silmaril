@@ -15,8 +15,14 @@ pkgbase = silmaril-git
 	depends = libxkbcommon
 	depends = vulkan-icd-loader
 	depends = wayland
+	optdepends = libx11: control panel on X11
+	optdepends = libxcb: overlay on X11
+	optdepends = libxcursor: control panel on X11
+	optdepends = libxi: control panel on X11
+	optdepends = libxkbcommon-x11: control panel on X11
 	optdepends = nvidia-utils: neural pass on a GeForce RTX card
-	optdepends = xdg-desktop-portal: file dialogs of the control panel
+	optdepends = pipewire: capture on GNOME, KDE and niri
+	optdepends = xdg-desktop-portal: file dialogs of the control panel, and capture with pipewire
 	provides = silmaril=0.0.0
 	conflicts = silmaril
 	options = !lto

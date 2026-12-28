@@ -21,7 +21,7 @@
 
 `<texte>` est une partie du titre ou du nom de l'application, `<nom>` un préréglage (`silmaril preset "old cgi"`). Sans `<texte>`, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
 
-Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. L'effet reste actif pendant que vous travaillez dans une autre fenêtre. La surcouche ne devient transparente que si sa fenêtre est couverte, même en partie, ou n'est pas à l'écran. Sur un autre compositeur Wayland que Hyprland (aucun essayé), la surcouche demande une fenêtre en plein écran, et devient transparente quand une autre fenêtre de cet écran prend le focus.
+Il n'y a qu'une surcouche à la fois : démarrer à nouveau la remplace. L'effet reste actif pendant que vous travaillez dans une autre fenêtre. La surcouche ne devient transparente que si sa fenêtre est couverte, même en partie, ou n'est pas à l'écran. Ailleurs que sur Hyprland, il faut parfois une fenêtre en plein écran, ou le résultat s'affiche dans une fenêtre à part : voir [Bureaux Linux](desktops.fr.md).
 
 ### Raccourcis
 

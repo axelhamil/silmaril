@@ -357,11 +357,14 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     };
 
     let without_model = findings(World::default());
+    let in_a_window = findings(World { desktop_limit: Some("Only in a window."), ..World::default() });
     let without_gpu = findings(World { gpu_error: Some("no driver"), ..World::default() });
 
     assert!(without_model.contains(&("Model", Finding::Optional)));
     assert!(without_model.contains(&("DLSS 5", Finding::Optional)));
     assert!(!without_model.iter().any(|(_, finding)| *finding == Finding::Blocks));
+    assert!(without_model.contains(&("Desktop", Finding::Works)));
+    assert!(in_a_window.contains(&("Desktop", Finding::Optional)));
     assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
 }
 

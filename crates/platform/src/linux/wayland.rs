@@ -1,9 +1,22 @@
 //! Connection to the compositor and everything it tells us.
 
+mod capture;
+mod cosmic;
+mod overlay;
+mod shm;
+mod window;
+
+use std::cell::RefCell;
 use std::os::fd::BorrowedFd;
+use std::ptr::NonNull;
+use std::rc::Rc;
 use std::time::Duration;
 
 use anyhow::Context;
+use raw_window_handle::{
+    DisplayHandle, HandleError, HasDisplayHandle, RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle,
+    WaylandWindowHandle,
+};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use wayland_client::backend::WaylandError;
 use wayland_client::globals::{BindError, GlobalList, GlobalListContents, registry_queue_init};
@@ -43,7 +56,16 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::{self, ZwlrLayerSurfaceV1},
 };
 
-const COMPOSITORS: &str = "known to work: Hyprland 0.57, Sway 1.12";
+pub use self::capture::ToplevelSource;
+use self::cosmic::CosmicState;
+pub use self::cosmic::CosmicWindow;
+pub use self::overlay::LayerOverlay;
+pub use self::window::PictureWindow;
+use self::window::WindowState;
+use super::ports::{Display, Found};
+
+/// Shared by the adapters that live on the same connection. Never borrowed across a call to the session's caller.
+pub type Link = Rc<RefCell<Wayland>>;
 
 pub struct Wayland {
     pub state: State,
@@ -58,7 +80,9 @@ pub struct State {
     pub toplevels: Vec<Toplevel>,
     pub outputs: Vec<Output>,
     pub managed: Vec<ManagedToplevel>,
+    pub cosmic: CosmicState,
     pub layer: LayerState,
+    window: WindowState,
     pub session: SessionState,
     pub frame: FrameState,
     pub import: Option<Option<WlBuffer>>,
@@ -100,6 +124,8 @@ pub struct LayerState {
 pub struct SessionState {
     pub serial: u64,
     pub constraints: Option<Constraints>,
+    /// Size of the images.
+    pub size: (u32, u32),
     pub stopped: bool,
     incoming: Constraints,
 }
@@ -131,10 +157,26 @@ impl Wayland {
         let mut wayland = Self { state: State::default(), handle, globals, queue, connection };
 
         wayland.bind_outputs();
-        let _: ExtForeignToplevelListV1 = wayland.require(1)?;
         wayland.roundtrip()?;
         wayland.roundtrip()?;
         Ok(wayland)
+    }
+
+    /// Fills the list of the windows that can be captured one by one. False when the compositor has no such thing.
+    pub fn list_windows(&mut self) -> bool {
+        let list: Result<ExtForeignToplevelListV1, _> = self.bind(1);
+        let can_capture = self.offers::<ExtForeignToplevelImageCaptureSourceManagerV1>()
+            && self.offers::<ExtImageCopyCaptureManagerV1>();
+
+        list.is_ok() && can_capture && self.roundtrip().is_ok() && self.roundtrip().is_ok()
+    }
+
+    pub fn offers<I: Proxy>(&self) -> bool {
+        self.offers_named(I::interface().name)
+    }
+
+    pub fn offers_named(&self, interface: &str) -> bool {
+        self.globals.contents().with_list(|globals| globals.iter().any(|global| global.interface == interface))
     }
 
     pub fn roundtrip(&mut self) -> anyhow::Result<()> {
@@ -148,8 +190,7 @@ impl Wayland {
         I: Proxy + 'static,
         State: Dispatch<I, ()>,
     {
-        self.bind(version)
-            .with_context(|| format!("the compositor does not offer {} ({COMPOSITORS})", I::interface().name))
+        self.bind(version).with_context(|| format!("this desktop does not offer {}", I::interface().name))
     }
 
     pub fn bind<I>(&self, version: u32) -> Result<I, BindError>
@@ -160,8 +201,8 @@ impl Wayland {
         self.globals.bind(&self.handle, 1..=version, ())
     }
 
-    /// Dispatches what is pending, or waits for something from the compositor or from `extra`.
-    pub fn wait(&mut self, extra: Option<BorrowedFd<'_>>, timeout: Duration) -> anyhow::Result<()> {
+    /// Dispatches what is pending, or waits for something from the compositor or from `others`.
+    pub fn wait(&mut self, others: &[BorrowedFd<'_>], timeout: Duration) -> anyhow::Result<()> {
         if self.queue.dispatch_pending(&mut self.state)? > 0 {
             return Ok(());
         }
@@ -174,7 +215,7 @@ impl Wayland {
 
         let connection = guard.connection_fd();
         let mut fds = vec![PollFd::from_borrowed_fd(connection, PollFlags::IN)];
-        fds.extend(extra.map(|fd| PollFd::from_borrowed_fd(fd, PollFlags::IN)));
+        fds.extend(others.iter().map(|fd| PollFd::from_borrowed_fd(*fd, PollFlags::IN)));
 
         let timeout = Timespec::try_from(timeout)?;
         match poll(&mut fds, Some(&timeout)) {
@@ -222,8 +263,8 @@ fn bind_output(registry: &wl_registry::WlRegistry, name: u32, version: u32, hand
 }
 
 impl State {
-    pub fn is_closed(&self, target: &Toplevel) -> bool {
-        !self.toplevels.iter().any(|toplevel| toplevel.handle == target.handle)
+    pub fn windows(&self) -> Vec<Found> {
+        self.toplevels.iter().map(Toplevel::found).collect()
     }
 
     pub fn output(&self, name: &str) -> Option<&Output> {
@@ -235,10 +276,65 @@ impl State {
     }
 }
 
+impl Toplevel {
+    fn found(&self) -> Found {
+        Found { id: self.identifier.clone(), app: self.app.clone(), title: self.title.clone() }
+    }
+}
+
+impl Display for Link {
+    fn handle(&self) -> Box<dyn wgpu::wgt::WgpuHasDisplayHandle> {
+        Box::new(SharedDisplay(self.borrow().connection.clone()))
+    }
+
+    fn wait(&self, others: &[BorrowedFd<'_>], timeout: Duration) -> anyhow::Result<()> {
+        self.borrow_mut().wait(others, timeout)
+    }
+}
+
+/// Surface to draw on `window` with.
+fn create_surface(
+    instance: &wgpu::Instance,
+    connection: &Connection,
+    window: &WlSurface,
+) -> anyhow::Result<wgpu::Surface<'static>> {
+    let window = NonNull::new(window.id().as_ptr().cast()).context("the overlay surface is gone")?;
+    let target = wgpu::SurfaceTargetUnsafe::RawHandle {
+        raw_display_handle: Some(raw_display(connection)?),
+        raw_window_handle: RawWindowHandle::Wayland(WaylandWindowHandle::new(window)),
+    };
+
+    // SAFETY: both pointers come from live libwayland objects owned by the session, which outlives the surface by
+    // contract.
+    let surface = unsafe { instance.create_surface_unsafe(target)? };
+    Ok(surface)
+}
+
+fn raw_display(connection: &Connection) -> anyhow::Result<RawDisplayHandle> {
+    let display = NonNull::new(connection.backend().display_ptr().cast()).context("the Wayland display is gone")?;
+    Ok(RawDisplayHandle::Wayland(WaylandDisplayHandle::new(display)))
+}
+
+#[derive(Debug)]
+struct SharedDisplay(Connection);
+
+impl HasDisplayHandle for SharedDisplay {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        let raw = raw_display(&self.0).map_err(|_| HandleError::Unavailable)?;
+
+        // SAFETY: the connection held by `self` keeps the display alive for the lifetime of the handle.
+        Ok(unsafe { DisplayHandle::borrow_raw(raw) })
+    }
+}
+
 impl SessionState {
     pub fn new(serial: u64) -> Self {
         Self { serial, ..Self::default() }
     }
+}
+
+fn to_physical(logical: u32, scale_120: u32) -> u32 {
+    (logical * scale_120 + 60) / 120
 }
 
 /// Splits a Wayland array of native-endian 32-bit values.
@@ -313,9 +409,10 @@ impl Dispatch<ExtForeignToplevelListV1, ()> for State {
         event: ext_foreign_toplevel_list_v1::Event,
         _: &(),
         _: &Connection,
-        _: &QueueHandle<Self>,
+        queue: &QueueHandle<Self>,
     ) {
         if let ext_foreign_toplevel_list_v1::Event::Toplevel { toplevel } = event {
+            state.cosmic.listed(&toplevel, queue);
             state.toplevels.push(Toplevel {
                 handle: toplevel,
                 identifier: String::new(),
@@ -350,6 +447,7 @@ impl Dispatch<ExtForeignToplevelHandleV1, ()> for State {
             Event::Title { title } => toplevel.title = title,
             Event::Closed => {
                 state.toplevels.remove(index);
+                state.cosmic.unlisted(handle);
                 handle.destroy();
             }
             _ => {}
@@ -481,7 +579,11 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, Serial> for State {
                 let modifiers = modifiers.chunks_exact(8).filter_map(|chunk| chunk.try_into().ok());
                 session.incoming.dmabuf.push((format, modifiers.map(u64::from_ne_bytes).collect()));
             }
-            Event::Done => session.constraints = Some(std::mem::take(&mut session.incoming)),
+            Event::Done => {
+                let constraints = std::mem::take(&mut session.incoming);
+                session.size = (constraints.width, constraints.height);
+                session.constraints = Some(constraints);
+            }
             Event::Stopped => session.stopped = true,
             _ => {}
         }
