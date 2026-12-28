@@ -28,12 +28,10 @@ use crate::{
         signals::Emit,
         use_cases::{
             apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, dismiss_update::DismissUpdate,
-            finish_guide::FinishGuide, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
-            list_windows::ListWindows, look_for_update::LookForUpdate, preview_settings::PreviewSettings,
-            remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset, save_preset::SavePreset,
-            save_settings::SaveSettings, start_session::StartSession, stop_session::StopSession,
-            take_screenshot::TakeScreenshot, toggle_compare::ToggleCompare, toggle_session::ToggleSession,
-            update_setting::UpdateSetting,
+            import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
+            look_for_update::LookForUpdate, remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset,
+            save_preset::SavePreset, start_session::StartSession, take_screenshot::TakeScreenshot,
+            toggle_compare::ToggleCompare, toggle_session::ToggleSession, update_setting::UpdateSetting,
         },
     },
     infrastructure::{
@@ -107,15 +105,11 @@ impl Adapters {
     }
 
     fn live_settings(&self) -> LiveSettings {
-        LiveSettings::new(self.settings.clone(), self.session.clone())
+        LiveSettings::new(self.settings.clone(), Arc::new(self.socket.clone()))
     }
 
     fn start(&self, launcher: Arc<dyn OverlayLauncher>) -> StartSession {
         StartSession::new(self.session.clone(), self.settings.clone(), self.desktop.clone(), launcher)
-    }
-
-    fn stop(&self) -> StopSession {
-        StopSession::new(self.session.clone())
     }
 
     fn take_screenshot(&self) -> TakeScreenshot {
@@ -166,9 +160,9 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
     let start = adapters.start(Arc::new(overlay));
 
     CliController {
-        toggle: ToggleSession::new(start.clone(), adapters.stop()),
+        toggle: ToggleSession::new(start.clone(), adapters.session.clone()),
         start,
-        stop: adapters.stop(),
+        session: adapters.session.clone(),
         compare: ToggleCompare::new(adapters.live_settings()),
         update: UpdateSetting::new(adapters.live_settings()),
         apply_preset: adapters.apply_preset(),
@@ -194,22 +188,19 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
 
     Ok(PanelUseCases {
         start: adapters.start(Arc::new(launcher)),
-        stop: adapters.stop(),
+        session: adapters.session.clone(),
         take_screenshot: adapters.take_screenshot(),
         windows: adapters.list_windows(),
-        preview: PreviewSettings::new(adapters.session.clone()),
-        save: SaveSettings::new(adapters.live_settings()),
+        live_settings: adapters.live_settings(),
         apply_preset: adapters.apply_preset(),
         save_preset: SavePreset::new(adapters.presets.clone()),
         rename_preset: RenamePreset::new(adapters.presets.clone()),
         delete_preset: DeletePreset::new(adapters.presets.clone()),
         import_model: adapters.import_model(),
-        settings: adapters.settings.clone(),
         presets: adapters.presets.clone(),
         models: adapters.models.clone(),
         rtx_video: adapters.rtx_video(),
         install_rtx_video: adapters.install_rtx_video(),
-        finish_guide: FinishGuide::new(guide.clone()),
         guide,
         look_for_update: LookForUpdate::new(adapters.settings.clone(), releases, updates.clone(), running),
         dismiss_update: DismissUpdate::new(updates),

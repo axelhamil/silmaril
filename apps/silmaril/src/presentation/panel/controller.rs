@@ -1,5 +1,6 @@
 use std::{
     any::Any,
+    fmt::Display,
     path::Path,
     sync::{
         Arc,
@@ -19,15 +20,23 @@ use crate::{
         error::AppResult,
         ports::{
             gpu_probe::GpuProbe, guide_repository::GuideRepository, model_repository::ModelRepository,
-            preset_repository::PresetRepository, settings_repository::SettingsRepository, video_package::VideoPackage,
+            preset_repository::PresetRepository, session_control::SessionControl, video_package::VideoPackage,
         },
+        services::live_settings::LiveSettings,
+        settings_error::SettingsResult,
         signals::{Emit, Signal},
         use_cases::{
-            apply_preset::ApplyPreset, delete_preset::DeletePreset, dismiss_update::DismissUpdate,
-            finish_guide::FinishGuide, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
-            list_windows::ListWindows, look_for_update::LookForUpdate, preview_settings::PreviewSettings,
-            rename_preset::RenamePreset, save_preset::SavePreset, save_settings::SaveSettings,
-            start_session::StartSession, stop_session::StopSession, take_screenshot::TakeScreenshot,
+            apply_preset::{ApplyPreset, PresetPick},
+            delete_preset::DeletePreset,
+            dismiss_update::DismissUpdate,
+            import_model::ImportModel,
+            install_rtx_video::InstallRtxVideo,
+            list_windows::ListWindows,
+            look_for_update::LookForUpdate,
+            rename_preset::RenamePreset,
+            save_preset::SavePreset,
+            start_session::StartSession,
+            take_screenshot::TakeScreenshot,
         },
     },
     domain::{
@@ -47,23 +56,20 @@ const WINDOWS_PERIOD: Duration = Duration::from_secs(2);
 
 pub struct PanelUseCases {
     pub start: StartSession,
-    pub stop: StopSession,
+    pub session: Arc<dyn SessionControl>,
     pub take_screenshot: TakeScreenshot,
     pub windows: ListWindows,
-    pub preview: PreviewSettings,
-    pub save: SaveSettings,
+    pub live_settings: LiveSettings,
     pub apply_preset: ApplyPreset,
     pub save_preset: SavePreset,
     pub rename_preset: RenamePreset,
     pub delete_preset: DeletePreset,
     pub import_model: ImportModel,
 
-    pub settings: Arc<dyn SettingsRepository>,
     pub presets: Arc<dyn PresetRepository>,
     pub models: Arc<dyn ModelRepository>,
     pub rtx_video: Arc<dyn VideoPackage>,
     pub install_rtx_video: InstallRtxVideo,
-    pub finish_guide: FinishGuide,
     pub guide: Arc<dyn GuideRepository>,
     pub look_for_update: LookForUpdate,
     pub dismiss_update: DismissUpdate,
@@ -142,7 +148,7 @@ impl PanelController {
     }
 
     fn read_settings(&mut self) {
-        if let Some(settings) = self.attempt(|use_cases| use_cases.settings.load()) {
+        if let Some(settings) = self.attempt(|use_cases| use_cases.live_settings.current()) {
             self.state.replace_settings(settings);
         }
     }
@@ -195,7 +201,7 @@ impl PanelController {
 
         if self.state.session.is_some() {
             let settings = self.state.settings.clone();
-            self.attempt(|use_cases| use_cases.preview.execute(settings));
+            self.attempt(|use_cases| use_cases.live_settings.preview(settings));
         }
     }
 
@@ -219,12 +225,12 @@ impl PanelController {
 
         let settings = self.state.settings.clone();
         self.state.history.settle(&settings);
-        self.attempt(|use_cases| use_cases.save.execute(settings));
+        self.attempt(|use_cases| use_cases.live_settings.replace(settings));
     }
 
     fn finish_guide(&mut self) {
         self.state.is_guided = false;
-        self.attempt(|use_cases| use_cases.finish_guide.execute());
+        self.attempt(|use_cases| use_cases.guide.finish());
     }
 
     /// GitHub may be slow or out of reach: not on the thread that draws, and never a message about it.
@@ -313,8 +319,8 @@ impl PanelController {
     }
 
     fn stop(&mut self) {
-        let stop = self.use_cases.stop.clone();
-        self.in_background(move || stop.execute().map(|_| ()));
+        let session = self.use_cases.session.clone();
+        self.in_background(move || session.stop().map(|_| ()));
     }
 
     /// Waiting for an overlay to leave can take seconds: not on the thread that draws.
@@ -331,7 +337,7 @@ impl PanelController {
     fn apply_preset(&mut self, name: &str) {
         self.save_now();
 
-        if let Some(settings) = self.attempt(|use_cases| use_cases.apply_preset.execute(name)) {
+        if let Some((_, settings)) = self.attempt(|use_cases| use_cases.apply_preset.execute(PresetPick::Named(name))) {
             self.state.preset = BuiltIn::named(name)
                 .map_or_else(|| Some(name.to_owned()), |preset| Some(preset.words().label.to_owned()));
             self.state.replace_settings(settings);
@@ -348,7 +354,7 @@ impl PanelController {
         }
     }
 
-    fn change_presets(&mut self, change: impl FnOnce(&PanelUseCases) -> AppResult<PresetBook>) -> bool {
+    fn change_presets(&mut self, change: impl FnOnce(&PanelUseCases) -> SettingsResult<PresetBook>) -> bool {
         let Some(presets) = self.attempt(change) else {
             return false;
         };
@@ -406,7 +412,7 @@ impl PanelController {
     }
 
     /// Shows what went wrong, if something did.
-    fn attempt<T>(&mut self, work: impl FnOnce(&PanelUseCases) -> AppResult<T>) -> Option<T> {
+    fn attempt<T, E: Display>(&mut self, work: impl FnOnce(&PanelUseCases) -> Result<T, E>) -> Option<T> {
         match work(&self.use_cases) {
             Ok(value) => Some(value),
             Err(error) => {

@@ -9,7 +9,7 @@ use std::{
 use silmaril_settings::{Network, Order, OutputSize, Settings, SourceHeight};
 
 use super::{
-    apply_preset::ApplyPreset,
+    apply_preset::{ApplyPreset, PresetPick},
     delete_preset::DeletePreset,
     diagnose::{Diagnose, Finding},
     dismiss_update::DismissUpdate,
@@ -18,7 +18,6 @@ use super::{
     install_rtx_video::{InstallOutcome, InstallRtxVideo},
     list_windows::ListWindows,
     look_for_update::LookForUpdate,
-    preview_settings::PreviewSettings,
     remove_rtx_video::RemoveRtxVideo,
     rename_preset::RenamePreset,
     save_preset::SavePreset,
@@ -28,9 +27,9 @@ use super::{
     update_setting::UpdateSetting,
 };
 use crate::{
-    application::{error::AppError, ports::video_package::VideoPackage},
+    application::{error::AppError, ports::video_package::VideoPackage, settings_error::SettingsError},
     domain::{
-        preset::{BuiltIn, Neighbor, PresetError},
+        preset::{BuiltIn, PresetError},
         session::WindowChoice,
         setting_catalog::SettingKey,
         setting_key::SettingError,
@@ -80,7 +79,7 @@ fn starting_without_a_window_takes_the_focused_one_and_the_saved_settings() {
 #[test]
 fn toggling_stops_a_running_overlay_then_starts_one() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
-    let toggle = ToggleSession::new(world.start(), world.stop());
+    let toggle = ToggleSession::new(world.start(), world.clone());
 
     assert!(toggle.execute(None).expect("stops"), "it says that it stopped one");
     assert!(world.overlay().is_none());
@@ -117,8 +116,8 @@ fn a_setting_that_makes_no_sense_changes_nothing() {
     let unknown = update.execute("sharpnes", "1").err();
     let not_a_number = update.execute("sharpness", "NaN").err();
 
-    assert!(matches!(unknown, Some(AppError::Setting(SettingError::UnknownKey(_)))));
-    assert!(matches!(not_a_number, Some(AppError::Setting(SettingError::InvalidValue { .. }))));
+    assert!(matches!(unknown, Some(SettingsError::Setting(SettingError::UnknownKey(_)))));
+    assert!(matches!(not_a_number, Some(SettingsError::Setting(SettingError::InvalidValue { .. }))));
     assert_eq!(world.saved(), Settings::default());
 }
 
@@ -126,7 +125,7 @@ fn a_setting_that_makes_no_sense_changes_nothing() {
 fn a_preview_reaches_the_overlay_but_is_not_saved() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
 
-    PreviewSettings::new(world.clone()).execute(sharpened(0.1)).expect("shown");
+    world.live_settings().preview(sharpened(0.1)).expect("shown");
 
     assert_eq!(world.shown(), Some(sharpened(0.1)));
     assert_eq!(world.saved(), Settings::default());
@@ -157,7 +156,9 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
         update.execute(key, value).expect("a valid setting");
     }
 
-    ApplyPreset::new(world.clone(), world.live_settings()).execute("natural").expect("names ignore case");
+    ApplyPreset::new(world.clone(), world.live_settings())
+        .execute(PresetPick::Named("natural"))
+        .expect("names ignore case");
 
     let saved = world.saved();
     assert_eq!((saved.source_height, saved.frame_limit), (SourceHeight::Lines(480), Some(30)));
@@ -182,7 +183,8 @@ fn a_built_in_preset_leaves_nothing_of_the_look_before() {
         update.execute(key, value).expect("a valid setting");
     }
 
-    let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Natural").expect("exists");
+    let applied =
+        ApplyPreset::new(world.clone(), world.live_settings()).execute(PresetPick::Named("Natural")).expect("exists").1;
 
     assert_eq!(applied, Settings::default());
 }
@@ -193,7 +195,10 @@ fn old_cgi_keeps_a_4k_video_whole() {
     for height in ["none", "2160"] {
         UpdateSetting::new(world.live_settings()).execute("source-height", height).expect("a valid setting");
 
-        let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old CGI").expect("exists");
+        let applied = ApplyPreset::new(world.clone(), world.live_settings())
+            .execute(PresetPick::Named("Old CGI"))
+            .expect("exists")
+            .1;
 
         assert_eq!(SettingKey::SourceHeight.value_text(&applied), height);
     }
@@ -204,8 +209,11 @@ fn old_cgi_works_at_1080_lines_or_more_only_while_it_is_there() {
     let world = Arc::new(World::default());
     let apply = ApplyPreset::new(world.clone(), world.live_settings());
 
-    assert_eq!(apply.execute("Old CGI").expect("exists").source_height, SourceHeight::AutoFrom(1080));
-    assert_eq!(apply.execute("Natural").expect("exists").source_height, SourceHeight::Auto);
+    assert_eq!(
+        apply.execute(PresetPick::Named("Old CGI")).expect("exists").1.source_height,
+        SourceHeight::AutoFrom(1080)
+    );
+    assert_eq!(apply.execute(PresetPick::Named("Natural")).expect("exists").1.source_height, SourceHeight::Auto);
 }
 
 #[test]
@@ -214,7 +222,10 @@ fn a_user_preset_restores_the_height_it_was_saved_with() {
     let old_show = Settings { source_height: SourceHeight::Lines(360), show_stats: true, ..sharpened(0.2) };
     SavePreset::new(world.clone()).execute(" Old show ", old_show).expect("a free name");
 
-    let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old show").expect("exists");
+    let applied = ApplyPreset::new(world.clone(), world.live_settings())
+        .execute(PresetPick::Named("Old show"))
+        .expect("exists")
+        .1;
 
     assert_eq!(applied, Settings { source_height: SourceHeight::Lines(360), ..sharpened(0.2) });
 }
@@ -226,14 +237,14 @@ fn one_key_goes_through_every_preset_and_comes_back() {
     save.execute("Like natural", Settings::default()).expect("a free name");
     save.execute("Evening", sharpened(0.2)).expect("a free name");
     let apply = ApplyPreset::new(world.clone(), world.live_settings());
-    apply.execute("Natural").expect("exists");
-    let go = |side| apply.go_to(side).expect("a preset").to_string();
+    apply.execute(PresetPick::Named("Natural")).expect("exists");
+    let go = |pick| apply.execute(pick).expect("a preset").0.to_string();
 
-    let seen: Vec<String> = (0..=BuiltIn::ALL.len()).map(|_| go(Neighbor::Next)).collect();
+    let seen: Vec<String> = (0..=BuiltIn::ALL.len()).map(|_| go(PresetPick::Next)).collect();
 
     assert_eq!(seen[0], BuiltIn::ALL[1].words().label);
     assert_eq!(seen[seen.len() - 2..], ["Evening", "Natural"], "a double is no trap");
-    assert_eq!(go(Neighbor::Previous), "Evening");
+    assert_eq!(go(PresetPick::Previous), "Evening");
 }
 
 #[test]
@@ -247,7 +258,7 @@ fn a_preset_keeps_what_belongs_to_the_computer() {
     let apply = ApplyPreset::new(world.clone(), world.live_settings());
 
     for name in ["Natural", "Evening"] {
-        let applied = apply.execute(name).expect("exists");
+        let applied = apply.execute(PresetPick::Named(name)).expect("exists").1;
         assert_eq!((applied.graphics_card.as_str(), applied.shortcuts.start.as_str()), ("RTX 5070", "SUPER + V"));
         assert!(!applied.check_updates);
     }
@@ -257,7 +268,7 @@ fn a_preset_keeps_what_belongs_to_the_computer() {
 fn the_words_of_the_command_line_are_not_names_of_presets() {
     let refusal = SavePreset::new(Arc::new(World::default())).execute("Next", Settings::default()).err();
 
-    assert!(matches!(refusal, Some(AppError::Preset(PresetError::Reserved(_)))));
+    assert!(matches!(refusal, Some(SettingsError::Preset(PresetError::Reserved(_)))));
 }
 
 #[test]
@@ -305,7 +316,7 @@ fn a_built_in_preset_cannot_be_replaced_renamed_or_deleted() {
     ];
 
     for refusal in refusals {
-        assert!(matches!(refusal, Some(AppError::Preset(PresetError::BuiltIn(_)))), "{refusal:?}");
+        assert!(matches!(refusal, Some(SettingsError::Preset(PresetError::BuiltIn(_)))), "{refusal:?}");
     }
 }
 
@@ -320,7 +331,7 @@ fn renaming_refuses_a_name_already_used_but_accepts_a_change_of_case() {
     let taken = rename.execute("Films", "streams").err();
     let book = rename.execute("Films", "FILMS").expect("the same preset");
 
-    assert!(matches!(taken, Some(AppError::Preset(PresetError::NameTaken(_)))));
+    assert!(matches!(taken, Some(SettingsError::Preset(PresetError::NameTaken(_)))));
     assert_eq!(book.user()[0].name.as_str(), "FILMS");
 }
 
@@ -331,8 +342,8 @@ fn a_deleted_preset_can_no_longer_be_applied() {
 
     DeletePreset::new(world.clone()).execute("films").expect("exists");
 
-    let gone = ApplyPreset::new(world.clone(), world.live_settings()).execute("Films").err();
-    assert!(matches!(gone, Some(AppError::Preset(PresetError::NotFound(_)))));
+    let gone = ApplyPreset::new(world.clone(), world.live_settings()).execute(PresetPick::Named("Films")).err();
+    assert!(matches!(gone, Some(SettingsError::Preset(PresetError::NotFound(_)))));
 }
 
 #[test]

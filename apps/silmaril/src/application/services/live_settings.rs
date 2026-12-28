@@ -3,32 +3,38 @@ use std::sync::Arc;
 use silmaril_settings::Settings;
 
 use crate::application::{
-    error::AppResult,
-    ports::{session_control::SessionControl, settings_repository::SettingsRepository},
+    ports::{running_overlay::RunningOverlay, settings_repository::SettingsRepository},
+    settings_error::SettingsResult,
 };
 
 /// The saved settings and those of the running overlay, changed together.
 #[derive(Clone)]
 pub struct LiveSettings {
     repository: Arc<dyn SettingsRepository>,
-    session: Arc<dyn SessionControl>,
+    overlay: Arc<dyn RunningOverlay>,
 }
 
 impl LiveSettings {
-    pub fn new(repository: Arc<dyn SettingsRepository>, session: Arc<dyn SessionControl>) -> Self {
-        Self { repository, session }
+    pub fn new(repository: Arc<dyn SettingsRepository>, overlay: Arc<dyn RunningOverlay>) -> Self {
+        Self { repository, overlay }
     }
 
-    pub fn current(&self) -> AppResult<Settings> {
+    pub fn current(&self) -> SettingsResult<Settings> {
         self.repository.load()
     }
 
-    pub fn replace(&self, settings: Settings) -> AppResult<Settings> {
+    /// Saves the settings and shows them. Returns those kept, every value in range.
+    pub fn replace(&self, settings: Settings) -> SettingsResult<Settings> {
         let settings = settings.sanitized();
 
         self.repository.save(&settings)?;
-        self.session.apply(&settings)?;
+        self.overlay.apply(&settings)?;
 
         Ok(settings)
+    }
+
+    /// Shows the settings without saving them, to follow a slider.
+    pub fn preview(&self, settings: Settings) -> SettingsResult<()> {
+        self.overlay.apply(&settings.sanitized())
     }
 }

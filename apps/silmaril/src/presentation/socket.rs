@@ -181,7 +181,7 @@ mod tests {
 
     use super::*;
     use crate::{
-        application::ports::session_control::SessionControl,
+        application::ports::{running_overlay::RunningOverlay, session_control::SessionControl},
         domain::session::{Phase, SessionStatus},
         infrastructure::socket_client::SocketClient,
     };

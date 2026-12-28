@@ -3,7 +3,7 @@ use std::sync::Arc;
 use silmaril_settings::Settings;
 
 use crate::{
-    application::{error::AppResult, ports::preset_repository::PresetRepository},
+    application::{ports::preset_repository::PresetRepository, settings_error::SettingsResult},
     domain::{preset::PresetName, preset_book::PresetBook},
 };
 
@@ -16,7 +16,7 @@ impl SavePreset {
         Self { presets }
     }
 
-    pub fn execute(&self, name: &str, settings: Settings) -> AppResult<PresetBook> {
+    pub fn execute(&self, name: &str, settings: Settings) -> SettingsResult<PresetBook> {
         let name = PresetName::parse(name)?;
         let mut book = self.presets.load()?;
 

@@ -7,7 +7,7 @@ use std::{
 
 use silmaril_settings::{Network, Settings};
 
-use super::{start_session::StartSession, stop_session::StopSession};
+use super::start_session::StartSession;
 use crate::{
     application::{
         error::{AppError, AppResult},
@@ -19,6 +19,7 @@ use crate::{
             overlay_launcher::OverlayLauncher,
             preset_repository::PresetRepository,
             release_feed::ReleaseFeed,
+            running_overlay::RunningOverlay,
             session_control::SessionControl,
             settings_repository::SettingsRepository,
             update_record_repository::UpdateRecordRepository,
@@ -26,6 +27,7 @@ use crate::{
             window_catalog::{DesktopReport, WindowCatalog},
         },
         services::live_settings::LiveSettings,
+        settings_error::SettingsResult,
     },
     domain::{
         preset_book::PresetBook,
@@ -107,10 +109,6 @@ impl World {
     pub fn start(self: &Arc<Self>) -> StartSession {
         StartSession::new(self.clone(), self.clone(), self.clone(), self.clone())
     }
-
-    pub fn stop(self: &Arc<Self>) -> StopSession {
-        StopSession::new(self.clone())
-    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -118,22 +116,22 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 impl SettingsRepository for World {
-    fn load(&self) -> AppResult<Settings> {
+    fn load(&self) -> SettingsResult<Settings> {
         Ok(self.saved())
     }
 
-    fn save(&self, settings: &Settings) -> AppResult<()> {
+    fn save(&self, settings: &Settings) -> SettingsResult<()> {
         *lock(&self.settings) = settings.clone();
         Ok(())
     }
 }
 
 impl PresetRepository for World {
-    fn load(&self) -> AppResult<PresetBook> {
+    fn load(&self) -> SettingsResult<PresetBook> {
         Ok(lock(&self.presets).clone())
     }
 
-    fn save(&self, book: &PresetBook) -> AppResult<()> {
+    fn save(&self, book: &PresetBook) -> SettingsResult<()> {
         *lock(&self.presets) = book.clone();
         Ok(())
     }
@@ -178,16 +176,18 @@ impl VideoPackage for World {
     }
 }
 
-impl SessionControl for World {
-    fn status(&self) -> AppResult<Option<SessionStatus>> {
-        Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
-    }
-
-    fn apply(&self, settings: &Settings) -> AppResult<()> {
+impl RunningOverlay for World {
+    fn apply(&self, settings: &Settings) -> SettingsResult<()> {
         if let Some(overlay) = lock(&self.overlay).as_mut() {
             overlay.settings = settings.clone();
         }
         Ok(())
+    }
+}
+
+impl SessionControl for World {
+    fn status(&self) -> AppResult<Option<SessionStatus>> {
+        Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
     }
 
     fn reload_models(&self) -> AppResult<()> {

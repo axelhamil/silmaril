@@ -8,8 +8,8 @@ use toml::Table;
 use super::settings_table;
 use crate::{
     application::{
-        error::{AppError, AppResult},
         ports::preset_repository::PresetRepository,
+        settings_error::{SettingsError, SettingsResult},
     },
     domain::{
         preset::{Preset, PresetName},
@@ -55,12 +55,12 @@ impl TomlPresets {
 }
 
 impl PresetRepository for TomlPresets {
-    fn load(&self) -> AppResult<PresetBook> {
-        self.read().map_err(AppError::Storage)
+    fn load(&self) -> SettingsResult<PresetBook> {
+        self.read().map_err(SettingsError::Storage)
     }
 
-    fn save(&self, book: &PresetBook) -> AppResult<()> {
-        self.write(book).map_err(AppError::Storage)
+    fn save(&self, book: &PresetBook) -> SettingsResult<()> {
+        self.write(book).map_err(SettingsError::Storage)
     }
 }
 
@@ -89,7 +89,10 @@ mod tests {
 
     use super::*;
     use crate::application::use_cases::{
-        apply_preset::ApplyPreset, delete_preset::DeletePreset, doubles::World, rename_preset::RenamePreset,
+        apply_preset::{ApplyPreset, PresetPick},
+        delete_preset::DeletePreset,
+        doubles::World,
+        rename_preset::RenamePreset,
         save_preset::SavePreset,
     };
 
@@ -146,10 +149,10 @@ mod tests {
         let world = Arc::new(World::default());
         let apply = ApplyPreset::new(Arc::new(TomlPresets::new(path)), world.live_settings());
 
-        apply.execute("Cinema").expect("it is not in the file");
+        apply.execute(PresetPick::Named("Cinema")).expect("it is not in the file");
         assert_ne!(world.saved(), Settings::default());
 
-        let error = apply.execute("Evening").expect_err("it may be in the file").to_string();
+        let error = apply.execute(PresetPick::Named("Evening")).expect_err("it may be in the file").to_string();
         assert!(error.contains("presets.toml"), "{error}");
     }
 }

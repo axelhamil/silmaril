@@ -6,8 +6,8 @@ use silmaril_settings::Settings;
 
 use super::settings_table;
 use crate::application::{
-    error::{AppError, AppResult},
     ports::settings_repository::SettingsRepository,
+    settings_error::{SettingsError, SettingsResult},
 };
 
 pub struct TomlSettings {
@@ -55,12 +55,12 @@ impl TomlSettings {
 }
 
 impl SettingsRepository for TomlSettings {
-    fn load(&self) -> AppResult<Settings> {
-        self.read().map_err(AppError::Storage)
+    fn load(&self) -> SettingsResult<Settings> {
+        self.read().map_err(SettingsError::Storage)
     }
 
-    fn save(&self, settings: &Settings) -> AppResult<()> {
-        self.write(settings).map_err(AppError::Storage)
+    fn save(&self, settings: &Settings) -> SettingsResult<()> {
+        self.write(settings).map_err(SettingsError::Storage)
     }
 }
 

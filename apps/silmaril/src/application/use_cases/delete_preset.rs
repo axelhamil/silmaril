@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use crate::{
-    application::{error::AppResult, ports::preset_repository::PresetRepository},
+    application::{ports::preset_repository::PresetRepository, settings_error::SettingsResult},
     domain::{preset::PresetName, preset_book::PresetBook},
 };
 
@@ -14,7 +14,7 @@ impl DeletePreset {
         Self { presets }
     }
 
-    pub fn execute(&self, name: &str) -> AppResult<PresetBook> {
+    pub fn execute(&self, name: &str) -> SettingsResult<PresetBook> {
         let name = PresetName::parse(name)?;
         let mut book = self.presets.load()?;
 

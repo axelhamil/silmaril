@@ -5,6 +5,7 @@ pub mod model_repository;
 pub mod overlay_launcher;
 pub mod preset_repository;
 pub mod release_feed;
+pub mod running_overlay;
 pub mod session_control;
 pub mod settings_repository;
 pub mod update_record_repository;

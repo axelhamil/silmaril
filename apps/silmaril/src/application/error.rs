@@ -1,4 +1,4 @@
-use crate::domain::{preset::PresetError, setting_key::SettingError};
+use super::settings_error::SettingsError;
 
 pub type AppResult<T> = Result<T, AppError>;
 
@@ -6,9 +6,7 @@ pub type AppResult<T> = Result<T, AppError>;
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
     #[error(transparent)]
-    Setting(#[from] SettingError),
-    #[error(transparent)]
-    Preset(#[from] PresetError),
+    Settings(#[from] SettingsError),
     #[error("nothing is running: start the effect first")]
     NothingRuns,
     #[error("{0:#}")]
