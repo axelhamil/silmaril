@@ -2,6 +2,8 @@
 
 mod amounts;
 mod change;
+mod curve;
+mod grade;
 mod order;
 mod source_height;
 
@@ -10,6 +12,8 @@ use std::ops::RangeInclusive;
 use serde::{Deserialize, Serialize};
 
 pub use change::Change;
+pub use curve::{Curve, Spline};
+pub use grade::{Curves, Gray, Local, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
 pub use order::{Block, Order};
 pub use source_height::SourceHeight;
 
@@ -106,6 +110,17 @@ impl OutputSize {
     }
 }
 
+/// The range of levels the video was written with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SourceRange {
+    /// Black at 0 and white at 255, as a window is drawn.
+    #[default]
+    Full,
+    /// Black at 16 and white at 235, which some players forget to stretch.
+    Limited,
+}
+
 /// A missing field takes its default, so an older file always loads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -113,6 +128,7 @@ pub struct Settings {
     /// False shows the capture untouched.
     pub enabled: bool,
     pub source_height: SourceHeight,
+    pub source_range: SourceRange,
     /// The order of the blocks between the source and the output.
     pub order: Order,
     pub upscaler: Upscaler,
@@ -126,6 +142,14 @@ pub struct Settings {
     pub change: Change,
     pub detail: Detail,
     pub color: Color,
+    pub tone: Tone,
+    pub local: Local,
+    pub curves: Curves,
+    pub mixer: Mixer,
+    pub gray: Gray,
+    pub wheels: Wheels,
+    pub primaries: Primaries,
+    pub lut: Lut,
     pub compare: Compare,
     /// Shows the frame rate and the GPU time in a corner.
     pub show_stats: bool,
@@ -173,6 +197,12 @@ pub struct Repeat {
 pub struct Detail {
     /// RCAS strength, 0..=2. 0 skips the pass.
     pub sharpness: f32,
+    /// Keeps the sharpening within the lights around each pixel, 0..=1, so that it draws no bright outline.
+    pub sharpness_limit: f32,
+    /// Smooths the stairs of slanted edges, 0..=1.
+    pub edge_smoothing: f32,
+    /// How contrasted an edge must be to be smoothed.
+    pub edge_threshold: f32,
     /// Removes compression noise, 0..=2. 0 skips the pass.
     pub denoise: f32,
     /// Removes more of it in dark areas, 0..=2.
@@ -183,8 +213,16 @@ pub struct Detail {
     pub restore: bool,
     /// Hides the banding of flat gradients, 0..=2. 0 skips the pass.
     pub deband: f32,
+    /// How far around the bands are looked for, against the usual reach.
+    pub deband_range: f32,
     /// Film grain, 0..=2.
     pub grain: f32,
+    /// Size of the grain, against the usual one.
+    pub grain_size: f32,
+    /// 0 for a grain of light alone, 1 for one of color.
+    pub grain_color: f32,
+    /// Darkens the corners, or lightens them below 0.
+    pub vignette: f32,
 }
 
 /// Grading of the result. Every value is neutral at 0.
@@ -215,6 +253,7 @@ impl Default for Settings {
         Self {
             enabled: true,
             source_height: SourceHeight::default(),
+            source_range: SourceRange::default(),
             order: Order::default(),
             upscaler: Upscaler::default(),
             rtx_video_quality: VideoQuality::default(),
@@ -225,6 +264,14 @@ impl Default for Settings {
             change: Change::default(),
             detail: Detail::default(),
             color: Color::default(),
+            tone: Tone::default(),
+            local: Local::default(),
+            curves: Curves::default(),
+            mixer: Mixer::default(),
+            gray: Gray::default(),
+            wheels: Wheels::default(),
+            primaries: Primaries::default(),
+            lut: Lut::default(),
             compare: Compare::default(),
             show_stats: false,
         }
@@ -265,7 +312,22 @@ impl Default for Repeat {
 
 impl Default for Detail {
     fn default() -> Self {
-        Self { sharpness: 0.6, denoise: 0.0, low_light: 0.0, color_noise: 0.0, restore: false, deband: 0.0, grain: 0.0 }
+        Self {
+            sharpness: 0.6,
+            sharpness_limit: 0.0,
+            edge_smoothing: 0.0,
+            edge_threshold: 0.12,
+            deband_range: 1.0,
+            grain_size: 1.0,
+            grain_color: 0.0,
+            vignette: 0.0,
+            denoise: 0.0,
+            low_light: 0.0,
+            color_noise: 0.0,
+            restore: false,
+            deband: 0.0,
+            grain: 0.0,
+        }
     }
 }
 
@@ -289,6 +351,11 @@ impl Neural {
 impl Detail {
     /// Of every amount.
     pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
+    pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
+    pub const EDGE_THRESHOLD: RangeInclusive<f32> = 0.02..=0.3;
+    pub const DEBAND_RANGE: RangeInclusive<f32> = 0.25..=4.0;
+    pub const GRAIN_SIZE: RangeInclusive<f32> = 0.5..=4.0;
+    pub const VIGNETTE: RangeInclusive<f32> = -1.0..=1.0;
 }
 
 impl Color {
@@ -320,6 +387,13 @@ impl Settings {
         self.change.sanitize();
         self.detail.sanitize(&default.detail);
         self.color.sanitize(&default.color);
+        self.tone.sanitize();
+        self.local.sanitize();
+        self.mixer.sanitize();
+        self.gray.sanitize();
+        self.wheels.sanitize();
+        self.primaries.sanitize();
+        self.lut.sanitize();
 
         self
     }
@@ -353,6 +427,13 @@ impl Detail {
         fix(&mut self.low_light, Self::AMOUNT, default.low_light);
         fix(&mut self.color_noise, Self::AMOUNT, default.color_noise);
         fix(&mut self.deband, Self::AMOUNT, default.deband);
+        fix(&mut self.sharpness_limit, Self::SHARE, default.sharpness_limit);
+        fix(&mut self.edge_smoothing, Self::SHARE, default.edge_smoothing);
+        fix(&mut self.edge_threshold, Self::EDGE_THRESHOLD, default.edge_threshold);
+        fix(&mut self.deband_range, Self::DEBAND_RANGE, default.deband_range);
+        fix(&mut self.grain_size, Self::GRAIN_SIZE, default.grain_size);
+        fix(&mut self.grain_color, Self::SHARE, default.grain_color);
+        fix(&mut self.vignette, Self::VIGNETTE, default.vignette);
         fix(&mut self.grain, Self::AMOUNT, default.grain);
     }
 }

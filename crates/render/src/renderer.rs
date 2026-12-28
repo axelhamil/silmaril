@@ -7,8 +7,10 @@ use silmaril_vsr::Package;
 use crate::anime4k::{Loader, RESTORE};
 use crate::engine::EngineState;
 use crate::gpu::Gpu;
+use crate::grade::{Grading, has_grade};
 use crate::layout::{Size, letterbox, source_size, work_size};
 use crate::light::Light;
+use crate::local::LocalContrast;
 use crate::neural::{Key, NeuralStage};
 use crate::params::{FrameContext, Params};
 use crate::passes::{Draw, Passes};
@@ -51,6 +53,9 @@ pub struct Renderer {
     neural: NeuralStage,
     stability: Stability,
     split: Split,
+    local: LocalContrast,
+    /// Made when a setting first needs it, and dropped with the last one.
+    grading: Option<Grading>,
     /// Made when a setting first depends on it.
     light: Option<Light>,
     wanted: Option<Key>,
@@ -76,6 +81,8 @@ impl Renderer {
             restore: None,
             stability: Stability::new(&gpu.device, &passes),
             split: Split::default(),
+            local: LocalContrast::default(),
+            grading: None,
             light: None,
             settings: settings.sanitized(),
             format,
@@ -133,11 +140,17 @@ impl Renderer {
         }
     }
 
+    /// Where the look of the file stands. The picture goes without it until it runs. `None` when none is asked for.
+    pub fn look_state(&self) -> Option<EngineState> {
+        self.grading.as_ref()?.look_state()
+    }
+
     /// Whether something the settings ask for is still loading: the same frame will look different once it is there.
     pub fn is_loading(&self) -> bool {
         let restore = self.restore.as_ref().map(Loader::state);
 
-        [self.neural_state(), Some(self.upscaler_state()), restore].contains(&Some(EngineState::Loading))
+        [self.neural_state(), Some(self.upscaler_state()), restore, self.look_state()]
+            .contains(&Some(EngineState::Loading))
     }
 
     /// Whether another thread submits to the device, on a queue of its own.
@@ -164,6 +177,8 @@ impl Renderer {
         self.wanted = self.wanted_network(&plan);
         self.frames = self.frames.wrapping_add(1);
         self.split.follow(&self.settings.change);
+        self.local.follow(&self.settings.local);
+        self.follow_grading(gpu);
         let scene = self.follow_light(gpu, &plan);
 
         let engine = self.neural.advance(&self.passes, self.wanted);
@@ -201,6 +216,8 @@ impl Renderer {
             restore: self.restore.as_mut(),
             stability: &mut self.stability,
             split: &mut self.split,
+            local: &mut self.local,
+            grading: self.grading.as_ref(),
         };
         let captured = Picture { view: view.clone(), size: frame_size };
         let (picture, neural) = processing.run(&mut recorder, captured, source, engine);
@@ -244,6 +261,16 @@ impl Renderer {
         } else if self.restore.is_none() {
             self.restore = Some(Loader::new(&gpu.device, &RESTORE));
         }
+    }
+
+    fn follow_grading(&mut self, gpu: &Gpu) {
+        if !self.settings.enabled || !has_grade(&self.settings) {
+            self.grading = None;
+            return;
+        }
+
+        let grading = self.grading.get_or_insert_with(|| Grading::new(&gpu.device, &self.passes));
+        grading.follow(&gpu.device, &self.settings);
     }
 
     /// The light of the scene, once known, when a setting depends on it.

@@ -19,6 +19,7 @@ pub(crate) use shader;
 pub(crate) enum Draw {
     ToSource,
     Denoise,
+    SmoothEdges,
     ToWork,
     Blend,
     BlendSteady,
@@ -32,9 +33,10 @@ pub(crate) enum Draw {
 
 impl Draw {
     /// In the order of the declaration, which indexes the pipelines.
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::ToSource,
         Self::Denoise,
+        Self::SmoothEdges,
         Self::ToWork,
         Self::Blend,
         Self::BlendSteady,
@@ -51,6 +53,7 @@ impl Draw {
         match self {
             Self::ToSource => "to_source",
             Self::Denoise => "denoise",
+            Self::SmoothEdges => "smooth_edges",
             Self::ToWork => "to_work",
             Self::Blend => "blend",
             Self::BlendSteady => "blend_steady",
@@ -67,6 +70,7 @@ impl Draw {
         match self {
             Self::ToSource | Self::ToWork | Self::ToOutput => shader!("scale"),
             Self::Denoise => shader!("denoise"),
+            Self::SmoothEdges => shader!("edges"),
             Self::Blend | Self::BlendSteady | Self::TakeChange => shader!("blend"),
             Self::Deband => shader!("deband"),
             Self::Sharpness | Self::Color | Self::Present => shader!("present"),

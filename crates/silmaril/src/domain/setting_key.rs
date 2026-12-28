@@ -1,6 +1,7 @@
 use std::ops::RangeInclusive;
+use std::path::Path;
 
-use silmaril_settings::{Block, Order, Settings, SourceHeight};
+use silmaril_settings::{Block, Curve, Order, Settings, SourceHeight};
 
 use super::{choice::Choice, setting_catalog::SettingKey, step::Step};
 
@@ -27,6 +28,9 @@ pub enum Slot<'a> {
     Limit(&'a mut Option<u32>, RangeInclusive<u32>, &'static Scale),
     Choice(&'a mut dyn Choice),
     Order(&'a mut Order),
+    Curve(&'a mut Curve),
+    /// The full path of a file. Empty for none.
+    File(&'a mut String),
 }
 
 /// How a number is shown.
@@ -100,6 +104,8 @@ impl SettingKey {
             Slot::Amount(value, _) | Slot::Measure(value, ..) => *value == 0.0,
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
+            Slot::Curve(value) => value.is_neutral(),
+            Slot::File(value) => value.is_empty(),
             Slot::Count(..) | Slot::Height(..) | Slot::Choice(_) | Slot::Order(_) => false,
         }
     }
@@ -122,6 +128,8 @@ impl SettingKey {
             (Slot::Height(value, _), Slot::Height(default, _)) => *value = *default,
             (Slot::Limit(value, ..), Slot::Limit(default, ..)) => *value = *default,
             (Slot::Order(value), Slot::Order(default)) => *value = *default,
+            (Slot::Curve(value), Slot::Curve(default)) => value.clone_from(default),
+            (Slot::File(value), Slot::File(default)) => value.clone_from(default),
             (Slot::Choice(value), Slot::Choice(default)) => {
                 value.select(default.selected().name);
             }
@@ -147,6 +155,9 @@ impl Slot<'_> {
             Self::Limit(value, range, _) => **value = Some(parse_count(text, range)?),
             Self::Choice(value) => value.select(text)?,
             Self::Order(value) => **value = parse_order(text)?,
+            Self::Curve(value) => **value = text.parse().ok()?,
+            Self::File(value) if text == NO_LIMIT => value.clear(),
+            Self::File(value) => **value = Path::new(text).is_absolute().then(|| text.to_owned())?,
         }
 
         Some(())
@@ -162,6 +173,9 @@ impl Slot<'_> {
             Self::Limit(value, ..) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
             Self::Choice(value) => value.selected().name.to_owned(),
             Self::Order(value) => joined(value.blocks().map(Block::name)),
+            Self::Curve(value) => value.to_string(),
+            Self::File(value) if value.is_empty() => NO_LIMIT.to_owned(),
+            Self::File(value) => value.to_string(),
         }
     }
 
@@ -176,6 +190,10 @@ impl Slot<'_> {
             Self::Limit(value, _, scale) => scale.shown(**value),
             Self::Choice(value) => value.selected().label.to_owned(),
             Self::Order(value) => joined(value.blocks().map(|block| Step::of(block).words().title)),
+            Self::Curve(value) if value.is_neutral() => "Straight".to_owned(),
+            Self::Curve(value) => format!("{} points", value.points().len()),
+            Self::File(value) if value.is_empty() => "None".to_owned(),
+            Self::File(value) => file_name(value).to_owned(),
         }
     }
 
@@ -194,6 +212,8 @@ impl Slot<'_> {
                 let names: Vec<&str> = value.options().iter().map(|option| option.name).collect();
                 format!("one of {}", names.join(", "))
             }
+            Self::Curve(_) => Curve::EXPECTED.to_owned(),
+            Self::File(_) => format!("{NO_LIMIT}, or the full path of a file"),
             Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
         }
     }
@@ -223,6 +243,11 @@ impl Scale {
     pub fn shown(&self, value: Option<u32>) -> String {
         value.map_or_else(|| self.none.to_owned(), |value| format!("{value}{}", self.unit))
     }
+}
+
+/// Without its folders.
+pub fn file_name(path: &str) -> &str {
+    Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path)
 }
 
 /// In percent, with its sign when the range has a negative side.
@@ -275,6 +300,22 @@ mod tests {
         names.sort();
 
         assert_eq!(paths, names);
+    }
+
+    #[test]
+    fn a_curve_and_a_file_are_typed_or_refused() {
+        let mut settings = Settings::default();
+
+        SettingKey::CurveLuma.write_text(&mut settings, "0 0, 0.5 0.6, 1 1").expect("a curve");
+        assert_eq!(SettingKey::CurveLuma.shown_value(&settings), "3 points");
+        assert!(SettingKey::CurveLuma.write_text(&mut settings, "0 0").is_err());
+
+        SettingKey::LutFile.write_text(&mut settings, "/looks/warm.cube").expect("a full path");
+        assert_eq!(SettingKey::LutFile.shown_value(&settings), "warm.cube");
+        assert!(SettingKey::LutFile.write_text(&mut settings, "warm.cube").is_err());
+        SettingKey::LutFile.write_text(&mut settings, NO_LIMIT).expect("no file");
+        SettingKey::CurveLuma.reset(&mut settings);
+        assert_eq!(settings, Settings::default());
     }
 
     #[test]

@@ -4,6 +4,9 @@ use super::{
     chain_advice::is_neural_unlimited, choice::Choice, cost::Cost, setting_catalog::SettingKey, setting_key::Slot,
 };
 
+/// Values written on the card of a step.
+const MOST_IN_SUMMARY: usize = 3;
+
 /// A stage in the life of a picture, with the settings that act there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Step {
@@ -141,9 +144,14 @@ impl Step {
             Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View => true,
             Self::Neural => settings.neural.enabled,
             Self::Restore => settings.detail.restore,
-            Self::Denoise | Self::Deband | Self::Sharpness | Self::Color => {
-                self.keys().any(|key| !key.is_neutral(settings))
+            Self::Denoise => {
+                let detail = &settings.detail;
+                detail.denoise + detail.low_light + detail.color_noise + detail.edge_smoothing > 0.0
             }
+            Self::Deband => settings.detail.deband > 0.0,
+            Self::Sharpness => settings.detail.sharpness > 0.0,
+            // Neutral by default, whatever the number of its default values.
+            Self::Color => self.changed(settings) > 0,
         }
     }
 
@@ -178,24 +186,27 @@ impl Step {
             // Drawn apart, without a card.
             Self::View => String::new(),
             Self::Order => SettingKey::Order.shown_value(settings),
-            Self::Denoise => SettingKey::Denoise.shown_value(settings),
             Self::Restore => SettingKey::Restore.shown_value(settings),
             Self::Deband => SettingKey::Deband.shown_value(settings),
             Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
-            Self::Color | Self::Output => self.active_amounts(settings),
+            Self::Denoise | Self::Color | Self::Output => self.active_amounts(settings),
         }
     }
 
     fn active_amounts(self, settings: &Settings) -> String {
-        let is_active =
-            |key: &SettingKey| matches!(key.slot(&mut settings.clone()), Slot::Amount(..)) && !key.is_neutral(settings);
-        let active: Vec<String> = self
-            .keys()
-            .filter(is_active)
-            .map(|key| format!("{} {}", key.definition().label, key.shown_value(settings)))
-            .collect();
+        let is_active = |key: &SettingKey| {
+            let is_number = matches!(key.slot(&mut settings.clone()), Slot::Amount(..) | Slot::Measure(..));
+            is_number && !key.is_neutral(settings) && !key.is_default(settings)
+        };
+        let words = |key: SettingKey| format!("{} {}", key.definition().label, key.shown_value(settings));
+        let active: Vec<String> = self.keys().filter(is_active).map(words).collect();
 
-        if active.is_empty() { "Nothing added".to_owned() } else { active.join(", ") }
+        match active.as_slice() {
+            [] if self.changed(settings) > 0 => format!("{} changed", self.changed(settings)),
+            [] => "Nothing added".to_owned(),
+            all if all.len() <= MOST_IN_SUMMARY => all.join(", "),
+            all => format!("{} and {} more", all[..MOST_IN_SUMMARY].join(", "), all.len() - MOST_IN_SUMMARY),
+        }
     }
 
     pub fn cost(self, settings: &Settings) -> Cost {

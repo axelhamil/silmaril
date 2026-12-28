@@ -1,9 +1,11 @@
 //! What a frame goes through: the blocks that have something to do, in the order of the settings, and the size of the
 //! picture each one gets.
 
-use silmaril_settings::{Block, Color, Settings};
+use silmaril_settings::{Block, Color, Detail, Settings};
 
+use crate::grade::has_grade;
 use crate::layout::{Size, output_size};
+use crate::local::has_local;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Plan {
@@ -35,7 +37,10 @@ impl Plan {
         let mut in_present = Vec::new();
         for block in [Block::Color, Block::Sharpness] {
             // The final draw also stretches the picture, and sharpening needs the pixels as they were before.
-            let is_possible = block == Block::Color || output == shown;
+            let is_possible = match block {
+                Block::Color => !has_own_grade(settings),
+                _ => output == shown,
+            };
             if is_possible && steps.pop_if(|(last, _)| *last == block).is_some() {
                 in_present.push(block);
             }
@@ -57,19 +62,28 @@ impl Plan {
 fn has_work(block: Block, settings: &Settings) -> bool {
     let Settings { neural, detail, color, .. } = settings;
     match block {
-        Block::Denoise => detail.denoise + detail.low_light + detail.color_noise > 0.0,
+        Block::Denoise => has_noise_to_remove(detail) || detail.edge_smoothing > 0.0,
         Block::Restore => detail.restore,
         Block::Neural => neural.enabled && neural.intensity > 0.0,
         Block::Deband => detail.deband > 0.0,
         Block::Upscale => true,
         Block::Sharpness => detail.sharpness > 0.0,
-        Block::Color => *color != Color::default(),
+        Block::Color => *color != Color::default() || has_own_grade(settings),
     }
+}
+
+pub(crate) fn has_noise_to_remove(detail: &Detail) -> bool {
+    detail.denoise + detail.low_light + detail.color_noise > 0.0
+}
+
+/// Whether the colors need passes of their own, which the final draw cannot do.
+fn has_own_grade(settings: &Settings) -> bool {
+    has_local(&settings.local) || has_grade(settings)
 }
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::{Detail, Order, OutputSize};
+    use silmaril_settings::{Order, OutputSize};
 
     use super::*;
 

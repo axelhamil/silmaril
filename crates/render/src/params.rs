@@ -1,5 +1,5 @@
 use bytemuck::{Pod, Zeroable};
-use silmaril_settings::{Block, Change, Settings};
+use silmaril_settings::{Block, Change, Settings, SourceRange};
 
 use crate::layout::{Rect, Size};
 use crate::plan::Plan;
@@ -59,7 +59,18 @@ pub(crate) struct Params {
     dark_halo: f32,
     bright_halo: f32,
     automatic: f32,
-    _unused: f32,
+    limited: u32,
+    edge_smoothing: f32,
+    edge_threshold: f32,
+    sharpness_limit: f32,
+    deband_range: f32,
+    grain_size: f32,
+    grain_color: f32,
+    vignette: f32,
+    local_texture: f32,
+    clarity: f32,
+    dehaze: f32,
+    _unused: [f32; 2],
     text: Glyphs,
 }
 
@@ -80,7 +91,7 @@ pub(crate) struct FrameContext<'a> {
 
 impl Params {
     pub fn new(settings: &Settings, context: &FrameContext<'_>) -> Self {
-        let Settings { neural, change, detail, color, compare, .. } = settings;
+        let Settings { neural, change, detail, color, local, compare, .. } = settings;
         let width = context.rect.size.0 as f32;
         let is_comparing = settings.enabled && compare.enabled;
 
@@ -139,7 +150,18 @@ impl Params {
             dark_halo: change.dark_halo,
             bright_halo: change.bright_halo,
             automatic: change.automatic,
-            _unused: 0.0,
+            limited: u32::from(settings.source_range == SourceRange::Limited),
+            edge_smoothing: detail.edge_smoothing,
+            edge_threshold: detail.edge_threshold,
+            sharpness_limit: detail.sharpness_limit,
+            deband_range: detail.deband_range,
+            grain_size: detail.grain_size,
+            grain_color: detail.grain_color,
+            vignette: detail.vignette,
+            local_texture: local.fine_contrast,
+            clarity: local.clarity,
+            dehaze: local.dehaze,
+            _unused: [0.0; 2],
             text: Glyphs::zeroed(),
         }
     }

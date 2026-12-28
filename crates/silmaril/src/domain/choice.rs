@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line and the
 //! panel both read them here.
 
-use silmaril_settings::{Network, OutputSize, SizeLimit, Style, Upscaler, VideoQuality};
+use silmaril_settings::{LutInput, Network, OutputSize, SizeLimit, SourceRange, Style, Upscaler, VideoQuality};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -233,6 +233,52 @@ choices!(OutputSize {
     },
 });
 
+choices!(SourceRange {
+    Full => ChoiceOption {
+        name: "full",
+        label: "Full range",
+        summary: "Best for browsers and most players",
+        detail: "Black is 0 and white is 255, as a window is drawn.",
+        cost: Some("None"),
+        recommended: true,
+    },
+    Limited => ChoiceOption {
+        name: "limited",
+        label: "Limited range",
+        summary: "When black looks grey",
+        detail: "Black is 16 and white is 235, as inside a video file. On a video that is already right, dark and light detail is lost.",
+        cost: Some("None"),
+        recommended: false,
+    },
+});
+
+choices!(LutInput {
+    Srgb => ChoiceOption {
+        name: "srgb",
+        label: "Screen",
+        summary: "Best for most files",
+        detail: "The picture as the screen shows it.",
+        cost: Some("None"),
+        recommended: true,
+    },
+    Cineon => ChoiceOption {
+        name: "cineon",
+        label: "Film scan",
+        summary: "For looks of film stocks",
+        detail: "The logarithmic curve of film scans, Cineon. The names of these files often say log or film.",
+        cost: Some("None"),
+        recommended: false,
+    },
+    Pq => ChoiceOption {
+        name: "pq",
+        label: "HDR",
+        summary: "For looks made for HDR",
+        detail: "The PQ curve of HDR video, with white at 203 nits.",
+        cost: Some("None"),
+        recommended: false,
+    },
+});
+
 #[cfg(test)]
 mod tests {
     use serde::{Deserialize, de::IntoDeserializer, de::value::Error};
@@ -262,5 +308,7 @@ mod tests {
         assert_names_match_the_file::<Style>();
         assert_names_match_the_file::<SizeLimit>();
         assert_names_match_the_file::<OutputSize>();
+        assert_names_match_the_file::<SourceRange>();
+        assert_names_match_the_file::<LutInput>();
     }
 }

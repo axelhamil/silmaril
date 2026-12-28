@@ -69,6 +69,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
 | `source-height` | `auto`, `auto-1080`, `none`, 144 to 4320 | `auto` | Height the picture is brought down to first, the real height of the video. `auto` [finds it](#the-height-of-the-video); `auto-1080` too, but never goes below 1080. `none` keeps the capture as it is |
+| `source-range` | `full`, `limited` | `full` | `limited` stretches a video whose black is at 16 and white at 235, which some players show grey and pale |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
@@ -136,21 +137,52 @@ With an intensity above 1, `change.automatic` or `change.compression` keep faces
 
 ### Detail
 
-From 0 to 2, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pass does not run.
+At 0 or `off`, a pass does not run.
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `detail.sharpness` | 0.6 | Sharpens the picture (RCAS) |
-| `detail.denoise` | 0 | Removes compression noise |
-| `detail.low-light` | 0 | Removes more noise, in dark areas only |
-| `detail.color-noise` | 0 | Removes the stains of colour left by compression, and keeps the detail of the light |
-| `detail.restore` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
-| `detail.deband` | 0 | Hides the bands in flat gradients |
-| `detail.grain` | 0 | Adds film grain |
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `detail.sharpness` | 0 to 2 | 0.6 | Sharpens the picture (RCAS) |
+| `detail.sharpness-limit` | 0 to 1 | 0 | Keeps the sharpening within the lights around each pixel, so that it draws no outline |
+| `detail.denoise` | 0 to 2 | 0 | Removes compression noise |
+| `detail.low-light` | 0 to 2 | 0 | Removes more noise, in dark areas only |
+| `detail.color-noise` | 0 to 2 | 0 | Removes the stains of colour left by compression, and keeps the detail of the light |
+| `detail.edge-smoothing` | 0 to 1 | 0 | Smooths the stairs of slanted lines, as in games (FXAA) |
+| `detail.edge-threshold` | 0.02 to 0.3 | 0.12 | How contrasted a line must be to be smoothed |
+| `detail.restore` | `on`, `off` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
+| `detail.deband` | 0 to 2 | 0 | Hides the bands in flat gradients |
+| `detail.deband-range` | 0.25 to 4 | 1 | How far around the bands are looked for |
+| `detail.grain` | 0 to 2 | 0 | Adds film grain |
+| `detail.grain-size` | 0.5 to 4 | 1 | Size of the grain |
+| `detail.grain-color` | 0 to 1 | 0 | 0 is a grain of light alone, 1 a grain of colour |
+| `detail.vignette` | -1 to 1 | 0 | Darkens the corners, or lightens them below 0 |
 
 ### Colour
 
-Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` from -1 to 1, `color.saturation`, `color.vibrance` (dull colours only) and `color.shadows` (lifts or crushes them) from -1 to 2.
+Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` from -1 to 1, `color.saturation`, `color.vibrance` (dull colours only) and `color.shadows` (lifts or crushes them) from -1 to 2. `color.brightness` is a gamma: black and white stay where they are.
+
+The settings below are finer, and all neutral by default. They work after the ones above, in this order: local contrast, light, colours, look.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `local.clarity`, `local.fine-contrast` | -1 to 2 | 0 | Contrast of shapes, or of cloth, hair and stone, against what is around them |
+| `local.dehaze` | -1 to 1 | 0 | Takes the veil of haze away, or adds one |
+| `tone.exposure` | -5 to 5 | 0 | In stops |
+| `tone.highlights`, `tone.whites`, `tone.blacks` | -1 to 1 | 0 | The light areas, the very lightest, the very darkest |
+| `tone.black-point`, `tone.white-point` | 0 to 0.45 | 0 | What is this close to black, or to white, becomes black, or white |
+| `tone.range-shadows`, `-darks`, `-lights`, `-highlights` | -1 to 1 | 0 | The light in 4 ranges, split at `tone.split-low` (0.25), `tone.split-middle` (0.5) and `tone.split-high` (0.75) |
+| `tone.tint` | -2 to 2 | 0 | Towards green, or magenta |
+| `tone.hue` | -180 to 180 | 0 | Turns every hue, in degrees |
+| `curves.luma`, `.all`, `.red`, `.green`, `.blue` | 2 to 16 points | `0 0, 1 1` | What comes out for what comes in. `luma` moves the light and keeps the saturation, `all` moves the 3 colours together |
+| `mixer.<colour>-hue`, `-saturation`, `-light` | -1 to 1 | 0 | One colour alone: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
+| `gray.enabled` | `on`, `off` | `off` | Black and white. `gray.<colour>`, from -1 to 1, sets how light each colour becomes |
+| `wheels.<part>-hue`, `-saturation`, `-light` | 0 to 360, 0 to 1, -1 to 1 | 0 | A colour and a light for the `shadows`, the `midtones`, the `highlights` or everything (`global`) |
+| `wheels.blending`, `wheels.balance` | 0 to 1, -1 to 1 | 0.5, 0 | How much these parts overlap, and which one holds more of the picture |
+| `primaries.<primary>-hue`, `-saturation` | -1 to 1 | 0 | What `red`, `green` and `blue` are, in the whole picture. `primaries.shadow-tint` tints dark areas alone |
+| `lut.file` | `none`, a full path | `none` | Look of a `.cube` file, 3D, up to 129 steps a side. A file that is not one is left out, and the panel says why |
+| `lut.strength` | 0 to 1 | 1 | How much of the look is mixed in |
+| `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | How the file expects the picture: as on a screen, as a film scan, or in HDR |
+
+A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 ### View
 

@@ -73,7 +73,11 @@ pub fn unit_input(
     label: &str,
     width: f32,
 ) -> Response {
-    let field = DragValue::new(value).range(range.clone()).speed(0.02).max_decimals(1).suffix(suffix);
+    let field = DragValue::new(value)
+        .range(range.clone())
+        .speed((range.end() - range.start()) / 200.0)
+        .max_decimals(1)
+        .suffix(suffix);
     number_input(ui, field, &format!("{label}, in{suffix}"), width)
 }
 

@@ -267,6 +267,7 @@ impl<'a> FrameLoop<'a> {
             is_neural_loading: neural == Some(EngineState::Loading),
             neural_off: neural_off(neural),
             upscaler_off: upscaler_off(self.renderer.upscaler_state()),
+            look_off: self.renderer.look_state().and_then(look_off),
             times: step_times(&self.renderer),
         });
     }
@@ -305,6 +306,14 @@ fn upscaler_off(state: EngineState) -> Option<String> {
     match state {
         EngineState::Running => None,
         EngineState::Loading => Some("it is loading".to_owned()),
+        EngineState::Unavailable(reason) => Some(reason),
+    }
+}
+
+/// Why the look the settings ask for is not applied.
+fn look_off(state: EngineState) -> Option<String> {
+    match state {
+        EngineState::Running | EngineState::Loading => None,
         EngineState::Unavailable(reason) => Some(reason),
     }
 }

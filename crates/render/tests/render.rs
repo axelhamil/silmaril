@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{EngineState, Gpu, Renderer};
 use silmaril_settings::{
-    Block, Change, Color, Compare, Detail, Neural, Order, OutputSize, Repeat, Settings, SourceHeight, Upscaler,
+    Block, Change, Color, Compare, Curve, Curves, Detail, Local, Lut, LutInput, Mixer, Neural, Order, OutputSize,
+    Primaries, Repeat, Settings, SourceHeight, SourceRange, Upscaler, Wheels,
 };
 
 use support::{FORMAT, Picture, create_target, download, upload};
@@ -781,5 +782,194 @@ fn noise_in_the_dark_and_noise_of_color_have_their_own_settings() -> anyhow::Res
     assert_eq!(changed(1.0, 0.0, &bright)?, 0.0);
     assert!(changed(0.0, 1.0, &noisy(120, 9))? > 1.0);
     assert!(changed(0.0, 1.0, &bright)? < 0.1);
+    Ok(())
+}
+
+/// Slanted, so that its edge is a staircase of whole pixels.
+fn slanted() -> Picture {
+    picture_of(|x, y| if x > 60 + y / 5 { [220; 3] } else { [30; 3] })
+}
+
+#[test]
+fn every_setting_of_the_picture_is_seen() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    type Set = fn(&mut Settings);
+    let curve = |text: &str| text.parse::<Curve>().expect("a curve");
+    let none: Set = |_| {};
+    let sharp: Set = |settings| settings.detail.sharpness = 2.0;
+    let debanded: Set = |settings| settings.detail.deband = 2.0;
+    let grainy: Set = |settings| settings.detail.grain = 2.0;
+    let grey: Set = |settings| settings.gray.enabled = true;
+    let toned: Set = |settings| (settings.wheels.shadows_hue, settings.wheels.shadows_saturation) = (240.0, 1.0);
+    let ranged: Set = |settings| settings.tone.range_darks = 1.0;
+    let settings: [(&str, Set, Set); 41] = [
+        ("source-range", none, |settings| settings.source_range = SourceRange::Limited),
+        ("sharpness-limit", sharp, |settings| settings.detail.sharpness_limit = 1.0),
+        ("deband-range", debanded, |settings| settings.detail.deband_range = 4.0),
+        ("grain-size", grainy, |settings| settings.detail.grain_size = 4.0),
+        ("grain-color", grainy, |settings| settings.detail.grain_color = 1.0),
+        ("vignette", none, |settings| settings.detail.vignette = 1.0),
+        ("light corners", none, |settings| settings.detail.vignette = -1.0),
+        ("exposure", none, |settings| settings.tone.exposure = 1.0),
+        ("highlights", none, |settings| settings.tone.highlights = -1.0),
+        ("whites", none, |settings| settings.tone.whites = -1.0),
+        ("blacks", none, |settings| settings.tone.blacks = 1.0),
+        ("black-point", none, |settings| settings.tone.black_point = 0.1),
+        ("white-point", none, |settings| settings.tone.white_point = 0.1),
+        ("tint", none, |settings| settings.tone.tint = 1.0),
+        ("hue", none, |settings| settings.tone.hue = 90.0),
+        ("range-shadows", none, |settings| settings.tone.range_shadows = 1.0),
+        ("range-darks", none, |settings| settings.tone.range_darks = 1.0),
+        ("range-lights", none, |settings| settings.tone.range_lights = 1.0),
+        ("range-highlights", none, |settings| settings.tone.range_highlights = -1.0),
+        ("split-low", ranged, |settings| settings.tone.split_low = 0.05),
+        ("split-middle", ranged, |settings| settings.tone.split_middle = 0.6),
+        ("fine-contrast", none, |settings| settings.local.fine_contrast = 1.0),
+        ("clarity", none, |settings| settings.local.clarity = 1.0),
+        ("dehaze", none, |settings| settings.local.dehaze = 1.0),
+        ("haze", none, |settings| settings.local.dehaze = -1.0),
+        ("mixer hue", none, |settings| settings.mixer.red_hue = 1.0),
+        ("mixer saturation", none, |settings| settings.mixer.blue_saturation = -1.0),
+        ("mixer light", none, |settings| settings.mixer.green_light = 1.0),
+        ("black and white", none, grey),
+        ("light of a grey", grey, |settings| settings.gray.red = 1.0),
+        ("shadows", none, toned),
+        ("midtones", none, |settings| settings.wheels.midtones_light = 1.0),
+        ("highlights wheel", none, |settings| settings.wheels.highlights_light = -1.0),
+        ("global", none, |settings| settings.wheels.global_saturation = 1.0),
+        ("blending", toned, |settings| settings.wheels.blending = 1.0),
+        ("balance", toned, |settings| settings.wheels.balance = -1.0),
+        ("shadow-tint", none, |settings| settings.primaries.shadow_tint = 1.0),
+        ("red-hue", none, |settings| settings.primaries.red_hue = 1.0),
+        ("blue-saturation", none, |settings| settings.primaries.blue_saturation = 1.0),
+        ("split-high", |settings| settings.tone.range_highlights = -1.0, |settings| settings.tone.split_high = 0.95),
+        ("noise of the dark", none, |settings| settings.detail.low_light = 2.0),
+    ];
+    let frame = colorful();
+    let draw = |settings| render(&gpu, settings, &frame, (frame.width, frame.height));
+
+    for (name, base, set) in settings {
+        let mut before = neutral();
+        base(&mut before);
+        let mut after = before.clone();
+        set(&mut after);
+
+        let difference = largest_difference(&draw(after)?, &draw(before)?);
+
+        assert!(difference > 4, "{name} changes the picture by {difference} levels at most");
+    }
+
+    let curved: [(&str, Curves); 5] = [
+        ("all", Curves { all: curve("0 0, 0.5 0.7, 1 1"), ..Default::default() }),
+        ("luma", Curves { luma: curve("0 0.2, 1 1"), ..Default::default() }),
+        ("red", Curves { red: curve("0 0, 1 0.5"), ..Default::default() }),
+        ("green", Curves { green: curve("0 0, 1 0.5"), ..Default::default() }),
+        ("blue", Curves { blue: curve("0 0, 1 0.5"), ..Default::default() }),
+    ];
+    for (name, curves) in curved {
+        let difference = largest_difference(&draw(Settings { curves, ..neutral() })?, &frame);
+
+        assert!(difference > 20, "the curve of {name} changes the picture by {difference} levels at most");
+    }
+    Ok(())
+}
+
+/// A setting that asks for almost nothing goes through the pass: the pass itself must not move the picture.
+#[test]
+fn the_pass_of_the_fine_grade_adds_nothing_of_its_own() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = colorful();
+    let settings = Settings {
+        mixer: Mixer { red_hue: 1e-4, ..Default::default() },
+        local: Local { fine_contrast: 1e-4, ..Default::default() },
+        ..neutral()
+    };
+
+    let output = render(&gpu, settings, &frame, (frame.width, frame.height))?;
+
+    assert!(largest_difference(&output, &frame) <= 2);
+    Ok(())
+}
+
+#[test]
+fn black_white_and_grey_survive_a_grade_of_the_hues() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let settings = Settings {
+        mixer: Mixer { red_hue: 1.0, blue_saturation: 1.0, green_light: -1.0, ..Default::default() },
+        primaries: Primaries { red_hue: 1.0, blue_saturation: 1.0, ..Default::default() },
+        wheels: Wheels { shadows_saturation: 1.0, highlights_saturation: 1.0, ..Default::default() },
+        ..neutral()
+    };
+
+    for level in [0, 255] {
+        let frame = flat(64, 36, [level, level, level, 255]);
+        let output = render(&gpu, settings.clone(), &frame, (64, 36))?;
+        assert!(largest_difference(&output, &frame) <= 1, "{level}");
+    }
+    let without_wheels = Settings { wheels: Wheels::default(), ..settings };
+    let output = render(&gpu, without_wheels, &flat(64, 36, [128, 128, 128, 255]), (64, 36))?;
+    assert!(output.pixels.iter().all(is_gray));
+    Ok(())
+}
+
+#[test]
+fn edge_smoothing_softens_stairs_and_leaves_straight_edges() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let smooth = |frame: &Picture, edge_threshold| {
+        let detail = Detail { edge_smoothing: 1.0, edge_threshold, ..neutral().detail };
+        render(&gpu, Settings { detail, ..neutral() }, frame, (frame.width, frame.height))
+    };
+    let straight = picture_of(|x, _| if x > 60 { [220; 3] } else { [30; 3] });
+    let faint = picture_of(|x, y| if x > 60 + y / 5 { [130; 3] } else { [110; 3] });
+
+    assert!(largest_difference(&smooth(&slanted(), 0.12)?, &slanted()) > 40);
+    let softened = largest_difference(&smooth(&straight, 0.12)?, &straight);
+    assert!(softened < 20, "{softened} levels on straight edges");
+    let kept = largest_difference(&smooth(&faint, 0.3)?, &faint);
+    assert!(kept <= 1, "{kept} levels on a faint edge");
+    assert!(largest_difference(&smooth(&faint, 0.02)?, &faint) > 3);
+    Ok(())
+}
+
+#[test]
+fn a_look_is_applied_and_a_broken_one_is_left_out() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let folder = std::env::temp_dir().join(format!("silmaril-look-{}", std::process::id()));
+    std::fs::create_dir_all(&folder)?;
+    let corners = (0..8).map(|index| format!("{} {} {}\n", 1 - index % 2, 1 - index / 2 % 2, 1 - index / 4));
+    let inverse = format!("LUT_3D_SIZE 2\n{}", corners.collect::<String>());
+    let (good, broken) = (folder.join("good.cube"), folder.join("broken.cube"));
+    std::fs::write(&good, &inverse)?;
+    std::fs::write(&broken, inverse.replace("LUT_3D_SIZE 2", "LUT_3D_SIZE 3"))?;
+
+    let frame = colorful();
+    let draw = |file: &std::path::Path, input, strength| {
+        let lut = Lut { file: file.display().to_string(), strength, input };
+        let mut renderer = Renderer::new(&gpu, Vec::new(), Settings { lut, ..neutral() }, FORMAT)?;
+        let target = create_target(&gpu, frame.width, frame.height);
+        let uploaded = upload(&gpu, &frame);
+        let started = Instant::now();
+        renderer.render(&gpu, &uploaded, &target)?;
+        while renderer.look_state() == Some(EngineState::Loading) {
+            assert!(started.elapsed() < Duration::from_secs(20), "the look never comes");
+            std::thread::sleep(Duration::from_millis(5));
+            renderer.render(&gpu, &uploaded, &target)?;
+        }
+        anyhow::Ok((download(&gpu, &target)?, renderer.look_state()))
+    };
+    let (inverted, state) = draw(&good, LutInput::Srgb, 1.0)?;
+    let (untouched, refused) = draw(&broken, LutInput::Srgb, 1.0)?;
+    let half = draw(&good, LutInput::Srgb, 0.5)?.0;
+    let others = [draw(&good, LutInput::Cineon, 1.0)?.0, draw(&good, LutInput::Pq, 1.0)?.0];
+    std::fs::remove_dir_all(&folder)?;
+
+    assert!(untouched == frame);
+    let inverted_pixel = |[one, two, three, alpha]: &[u8; 4]| [255 - one, 255 - two, 255 - three, *alpha];
+    let expected = Picture { pixels: frame.pixels.iter().map(inverted_pixel).collect(), ..frame };
+    assert_eq!(state, Some(EngineState::Running));
+    assert!(largest_difference(&inverted, &expected) <= 1);
+    assert!(half.pixels.iter().all(|pixel| pixel[0].abs_diff(128) <= 2));
+    assert!(others.iter().all(|other| mean_difference(other, &inverted) > 10.0));
+    assert!(matches!(refused, Some(EngineState::Unavailable(_))), "{refused:?}");
     Ok(())
 }

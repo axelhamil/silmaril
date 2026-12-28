@@ -39,7 +39,8 @@ fn sharpen(at: vec2i) -> vec3f {
   let crisp = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
   // The limits of the filter hold up to 1. Above, what it changed is multiplied.
   let pushed = select(crisp, e + (crisp - e) * params.sharpness, params.sharpness > 1.0);
-  return clamp(pushed, vec3f(0.0), vec3f(1.0));
+  let held = mix(pushed, clamp(pushed, min(lowest, e), max(highest, e)), params.sharpness_limit);
+  return clamp(held, vec3f(0.0), vec3f(1.0));
 }
 
 fn warm(color: vec3f) -> vec3f {
@@ -72,19 +73,34 @@ fn grade(color: vec3f) -> vec3f {
   return clamp(saturate_colors(warm(toned)), vec3f(0.0), vec3f(1.0));
 }
 
-fn grain_noise(at: vec2f) -> f32 {
-  let cell = at / max(params.rect_size.y / 1080.0, 1.0);
+fn grain_noise(at: vec2f, seed: u32) -> f32 {
+  let cell = at / max(params.rect_size.y / 1080.0 * params.grain_size, 1.0);
   let origin = floor(cell);
   let part = cell - origin;
   let corner = vec2u(origin);
-  let top = mix(hash(corner, params.seed), hash(corner + vec2u(1u, 0u), params.seed), part.x);
-  let bottom = mix(hash(corner + vec2u(0u, 1u), params.seed), hash(corner + vec2u(1u, 1u), params.seed), part.x);
+  let top = mix(hash(corner, seed), hash(corner + vec2u(1u, 0u), seed), part.x);
+  let bottom = mix(hash(corner + vec2u(0u, 1u), seed), hash(corner + vec2u(1u, 1u), seed), part.x);
   return mix(top, bottom, part.y) * 2.0 - 1.0;
 }
 
 // Fades to nothing on black and white, so the grain never clips.
 fn add_grain(color: vec3f, at: vec2f) -> vec3f {
-  return color + grain_noise(at) * params.grain * 0.2 * min(1.0 - color, color);
+  var noise = vec3f(grain_noise(at, params.seed));
+  if (params.grain_color > 0.0) {
+    let others = vec2f(grain_noise(at, params.seed + 7919u), grain_noise(at, params.seed + 15838u));
+    noise = mix(noise, vec3f(noise.r, others), params.grain_color);
+  }
+  return color + noise * params.grain * 0.2 * min(1.0 - color, color);
+}
+
+// Nothing in the middle of the picture, and all of it in its corners.
+fn add_vignette(color: vec3f, at: vec2f) -> vec3f {
+  let from_center = (at + 0.5) / params.rect_size * 2.0 - 1.0;
+  let edge = smoothstep(0.15, 1.0, dot(from_center, from_center) * 0.5);
+  if (params.vignette > 0.0) {
+    return color * (1.0 - 0.8 * params.vignette * edge);
+  }
+  return color - params.vignette * 0.5 * edge * (1.0 - color);
 }
 
 // The target has 8 bits: without this it would cut the smoothed gradients back into bands.
@@ -102,6 +118,9 @@ fn result(at: vec2f) -> vec3f {
   }
   if (params.graded != 0u) {
     color = grade(color);
+  }
+  if (params.vignette != 0.0) {
+    color = add_vignette(color, at);
   }
   if (params.grain > 0.0) {
     color = add_grain(color, at);

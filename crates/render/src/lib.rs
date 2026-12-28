@@ -13,8 +13,10 @@
 mod anime4k;
 mod engine;
 mod gpu;
+mod grade;
 mod layout;
 mod light;
+mod local;
 mod motion;
 mod neural;
 mod params;

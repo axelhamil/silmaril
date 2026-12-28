@@ -81,6 +81,8 @@ pub enum Intent {
     },
     DeletePreset(String),
     ImportModel,
+    /// Opens the window that chooses a look.
+    ChooseLook,
     /// The user agreed to the licence of NVIDIA.
     InstallRtxVideo,
     FinishGuide,
@@ -103,6 +105,11 @@ impl PanelState {
     /// Why FSR 1 stands in for the chosen upscaler, when it does.
     pub fn upscaler_problem(&self) -> Option<&str> {
         self.session.as_ref()?.upscaler_problem(self.settings.upscaler)
+    }
+
+    /// Why the chosen look is not applied, when it is not.
+    pub fn look_problem(&self) -> Option<&str> {
+        self.session.as_ref()?.look_off.as_deref()
     }
 
     /// Takes settings that come from elsewhere, as a change of its own.
@@ -165,7 +172,7 @@ impl PanelState {
                 self.notice = Some(Notice::Problem(problem));
             }
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
-            Signal::SettingsChanged | Signal::PresetsChanged => {}
+            Signal::SettingsChanged | Signal::PresetsChanged | Signal::LookChosen(_) => {}
         }
     }
 

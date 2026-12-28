@@ -36,7 +36,7 @@
 - **Anime4K**, optional, an upscaler for cartoons and anime that can also firm up soft lines, on any graphics card.
 - **The real height of the video**, found by itself: it follows the quality you pick in the player.
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
-- **Noise, banding, grain and colours**, and a split view to compare with the original.
+- **Noise, banding, grain and colours**, down to curves, a colour mixer, colour wheels and `.cube` looks, and a split view to compare with the original.
 
 It is made for video, not for games.
 
@@ -218,6 +218,7 @@ Start with the [development guide](docs/development.md); [docs/README.md](docs/R
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) by maan, the open implementation of the network, under MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD, under MIT.
 - [Anime4K](https://github.com/bloc97/Anime4K) by bloc97, under MIT.
+- The FXAA of [three.js](https://github.com/mrdoob/three.js), by Jasper Flick and Dave Hoskins, under MIT.
 - *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions.
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
 - *Star Wars: The Phantom Menace*, © Lucasfilm Ltd.

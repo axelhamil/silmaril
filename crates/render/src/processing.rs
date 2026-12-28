@@ -1,12 +1,14 @@
 use std::time::Duration;
 
-use silmaril_settings::{Block, Settings};
+use silmaril_settings::{Block, Color, Settings, SourceRange};
 
 use crate::anime4k::Loader;
+use crate::grade::{Grading, has_grade};
 use crate::layout::Size;
+use crate::local::{LocalContrast, has_local};
 use crate::neural::{Engine, conditionings};
 use crate::passes::{Draw, Exchange};
-use crate::plan::Plan;
+use crate::plan::{Plan, has_noise_to_remove};
 use crate::recorder::Recorder;
 use crate::split::{Split, is_split};
 use crate::stability::Stability;
@@ -23,6 +25,8 @@ pub(crate) struct Processing<'a> {
     pub restore: Option<&'a mut Loader>,
     pub stability: &'a mut Stability,
     pub split: &'a mut Split,
+    pub local: &'a mut LocalContrast,
+    pub grading: Option<&'a Grading>,
 }
 
 impl Processing<'_> {
@@ -39,13 +43,14 @@ impl Processing<'_> {
         let mut picture = frame;
         let mut neural = Ok(Duration::ZERO);
 
-        if picture.size != source {
+        let is_limited = self.settings.enabled && self.settings.source_range == SourceRange::Limited;
+        if picture.size != source || is_limited {
             picture = self.step(recorder, Draw::ToSource, Slot::Source, source, &picture);
         }
         for (block, _) in &self.plan.steps {
             recorder.enter(Stage::Block(*block));
             picture = match block {
-                Block::Denoise => self.filter(recorder, Draw::Denoise, Slot::Denoised, &picture),
+                Block::Denoise => self.clean(recorder, picture),
                 Block::Restore => self.restore(recorder, picture),
                 Block::Neural => {
                     let (enhanced, time) = self.enhance(recorder, picture, engine.take());
@@ -55,11 +60,37 @@ impl Processing<'_> {
                 Block::Deband => self.filter(recorder, Draw::Deband, Slot::Debanded, &picture),
                 Block::Upscale => self.scale(recorder, picture),
                 Block::Sharpness => self.filter(recorder, Draw::Sharpness, Slot::Sharpened, &picture),
-                Block::Color => self.filter(recorder, Draw::Color, Slot::Graded, &picture),
+                Block::Color => self.grade(recorder, picture),
             };
         }
 
         (picture.view, neural)
+    }
+
+    fn clean(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
+        if has_noise_to_remove(&self.settings.detail) {
+            picture = self.filter(recorder, Draw::Denoise, Slot::Denoised, &picture);
+        }
+        if self.settings.detail.edge_smoothing > 0.0 {
+            picture = self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture);
+        }
+        picture
+    }
+
+    /// The usual colors first, so that a curve or a look works on what they give.
+    fn grade(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
+        if self.settings.color != Color::default() {
+            picture = self.filter(recorder, Draw::Color, Slot::Graded, &picture);
+        }
+        if has_local(&self.settings.local) {
+            picture.view = self.local.record(recorder, &picture.view, picture.size);
+        }
+        if let Some(grading) = self.grading.filter(|_| has_grade(self.settings)) {
+            let graded = self.targets.get(recorder.device(), Slot::FinelyGraded, picture.size);
+            grading.record(recorder, &picture.view, &graded);
+            picture.view = graded;
+        }
+        picture
     }
 
     fn restore(&mut self, recorder: &mut Recorder<'_>, picture: Picture) -> Picture {

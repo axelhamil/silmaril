@@ -43,7 +43,7 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         nothing_found(ui, &query, state);
     }
     if found.contains(&SettingKey::Order) {
-        setting_row::show(ui, SettingKey::Order, state);
+        setting_row::show(ui, SettingKey::Order, state, intents);
         ui.add_space(theme::GAP);
     }
     for step in steps {
@@ -222,11 +222,11 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
     for key in keys.iter().filter(|key| step.switch() != Some(**key)) {
         if is_searching || key.definition().fold.is_none() {
             ui.add_space(ROW_GAP - theme::GAP);
-            setting_row::show(ui, *key, state);
+            setting_row::show(ui, *key, state, intents);
         }
     }
     if !is_searching {
-        folds(ui, keys, state);
+        folds(ui, keys, state, intents);
     }
 
     ui.add_space(theme::GAP);
@@ -234,7 +234,7 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
 }
 
 /// What few people need, under one title for each purpose.
-fn folds(ui: &mut Ui, keys: &[SettingKey], state: &mut PanelState) {
+fn folds(ui: &mut Ui, keys: &[SettingKey], state: &mut PanelState, intents: &mut Vec<Intent>) {
     for fold in Fold::ALL {
         let keys: Vec<SettingKey> = keys.iter().copied().filter(|key| key.definition().fold == Some(fold)).collect();
         if keys.is_empty() {
@@ -246,7 +246,7 @@ fn folds(ui: &mut Ui, keys: &[SettingKey], state: &mut PanelState) {
         let fold = Collapsible { title: fold.title(), note: &note, is_open_at_first: false, help: fold.hint() };
         fold.show(ui, |ui| {
             for key in keys {
-                setting_row::show(ui, key, state);
+                setting_row::show(ui, key, state, intents);
                 ui.add_space(ROW_GAP - theme::GAP);
             }
         });

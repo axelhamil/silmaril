@@ -15,7 +15,9 @@
 - No block may count on its place: `plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`EngineState`).
-- FSR 1 and Anime4K are ported MIT code: their notices (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
+- The color block runs up to 3 passes: `Draw::Color` (still done by the final draw when it is alone and last), `local.rs`, then `grade/`, one pass whatever is asked. A new color setting goes in `grade`, not in `present.wgsl`.
+- A `.cube` file comes from anywhere: `grade/cube.rs` checks its size before it allocates, and a bad one leaves the picture as it is, with a reason for the UI.
+- FSR 1, Anime4K and the FXAA of three.js are ported MIT code: their notices (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
 - `shaders/anime4k` is written by `tooling/anime4k/convert.py` from a pinned commit: change the script, never the shaders.
 
 ## Stability

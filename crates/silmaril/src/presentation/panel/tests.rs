@@ -1,6 +1,6 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
-use egui::{Key, Modifiers, accesskit::Role};
+use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use silmaril_settings::{Block, Network, Order, Settings, Upscaler, VideoQuality};
 
@@ -37,7 +37,7 @@ pub struct Screen {
 
 fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
     let screen = Screen { state, intents: Vec::new() };
-    let mut harness = Harness::builder().with_size([width, 7000.0]).with_context_setup(theme::install).build_ui_state(
+    let mut harness = Harness::builder().with_size([width, 9000.0]).with_context_setup(theme::install).build_ui_state(
         |ui, screen: &mut Screen| {
             let intents = view::show(ui, &mut screen.state, KeyBindings::HyprlandLua);
             screen.intents.extend(intents);
@@ -465,6 +465,39 @@ fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
     harness.get_by_label("Undo").click();
     harness.run();
     assert_eq!(order(&harness), Block::ALL);
+}
+
+#[test]
+fn a_point_is_added_dragged_and_removed_on_a_curve() {
+    let mut harness = open(420.0, ready());
+    harness.get_by_label("Curves").click();
+    harness.run();
+    let graph = harness.get_by_role_and_label(Role::Canvas, "Curve of light").rect();
+    let at = |from: f32, to: f32| graph.lerp_inside(egui::vec2(from, 1.0 - to));
+    let points = |harness: &Harness<'_, Screen>| harness.state().state.settings.curves.luma.points().to_vec();
+
+    harness.drag_at(at(0.5, 0.4));
+    harness.run();
+    harness.hover_at(at(0.5, 0.8));
+    harness.run();
+    harness.drop_at(at(0.5, 0.8));
+    harness.run();
+    let [first, middle, last] = points(&harness)[..] else { panic!("{:?}", points(&harness)) };
+    assert_eq!((first, last), ([0.0; 2], [1.0; 2]));
+    assert!((middle[0] - 0.5).abs() < 0.02 && middle[1] > 0.75, "{middle:?}");
+
+    // In one frame: each event sent apart takes a quarter of a second.
+    let press = |pressed| Event::PointerButton {
+        pos: at(0.5, 0.8),
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    harness.hover_at(at(0.5, 0.8));
+    harness.run();
+    harness.input_mut().events.extend([true, false, true, false].map(press));
+    harness.run();
+    assert!(harness.state().state.settings.curves.luma.is_neutral());
 }
 
 #[test]

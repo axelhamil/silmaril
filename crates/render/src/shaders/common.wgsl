@@ -51,7 +51,20 @@ struct Params {
   dark_halo: f32,
   bright_halo: f32,
   automatic: f32,
-  unused: f32,
+  // Whether the source has black at 16 and white at 235.
+  limited: u32,
+  edge_smoothing: f32,
+  edge_threshold: f32,
+  sharpness_limit: f32,
+  deband_range: f32,
+  grain_size: f32,
+  grain_color: f32,
+  vignette: f32,
+  local_texture: f32,
+  clarity: f32,
+  dehaze: f32,
+  unused_1: f32,
+  unused_2: f32,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }

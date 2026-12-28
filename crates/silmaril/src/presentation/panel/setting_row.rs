@@ -2,11 +2,13 @@
 
 use std::ops::RangeInclusive;
 
-use egui::{Response, Ui};
-use silmaril_settings::{Settings, SourceHeight};
+use egui::{Label, Response, Ui};
+use silmaril_settings::{Curve, Settings, SourceHeight, Spline};
 
 use super::{
     kit::{
+        button::{Button, Variant},
+        curve::CurveEditor,
         field::{Field, Room},
         input::{percent_input, unit_input},
         radio_card::{RadioCard, radio_cards},
@@ -16,20 +18,20 @@ use super::{
         switch::{self, switch},
     },
     setting_help,
-    state::PanelState,
+    state::{Intent, PanelState},
     theme::{self, Weight},
 };
 use crate::domain::{
     choice::Choice,
     setting_catalog::SettingKey,
-    setting_key::{Scale, Slot, Unit},
+    setting_key::{Scale, Slot, Unit, file_name},
     step::found_words,
 };
 
 const PERCENT_WIDTH: f32 = 56.0;
 const UNIT_WIDTH: f32 = 72.0;
 
-pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
+pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let mut settings = state.settings.clone();
     let setting = key.definition();
     let slot = key.slot(&mut settings);
@@ -40,7 +42,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
         help: setting_help::of_setting(key, state),
         room: match slot {
             Slot::Toggle(_) => Room::End(switch::WIDTH as u32),
-            Slot::Choice(_) | Slot::Order(_) => Room::Full,
+            Slot::Choice(_) | Slot::Order(_) | Slot::Curve(_) | Slot::File(_) => Room::Full,
             _ => Room::Half,
         },
     };
@@ -57,6 +59,8 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
                 Slot::Height(value, scale) => height(ui, key, value, scale, found),
                 Slot::Limit(value, _, scale) => limit(ui, key, value, scale),
                 Slot::Choice(value) => choice(ui, key, value, state),
+                Slot::Curve(value) => vec![curve(ui, key, value)],
+                Slot::File(value) => file(ui, value, state, intents),
                 Slot::Order(_) => {
                     ui.label(theme::text(key.shown_value(&state.settings), theme::SM, Weight::Regular));
                     Vec::new()
@@ -69,6 +73,46 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
         key.reset(&mut settings);
     }
     state.settings = settings;
+}
+
+fn curve(ui: &mut Ui, key: SettingKey, value: &mut Curve) -> Response {
+    let mut points = value.points().to_vec();
+    let spline = Spline::new(points.clone());
+    let editor = CurveEditor {
+        points: &mut points,
+        drawn: |from| spline.at(from),
+        most_points: Curve::MOST_POINTS,
+        gap: Curve::SMALLEST_GAP,
+        label: key.definition().label,
+    };
+
+    let response = editor.show(ui);
+    if let Some(changed) = Curve::new(points).filter(|_| response.changed()) {
+        *value = changed;
+    }
+    response
+}
+
+/// The name of the file, why it is left out when it is, and the way to another one.
+fn file(ui: &mut Ui, value: &mut String, state: &PanelState, intents: &mut Vec<Intent>) -> Vec<Response> {
+    if !value.is_empty() {
+        ui.add(Label::new(theme::text(file_name(value), theme::SM, Weight::Medium)).truncate());
+        if let Some(problem) = state.look_problem() {
+            ui.add(Label::new(theme::text(format!("Left out: {problem}."), theme::XS, Weight::Medium)).wrap());
+        }
+    }
+
+    ui.horizontal(|ui| {
+        let choose = Button::new("Choose a file", Variant::Outline).small().show(ui);
+        if choose.clicked() {
+            intents.push(Intent::ChooseLook);
+        }
+        if !value.is_empty() && Button::new("Remove", Variant::Ghost).small().show(ui).clicked() {
+            value.clear();
+        }
+        vec![choose]
+    })
+    .inner
 }
 
 /// In percent, or with its unit.

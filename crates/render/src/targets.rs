@@ -7,6 +7,7 @@ pub(crate) const WORKING_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba
 pub(crate) enum Slot {
     Source,
     Denoised,
+    Smoothed,
     Work,
     Change,
     Blended,
@@ -15,9 +16,10 @@ pub(crate) enum Slot {
     Resized,
     Sharpened,
     Graded,
+    FinelyGraded,
 }
 
-const SLOTS: usize = 10;
+const SLOTS: usize = 12;
 
 struct Target {
     size: Size,

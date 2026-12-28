@@ -69,6 +69,7 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` montre la capture telle quelle |
 | `source-height` | `auto`, `auto-1080`, `none`, 144 à 4320 | `auto` | Hauteur à laquelle l'image est d'abord ramenée, la vraie hauteur de la vidéo. `auto` [la trouve](#la-hauteur-de-la-vidéo) ; `auto-1080` aussi, sans jamais descendre sous 1080. `none` garde la capture telle quelle |
+| `source-range` | `full`, `limited` | `full` | `limited` étire une vidéo dont le noir est à 16 et le blanc à 235, que certains lecteurs montrent grise et pâle |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `anime4k` est fait pour l'animation et le texte, sur toute carte graphique ; `fsr` le remplace quand la vidéo grandit de 1,2 fois ou moins. `bilinear` sert à comparer |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Réseau de RTX Video. `auto` prend [`high`, ou `medium` pour nettoyer une vidéo 4K sur un écran 4K](rtx-video.fr.md#qualité) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
@@ -136,21 +137,52 @@ Avec une intensité au-dessus de 1, `change.automatic` ou `change.compression` g
 
 ### Détail
 
-De 0 à 2, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la passe ne tourne pas.
+À 0 ou `off`, une passe ne tourne pas.
 
-| Réglage | Défaut | Ce qu'il fait |
-| --- | --- | --- |
-| `detail.sharpness` | 0.6 | Accentue la netteté de l'image (RCAS) |
-| `detail.denoise` | 0 | Retire le bruit de compression |
-| `detail.low-light` | 0 | Retire plus de bruit, dans les zones sombres seulement |
-| `detail.color-noise` | 0 | Retire les taches de couleur laissées par la compression, et garde le détail de la lumière |
-| `detail.restore` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
-| `detail.deband` | 0 | Cache les bandes des dégradés |
-| `detail.grain` | 0 | Ajoute du grain de film |
+| Réglage | Valeurs | Défaut | Ce qu'il fait |
+| --- | --- | --- | --- |
+| `detail.sharpness` | 0 à 2 | 0.6 | Accentue la netteté de l'image (RCAS) |
+| `detail.sharpness-limit` | 0 à 1 | 0 | Garde l'accentuation entre les lumières voisines de chaque pixel, pour qu'elle ne dessine aucun contour |
+| `detail.denoise` | 0 à 2 | 0 | Retire le bruit de compression |
+| `detail.low-light` | 0 à 2 | 0 | Retire plus de bruit, dans les zones sombres seulement |
+| `detail.color-noise` | 0 à 2 | 0 | Retire les taches de couleur laissées par la compression, et garde le détail de la lumière |
+| `detail.edge-smoothing` | 0 à 1 | 0 | Lisse les marches d'escalier des lignes penchées, comme dans les jeux (FXAA) |
+| `detail.edge-threshold` | 0.02 à 0.3 | 0.12 | Contraste à partir duquel une ligne est lissée |
+| `detail.restore` | `on`, `off` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
+| `detail.deband` | 0 à 2 | 0 | Cache les bandes des dégradés |
+| `detail.deband-range` | 0.25 à 4 | 1 | Distance à laquelle les bandes sont cherchées |
+| `detail.grain` | 0 à 2 | 0 | Ajoute du grain de film |
+| `detail.grain-size` | 0.5 à 4 | 1 | Taille du grain |
+| `detail.grain-color` | 0 à 1 | 0 | 0 : un grain de lumière seule, 1 : un grain de couleur |
+| `detail.vignette` | -1 à 1 | 0 | Assombrit les coins, ou les éclaircit en dessous de 0 |
 
 ### Couleur
 
-Neutres à 0. `color.brightness` (luminosité) et `color.warmth` (chaleur) vont de -2 à 2, `color.contrast` (contraste) de -1 à 1, `color.saturation` (saturation), `color.vibrance` (vibrance, couleurs ternes seulement) et `color.shadows` (éclaircit les ombres ou les bouche) de -1 à 2.
+Neutres à 0. `color.brightness` (luminosité) et `color.warmth` (chaleur) vont de -2 à 2, `color.contrast` (contraste) de -1 à 1, `color.saturation` (saturation), `color.vibrance` (vibrance, couleurs ternes seulement) et `color.shadows` (éclaircit les ombres ou les bouche) de -1 à 2. `color.brightness` est un gamma : le noir et le blanc restent à leur place.
+
+Les réglages ci-dessous sont plus fins, et tous neutres par défaut. Ils agissent après les précédents, dans cet ordre : contraste local, lumière, couleurs, rendu.
+
+| Réglage | Valeurs | Défaut | Ce qu'il fait |
+| --- | --- | --- | --- |
+| `local.clarity`, `local.fine-contrast` | -1 à 2 | 0 | Contraste des formes, ou des tissus, des cheveux et de la pierre, par rapport à ce qui les entoure |
+| `local.dehaze` | -1 à 1 | 0 | Retire le voile de la brume, ou en ajoute un |
+| `tone.exposure` | -5 à 5 | 0 | En stops |
+| `tone.highlights`, `tone.whites`, `tone.blacks` | -1 à 1 | 0 | Les zones claires, les plus claires, les plus sombres |
+| `tone.black-point`, `tone.white-point` | 0 à 0.45 | 0 | Ce qui est à cette distance du noir, ou du blanc, devient noir, ou blanc |
+| `tone.range-shadows`, `-darks`, `-lights`, `-highlights` | -1 à 1 | 0 | La lumière en 4 plages, séparées à `tone.split-low` (0.25), `tone.split-middle` (0.5) et `tone.split-high` (0.75) |
+| `tone.tint` | -2 à 2 | 0 | Vers le vert, ou le magenta |
+| `tone.hue` | -180 à 180 | 0 | Tourne toutes les teintes, en degrés |
+| `curves.luma`, `.all`, `.red`, `.green`, `.blue` | 2 à 16 points | `0 0, 1 1` | Ce qui sort pour ce qui entre. `luma` déplace la lumière et garde la saturation, `all` déplace les 3 couleurs ensemble |
+| `mixer.<couleur>-hue`, `-saturation`, `-light` | -1 à 1 | 0 | Une seule couleur : `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
+| `gray.enabled` | `on`, `off` | `off` | Noir et blanc. `gray.<couleur>`, de -1 à 1, règle la clarté que prend chaque couleur |
+| `wheels.<partie>-hue`, `-saturation`, `-light` | 0 à 360, 0 à 1, -1 à 1 | 0 | Une couleur et une lumière pour les ombres (`shadows`), les tons moyens (`midtones`), les hautes lumières (`highlights`) ou toute l'image (`global`) |
+| `wheels.blending`, `wheels.balance` | 0 à 1, -1 à 1 | 0.5, 0 | Le recouvrement de ces parties, et celle qui prend le plus de place |
+| `primaries.<primaire>-hue`, `-saturation` | -1 à 1 | 0 | Ce que sont le rouge, le vert et le bleu (`red`, `green`, `blue`) dans toute l'image. `primaries.shadow-tint` ne teinte que les zones sombres |
+| `lut.file` | `none`, un chemin complet | `none` | Rendu d'un fichier `.cube`, en 3D, jusqu'à 129 pas par côté. Un fichier qui n'en est pas un est ignoré, et le panneau dit pourquoi |
+| `lut.strength` | 0 à 1 | 1 | Part du rendu mélangée à l'image |
+| `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | Ce que le fichier attend : une image d'écran, de film numérisé ou HDR |
+
+Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 ### Vue
 

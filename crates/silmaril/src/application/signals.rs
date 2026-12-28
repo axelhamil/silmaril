@@ -17,6 +17,8 @@ pub enum Signal {
     PresetsChanged,
     ImportCancelled,
     Imported(Vec<Network>),
+    /// The full path of a look.
+    LookChosen(String),
     /// How many bytes of the RTX Video package have arrived.
     RtxVideoProgress(u64),
     RtxVideoInstalled,
