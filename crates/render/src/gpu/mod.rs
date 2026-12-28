@@ -11,6 +11,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context, ensure};
 
+/// What wgpu sets aside at once. A working picture is larger, so each has its memory to itself, and gives it back.
+const BLOCK_BYTES: std::ops::Range<u64> = (4 << 20)..(8 << 20);
+
 /// The GPU shared by capture, neural pass and rendering.
 pub struct Gpu {
     pub instance: wgpu::Instance,
@@ -122,8 +125,7 @@ fn open_device(adapter: &wgpu::Adapter, neural_unavailable: Option<String>) -> a
         label: Some("silmaril"),
         required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY,
         required_limits: adapter.limits(),
-        // Few and large textures: the default sets blocks of 128 and 256 MiB aside, more than half of them empty.
-        memory_hints: wgpu::MemoryHints::MemoryUsage,
+        memory_hints: wgpu::MemoryHints::Manual { suballocated_device_memory_block_size: BLOCK_BYTES },
         ..Default::default()
     };
     let with_neural = neural_unavailable.is_none();

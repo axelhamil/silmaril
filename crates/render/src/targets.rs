@@ -2,52 +2,36 @@ use crate::layout::Size;
 
 pub(crate) const WORKING_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-/// The intermediate pictures, each written by one pass.
-#[derive(Clone, Copy)]
-pub(crate) enum Slot {
-    Source,
-    Smoothed,
-    Work,
-    Blended,
-    Debanded,
-    Upscaled,
-    Resized,
-    Sharpened,
-    Graded,
-}
-
-const SLOTS: usize = Slot::Graded as usize + 1;
-
 struct Target {
     size: Size,
     view: wgpu::TextureView,
     is_used: bool,
 }
 
-/// Allocates the intermediate pictures on demand and frees those no pass wants any more.
+/// The intermediate pictures, each written by one pass. Most are only read by the next one, so a few of them take turns
+/// for the whole chain. Allocated on demand, and freed once no pass wants them any more.
 #[derive(Default)]
 pub(crate) struct Targets {
-    slots: [Option<Target>; SLOTS],
+    pictures: Vec<Target>,
 }
 
 impl Targets {
-    pub fn get(&mut self, device: &wgpu::Device, slot: Slot, size: Size) -> wgpu::TextureView {
-        let entry = &mut self.slots[slot as usize];
-        if let Some(target) = entry.as_mut().filter(|target| target.size == size) {
+    /// A picture to write whole. Any other than those of `read`, which are still to be read, may lose what it holds.
+    pub fn get(&mut self, device: &wgpu::Device, size: Size, read: &[&wgpu::TextureView]) -> wgpu::TextureView {
+        let is_free = |target: &&mut Target| target.size == size && !read.contains(&&target.view);
+        if let Some(target) = self.pictures.iter_mut().find(is_free) {
             target.is_used = true;
             return target.view.clone();
         }
 
         let view = create_view(device, size, WORKING_FORMAT);
-        *entry = Some(Target { size, view: view.clone(), is_used: true });
+        self.pictures.push(Target { size, view: view.clone(), is_used: true });
         view
     }
 
     /// Frees what was not asked for since the last call.
     pub fn trim(&mut self) {
-        for slot in &mut self.slots {
-            *slot = slot.take().filter(|target| target.is_used).map(|target| Target { is_used: false, ..target });
-        }
+        self.pictures.retain_mut(|target| std::mem::take(&mut target.is_used));
     }
 }
 

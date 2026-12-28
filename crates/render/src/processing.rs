@@ -10,7 +10,7 @@ use crate::passes::{Draw, Exchange};
 use crate::plan::Plan;
 use crate::recorder::Recorder;
 use crate::stability::Stability;
-use crate::targets::{Slot, Targets};
+use crate::targets::Targets;
 use crate::timer::Stage;
 use crate::upscale::{Picture, Upscale};
 
@@ -41,21 +41,21 @@ impl Processing<'_> {
 
         let is_limited = self.settings.enabled && self.settings.source_range == SourceRange::Limited;
         if picture.size != source || is_limited {
-            picture = self.step(recorder, Draw::ToSource, Slot::Source, source, &picture);
+            picture = self.step(recorder, Draw::ToSource, source, &picture);
         }
         for (block, _) in &self.plan.steps {
             recorder.enter(Stage::Block(*block));
             picture = match block {
-                Block::EdgeSmoothing => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
+                Block::EdgeSmoothing => self.filter(recorder, Draw::SmoothEdges, &picture),
                 Block::Restore => self.restore(recorder, picture),
                 Block::Neural => {
                     let (enhanced, time) = self.enhance(recorder, picture, engine.take());
                     neural = time;
                     enhanced
                 }
-                Block::Deband => self.filter(recorder, Draw::Deband, Slot::Debanded, &picture),
+                Block::Deband => self.filter(recorder, Draw::Deband, &picture),
                 Block::Upscale => self.scale(recorder, picture),
-                Block::Sharpness => self.filter(recorder, Draw::Sharpness, Slot::Sharpened, &picture),
+                Block::Sharpness => self.filter(recorder, Draw::Sharpness, &picture),
                 Block::Color => self.grade(recorder, picture),
             };
         }
@@ -65,7 +65,7 @@ impl Processing<'_> {
 
     fn grade(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
         if let Some(grading) = self.grading {
-            let graded = self.targets.get(recorder.device(), Slot::Graded, picture.size);
+            let graded = self.targets.get(recorder.device(), picture.size, &[&picture.view]);
             grading.record(recorder, &picture.view, &graded);
             picture.view = graded;
         }
@@ -88,7 +88,7 @@ impl Processing<'_> {
         if picture.size == output {
             return picture;
         }
-        self.step(recorder, Draw::ToOutput, Slot::Resized, output, &picture)
+        self.step(recorder, Draw::ToOutput, output, &picture)
     }
 
     fn enhance(
@@ -114,7 +114,7 @@ impl Processing<'_> {
         let work = if engine.key.size == picture.size {
             picture.view.clone()
         } else {
-            self.step(recorder, Draw::ToWork, Slot::Work, engine.key.size, picture).view
+            self.step(recorder, Draw::ToWork, engine.key.size, picture).view
         };
 
         let time = self.run_network(engine, recorder, &work)?;
@@ -166,7 +166,7 @@ impl Processing<'_> {
         work: &wgpu::TextureView,
     ) -> anyhow::Result<Picture> {
         let passes = recorder.passes();
-        let blended = self.targets.get(recorder.device(), Slot::Blended, picture.size);
+        let blended = self.targets.get(recorder.device(), picture.size, &[&picture.view, work]);
 
         match self.stability.record(recorder, work, engine)? {
             Some(steady) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &steady, &blended, &[]),
@@ -176,12 +176,12 @@ impl Processing<'_> {
     }
 
     /// A pass that keeps the size of the picture.
-    fn filter(&mut self, recorder: &mut Recorder<'_>, draw: Draw, slot: Slot, picture: &Picture) -> Picture {
-        self.step(recorder, draw, slot, picture.size, picture)
+    fn filter(&mut self, recorder: &mut Recorder<'_>, draw: Draw, picture: &Picture) -> Picture {
+        self.step(recorder, draw, picture.size, picture)
     }
 
-    fn step(&mut self, recorder: &mut Recorder<'_>, draw: Draw, slot: Slot, size: Size, picture: &Picture) -> Picture {
-        let view = self.targets.get(recorder.device(), slot, size);
+    fn step(&mut self, recorder: &mut Recorder<'_>, draw: Draw, size: Size, picture: &Picture) -> Picture {
+        let view = self.targets.get(recorder.device(), size, &[&picture.view]);
         recorder.draw(recorder.passes().draw(draw), &picture.view, &picture.view, &view, &[]);
         Picture { view, size }
     }
