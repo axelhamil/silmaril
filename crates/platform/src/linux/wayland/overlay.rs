@@ -4,17 +4,19 @@ use std::sync::Arc;
 
 use anyhow::Context;
 use wayland_client::protocol::{wl_compositor::WlCompositor, wl_surface::WlSurface};
+use wayland_client::{Connection, Dispatch, QueueHandle, delegate_noop};
 use wayland_protocols::wp::fractional_scale::v1::client::{
-    wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1, wp_fractional_scale_v1::WpFractionalScaleV1,
+    wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
+    wp_fractional_scale_v1::{self, WpFractionalScaleV1},
 };
 use wayland_protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
-    zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
+    zwlr_layer_surface_v1::{self, Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
 use super::canvas::Canvas;
-use super::{LayerState, Link, Wayland, to_physical};
+use super::{Link, State, Wayland, to_physical};
 use crate::linux::ports::{Placement, Screen};
 
 const NAMESPACE: &str = "silmaril";
@@ -53,6 +55,13 @@ impl Screen for LayerOverlay {
     fn update(&mut self) -> Option<(u32, u32)> {
         self.overlay.update(&mut self.wayland.borrow_mut())
     }
+}
+
+#[derive(Default)]
+pub struct LayerState {
+    pub configure: Option<(u32, u32, u32)>,
+    pub scale_120: Option<u32>,
+    pub closed: bool,
 }
 
 struct Overlay {
@@ -210,4 +219,40 @@ fn create_layer(
     layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     layer.set_exclusive_zone(-1);
     Ok(layer)
+}
+
+delegate_noop!(State: ignore ZwlrLayerShellV1);
+
+impl Dispatch<ZwlrLayerSurfaceV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &ZwlrLayerSurfaceV1,
+        event: zwlr_layer_surface_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            zwlr_layer_surface_v1::Event::Configure { serial, width, height } => {
+                state.layer.configure = Some((serial, width, height));
+            }
+            zwlr_layer_surface_v1::Event::Closed => state.layer.closed = true,
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WpFractionalScaleV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &WpFractionalScaleV1,
+        event: wp_fractional_scale_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wp_fractional_scale_v1::Event::PreferredScale { scale } = event {
+            state.layer.scale_120 = Some(scale);
+        }
+    }
 }

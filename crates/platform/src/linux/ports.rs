@@ -6,6 +6,8 @@ use std::time::Duration;
 use serde::Deserialize;
 use wgpu::wgt::WgpuHasDisplayHandle;
 
+use crate::matches;
+
 /// A window the desktop knows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Found {
@@ -78,11 +80,10 @@ pub trait Compositor {
 
     fn focused(&self) -> anyhow::Result<Option<Found>>;
 
-    /// The first window whose application or title contains `text`, in lower case.
+    /// The first window whose application or title contains `text`, case ignored.
     fn matching(&self, text: &str) -> anyhow::Result<Option<Found>> {
-        let matches =
-            |window: &Found| window.app.to_lowercase().contains(text) || window.title.to_lowercase().contains(text);
-        Ok(self.windows()?.into_iter().find(matches))
+        let mut windows = self.windows()?.into_iter();
+        Ok(windows.find(|window| matches(&window.app, &window.title, text)))
     }
 
     fn process(&self, window: &Found) -> Option<u32>;

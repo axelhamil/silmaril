@@ -13,9 +13,11 @@ use wayland_protocols::ext::image_copy_capture::v1::client::{
     ext_image_copy_capture_session_v1::ExtImageCopyCaptureSessionV1,
 };
 
+use super::copy_events::{Constraints, FrameState, Serial, SessionState};
+use super::dmabuf::DmabufImage;
 use super::shm::ShmImage;
-use super::{Constraints, FrameState, Link, Serial, SessionState, Wayland};
-use crate::linux::dmabuf::{DmabufImage, Transfer, descriptor, is_same_card, settle, transfer};
+use super::{Link, Wayland};
+use crate::linux::dmabuf::{Transfer, descriptor, is_same_card, settle, transfer};
 use crate::linux::duplicates::Comparison;
 use crate::linux::ports::{Capture, Found, Source};
 

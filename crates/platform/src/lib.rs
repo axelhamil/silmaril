@@ -67,6 +67,12 @@ pub fn check(target: &Target) -> anyhow::Result<()> {
     imp::check(target)
 }
 
+/// The rule of [`Target::Matching`].
+fn matches(app: &str, title: &str, text: &str) -> bool {
+    let text = text.to_lowercase();
+    app.to_lowercase().contains(&text) || title.to_lowercase().contains(&text)
+}
+
 /// What to call a window: some have no title.
 fn title_or_app<'a>(title: &'a str, app: &'a str) -> &'a str {
     if title.is_empty() { app } else { title }
@@ -100,4 +106,16 @@ pub trait Platform: Sized {
         queue: &wgpu::Queue,
         on_event: &mut dyn FnMut(Event<'_>) -> anyhow::Result<ControlFlow<()>>,
     ) -> anyhow::Result<()>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_text_is_looked_for_in_the_application_and_the_title_case_ignored() {
+        assert!(matches("firefox", "A film", "FireFox"));
+        assert!(matches("firefox", "A Film", "a film"));
+        assert!(!matches("firefox", "A film", "mpv"));
+    }
 }

@@ -1,31 +1,18 @@
 //! Images shared with the compositor as dmabufs, which it writes: allocated by our Vulkan device and exported, or lent by
 //! the compositor and imported.
 
-use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd};
+use std::os::fd::{AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd};
 
 use anyhow::{Context, bail, ensure};
 use ash::{ext, khr, vk};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
-use wayland_client::protocol::wl_buffer::WlBuffer;
-use wayland_protocols::wp::linux_dmabuf::zv1::client::{
-    zwp_linux_buffer_params_v1::Flags, zwp_linux_dmabuf_v1::ZwpLinuxDmabufV1,
-};
 use wgpu_hal::api::Vulkan;
-
-use super::wayland::Wayland;
 
 type HalDevice = <Vulkan as wgpu_hal::Api>::Device;
 
 const DMA_BUF: vk::ExternalMemoryHandleTypeFlags = vk::ExternalMemoryHandleTypeFlags::DMA_BUF_EXT;
 const EXTENSIONS: [&std::ffi::CStr; 3] =
     [khr::external_memory_fd::NAME, ext::external_memory_dma_buf::NAME, ext::image_drm_format_modifier::NAME];
-
-pub struct DmabufImage {
-    pub buffer: WlBuffer,
-    pub texture: wgpu::Texture,
-    pub modifier: u64,
-    file: OwnedFd,
-}
 
 /// Who may touch the image next.
 #[derive(Clone, Copy)]
@@ -48,25 +35,6 @@ struct Pending<'a> {
     device: &'a ash::Device,
     image: vk::Image,
     memory: vk::DeviceMemory,
-}
-
-impl DmabufImage {
-    pub fn new(
-        wayland: &mut Wayland,
-        device: &wgpu::Device,
-        descriptor: &wgpu::TextureDescriptor<'_>,
-        fourcc: u32,
-        modifiers: &[u64],
-    ) -> anyhow::Result<Self> {
-        let (texture, file, layout) = allocate(device, descriptor, modifiers)?;
-        let buffer = create_buffer(wayland, &file, &layout, fourcc, descriptor.size)?;
-
-        Ok(Self { buffer, texture, modifier: layout.modifier, file })
-    }
-
-    pub fn wait_for_writes(&self) -> anyhow::Result<()> {
-        wait_for_writes(self.file.as_fd())
-    }
 }
 
 /// Waits for the writes a compositor with implicit synchronisation may still have in flight. Free when it uses explicit
@@ -99,12 +67,6 @@ pub fn descriptor(
         usage,
         view_formats: &[],
         texture_binding_view_dimension: None,
-    }
-}
-
-impl Drop for DmabufImage {
-    fn drop(&mut self) {
-        self.buffer.destroy();
     }
 }
 
@@ -176,7 +138,8 @@ fn whole_image() -> vk::ImageSubresourceRange {
     vk::ImageSubresourceRange::default().aspect_mask(vk::ImageAspectFlags::COLOR).level_count(1).layer_count(1)
 }
 
-fn allocate(
+/// Texture on a new image, in one of the layouts `offered`, with the file that shares it.
+pub fn allocate(
     device: &wgpu::Device,
     descriptor: &wgpu::TextureDescriptor<'_>,
     offered: &[u64],
@@ -493,29 +456,6 @@ fn export(device: &HalDevice, memory: vk::DeviceMemory) -> anyhow::Result<OwnedF
     // SAFETY: the memory was allocated as exportable to a dmabuf; the returned descriptor is new and ours to close.
     let file = unsafe { OwnedFd::from_raw_fd(extension.get_memory_fd(&info)?) };
     Ok(file)
-}
-
-fn create_buffer(
-    wayland: &mut Wayland,
-    file: &OwnedFd,
-    layout: &Plane,
-    fourcc: u32,
-    size: wgpu::Extent3d,
-) -> anyhow::Result<WlBuffer> {
-    let dmabuf: ZwpLinuxDmabufV1 = wayland.require(3)?;
-    let params = dmabuf.create_params(&wayland.handle, ());
-    let (high, low) = ((layout.modifier >> 32) as u32, layout.modifier as u32);
-    params.add(file.as_fd(), 0, layout.offset, layout.stride, high, low);
-
-    wayland.state.import = None;
-    params.create(size.width.cast_signed(), size.height.cast_signed(), fourcc, Flags::empty());
-    while wayland.state.import.is_none() {
-        wayland.roundtrip()?;
-    }
-
-    params.destroy();
-    dmabuf.destroy();
-    wayland.state.import.take().flatten().context("the compositor refused the shared image")
 }
 
 impl Pending<'_> {
