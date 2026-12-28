@@ -48,11 +48,11 @@ Silmaril est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVID
 
 Le fichier contient deux réseaux. `neural.network` choisit :
 
-| Réseau | Blocs | 1280x720 | 1920x800 | 2560x1440 | 3840x2160 |
+| Réseau | Blocs | 1280x720 | 1920x1080 | 2560x1440 | 3840x2160 |
 | --- | --- | --- | --- | --- | --- |
-| `small`, le petit (par défaut) | 31 | 2,2 ms | 3,6 ms | 6,9 ms | 15,8 ms |
-| `full`, le complet, à l'effet plus marqué | 71 | 3,9 ms | 6,0 ms | 12,0 ms | 26,7 ms |
+| `small`, le petit (par défaut) | 31 | 2,5 ms | 4,5 ms | 6,9 ms | 16,8 ms |
+| `full`, le complet, à l'effet plus marqué | 71 | 4,1 ms | 7,7 ms | 11,8 ms | 27,9 ms |
 
-<sub>Temps GPU du réseau seul, 1 passe, médiane, RTX 5070 Ti. La capture, l'agrandissement et l'affichage s'y ajoutent.</sub>
+<sub>Temps GPU du réseau seul, 1 passe, médiane, RTX 5070 Ti, avec `neural.work-size` sur `source`. La capture, l'agrandissement et l'affichage s'y ajoutent.</sub>
 
 Une image dure 16,7 ms à 60 images par seconde et 41,7 ms à 24. Le réseau travaille à la taille de la vidéo, pas de l'écran : une vidéo 1080p sur un écran 4K coûte le prix du 1080p. Au-delà de 1080 lignes, il travaille à 1080 et sa correction s'applique à l'image entière : une vidéo 4K coûte à peu près autant. Pour aller plus vite, baissez `neural.work-scale` ; chaque passe de plus (`neural.passes`) coûte autant que la première.

@@ -54,7 +54,7 @@ impl Cost {
 /// follows the number of pixels.
 fn neural_ms(neural: &Neural) -> f32 {
     let (fixed, by_pixels) = match neural.network {
-        Network::Small => (0.65, 3.77),
+        Network::Small => (0.88, 3.65),
         Network::Full => (1.4, 6.3),
     };
 
@@ -71,11 +71,11 @@ mod tests {
     #[test]
     fn the_estimate_follows_the_measured_times() {
         let measured = [
-            (Network::Small, 1.0, 4.42),
-            (Network::Small, 720.0 / 1080.0, 2.24),
-            (Network::Small, 0.5, 1.59),
-            (Network::Full, 1.0, 7.72),
-            (Network::Full, 720.0 / 1080.0, 3.9),
+            (Network::Small, 1.0, 4.52),
+            (Network::Small, 720.0 / 1080.0, 2.45),
+            (Network::Small, 0.5, 1.82),
+            (Network::Full, 1.0, 7.67),
+            (Network::Full, 720.0 / 1080.0, 4.1),
         ];
 
         for (network, work_scale, ms) in measured {

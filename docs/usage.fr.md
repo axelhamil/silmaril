@@ -93,7 +93,7 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
 | `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
 | `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
-| `neural.work-size` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : environ 3 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |
+| `neural.work-size` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : presque 4 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |
 | `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |
 | `neural.local-tone` | -1 à 1 | 1 | Conditionnement du réseau : lumière |
 | `neural.local-structure` | 0 à 1 | 1 | Conditionnement du réseau : détail |

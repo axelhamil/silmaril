@@ -270,7 +270,7 @@ catalog! {
         more: "",
         less: "",
         when: "Only matters above 1080p.",
-        cost: "Without a limit, a 4K video takes about 3 times as long.",
+        cost: "Without a limit, a 4K video takes almost 4 times as long.",
         recommended: "Automatic",
     },
     WorkScale => Setting {
@@ -282,7 +282,7 @@ catalog! {
         more: "Finer detail.",
         less: "Much faster, with a softer effect.",
         when: "Lower it when frames take too long, before giving DLSS 5 up.",
-        cost: "At 50%, DLSS 5 takes about 3 times less time.",
+        cost: "At 50%, DLSS 5 takes less than half the time.",
         recommended: "100%, or 50% on a modest graphics card. NVIDIA never goes below",
     },
     Passes => Setting {

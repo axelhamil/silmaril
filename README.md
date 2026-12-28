@@ -178,14 +178,21 @@ The file is only read, never executed. **Silmaril ships no NVIDIA file.** It is 
 
 GPU time of the network alone, 1 pass, median, on an RTX 5070 Ti:
 
-| Network | 1280x720 | 1920x800 | 2560x1440 | 3840x2160 |
+| Network | 1280x720 | 1920x1080 | 2560x1440 | 3840x2160 |
 | --- | --- | --- | --- | --- |
-| Small (default) | 2.2 ms | 3.6 ms | 6.9 ms | 15.8 ms |
-| Full | 3.9 ms | 6.0 ms | 12.0 ms | 26.7 ms |
+| Small (default) | 2.5 ms | 4.5 ms | 6.9 ms | 16.8 ms |
+| Full | 4.1 ms | 7.7 ms | 11.8 ms | 27.9 ms |
 
-A frame lasts 16.7 ms at 60 fps. The size that counts is that of the video, not of the screen. Capture, upscale and display come on top.
+A frame lasts 16.7 ms at 60 fps. The size that counts is that of the video, not of the screen, and above 1080 lines the network works at 1080 unless you ask otherwise with `neural.work-size`.
 
-<!-- pending: end-to-end figures, from the linux and render reports -->
+From the captured picture to the one handed to the screen, with the default settings but FSR 1, on a 4K screen at 60 fps:
+
+| Network | 720p video | 1080p video | 1440p video | 4K video |
+| --- | --- | --- | --- | --- |
+| Small (default) | 4.3 ms | 6.8 ms | 6.9 ms | 6.8 ms |
+| Full | 6.0 ms | 10.1 ms | 10.1 ms | 10.1 ms |
+
+All of them hold 60 fps. Measured in a nested Hyprland with a virtual 4K screen.
 
 ## Compatibility
 

@@ -178,14 +178,21 @@ Le fichier est seulement lu, jamais exécuté. **Silmaril ne fournit aucun fichi
 
 Temps GPU du réseau seul, 1 passe, médiane, sur une RTX 5070 Ti :
 
-| Réseau | 1280x720 | 1920x800 | 2560x1440 | 3840x2160 |
+| Réseau | 1280x720 | 1920x1080 | 2560x1440 | 3840x2160 |
 | --- | --- | --- | --- | --- |
-| Petit (par défaut) | 2,2 ms | 3,6 ms | 6,9 ms | 15,8 ms |
-| Complet | 3,9 ms | 6,0 ms | 12,0 ms | 26,7 ms |
+| Petit (par défaut) | 2,5 ms | 4,5 ms | 6,9 ms | 16,8 ms |
+| Complet | 4,1 ms | 7,7 ms | 11,8 ms | 27,9 ms |
 
-Une image dure 16,7 ms à 60 images par seconde. La taille qui compte est celle de la vidéo, pas celle de l'écran. La capture, l'agrandissement et l'affichage s'y ajoutent.
+Une image dure 16,7 ms à 60 images par seconde. La taille qui compte est celle de la vidéo, pas celle de l'écran, et au-delà de 1080 lignes le réseau travaille à 1080, sauf si vous demandez autre chose avec `neural.work-size`.
 
-<!-- pending: end-to-end figures, from the linux and render reports -->
+De l'image capturée à celle remise à l'écran, avec les réglages par défaut mais FSR 1, sur un écran 4K à 60 images par seconde :
+
+| Réseau | Vidéo 720p | Vidéo 1080p | Vidéo 1440p | Vidéo 4K |
+| --- | --- | --- | --- | --- |
+| Petit (par défaut) | 4,3 ms | 6,8 ms | 6,9 ms | 6,8 ms |
+| Complet | 6,0 ms | 10,1 ms | 10,1 ms | 10,1 ms |
+
+Toutes tiennent 60 images par seconde. Mesuré dans un Hyprland imbriqué, avec un écran 4K virtuel.
 
 ## Compatibilité
 

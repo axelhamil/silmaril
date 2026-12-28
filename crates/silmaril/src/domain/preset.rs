@@ -159,7 +159,7 @@ impl BuiltIn {
                 name: "performance",
                 label: "Performance",
                 summary: "Best for a modest GPU",
-                detail: "DLSS 5 works at half the size, about 3 times faster, and the result is sharpened more.",
+                detail: "DLSS 5 works at half the size, more than twice as fast, and the result is sharpened more.",
                 cost: None,
                 recommended: false,
             },
