@@ -83,7 +83,7 @@ pub fn with_moment_of(settings: Settings, current: &Settings) -> Settings {
 }
 
 /// A look shipped with the application. It keeps the frame limit, which depends on the machine, and the video height,
-/// which depends on the video. Only Old CGI sets the height, since its look was tuned at 1080.
+/// which depends on the video. Only Old CGI raises a lower height to 1080, where its look was tuned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuiltIn {
     Natural,
@@ -143,7 +143,7 @@ impl BuiltIn {
                 name: "old cgi",
                 label: "Old CGI",
                 summary: "Best for early 2000s effects",
-                detail: "The Full network at full strength, very sharp. It sets the video height to 1080p.",
+                detail: "The Full network at full strength, very sharp. It raises a lower video height to 1080p.",
                 cost: None,
                 recommended: false,
             },
@@ -175,7 +175,7 @@ impl BuiltIn {
         let (neural, detail, color) = self.look();
 
         let source_height = match self {
-            Self::OldCgi => Some(1080),
+            Self::OldCgi => current.source_height.map(|height| height.max(1080)),
             _ => current.source_height,
         };
 

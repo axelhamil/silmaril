@@ -25,7 +25,11 @@ use crate::{
         error::AppError,
         ports::{VideoPackage, Window},
     },
-    domain::{preset::PresetError, session::WindowChoice, setting_key::SettingError},
+    domain::{
+        preset::PresetError,
+        session::WindowChoice,
+        setting_key::{SettingError, SettingKey},
+    },
 };
 
 fn sharpened(sharpness: f32) -> Settings {
@@ -142,7 +146,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
 fn old_cgi_gives_the_settings_of_the_pictures_in_the_readme() {
     let world = Arc::new(World::default());
     let update = UpdateSetting::new(world.live_settings());
-    for (key, value) in [("source-height", "none"), ("local-tone", "0"), ("warmth", "1")] {
+    for (key, value) in [("source-height", "480"), ("local-tone", "0"), ("warmth", "1")] {
         update.execute(key, value).expect("a valid setting");
     }
 
@@ -153,6 +157,18 @@ fn old_cgi_gives_the_settings_of_the_pictures_in_the_readme() {
     expected.neural.intensity = 1.0;
     expected.neural.work_scale = 0.67;
     assert_eq!(applied, expected);
+}
+
+#[test]
+fn old_cgi_keeps_a_4k_video_whole() {
+    let world = Arc::new(World::default());
+    for height in ["none", "2160"] {
+        UpdateSetting::new(world.live_settings()).execute("source-height", height).expect("a valid setting");
+
+        let applied = ApplyPreset::new(world.clone(), world.live_settings()).execute("Old CGI").expect("exists");
+
+        assert_eq!(SettingKey::SourceHeight.value_text(&applied), height);
+    }
 }
 
 #[test]

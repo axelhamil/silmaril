@@ -242,9 +242,9 @@ impl Renderer {
     }
 
     fn wanted_network(&self, source: Size) -> Option<Key> {
-        let Neural { enabled, network, intensity, work_scale, .. } = self.settings.neural;
+        let Neural { enabled, network, intensity, work_size: limit, work_scale, .. } = self.settings.neural;
         let is_visible = self.settings.enabled && enabled && intensity > 0.0;
-        is_visible.then(|| Key { network, size: work_size(source, work_scale) })
+        is_visible.then(|| Key { network, size: work_size(source, limit, work_scale) })
     }
 
     fn collect_timings(&mut self, gpu: &Gpu) -> anyhow::Result<()> {

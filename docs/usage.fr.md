@@ -81,7 +81,8 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
 | `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive |
 | `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
-| `neural.work-scale` | 0.25 à 1 | 1 | Taille à laquelle le réseau travaille, par rapport à la source. Plus bas, plus rapide |
+| `neural.work-size` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : environ 3 fois plus lent sur une vidéo 4K. L'image elle-même n'est jamais réduite |
+| `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide |
 | `neural.local-tone` | -1 à 1 | 1 | Conditionnement du réseau : lumière |
 | `neural.local-structure` | -1 à 1 | 1 | Conditionnement du réseau : détail |
 | `neural.skin-structure` | -1 à 1 | -1 | Conditionnement du réseau : détail de la peau |
@@ -120,9 +121,9 @@ De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (c
 | Animation | les dessins animés : peu de réseau, des traits nets, des aplats lisses |
 | Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, comme sur les [images avant et après](../README.fr.md#avant-et-après) |
 | Old video | les sources de faible qualité : bruit, bords et bandes nettoyés d'abord |
-| Performance | le réseau à la moitié de la taille |
+| Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
 
-Ils gardent votre limite d'images et la hauteur de votre vidéo, sauf Old CGI, qui met la hauteur à 1080. Enregistrez les vôtres sous n'importe quel autre nom.
+Ils gardent votre limite d'images et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse. Enregistrez les vôtres sous n'importe quel autre nom.
 
 ## Fichiers
 

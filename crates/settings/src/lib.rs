@@ -42,6 +42,17 @@ pub enum VideoQuality {
     Clean,
 }
 
+/// What the network's work scale is a share of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum WorkSize {
+    /// The source, or about 1080 lines when it has more.
+    #[default]
+    Auto,
+    /// The source, however large.
+    Source,
+}
+
 /// A missing field takes its default, so an older file always loads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -73,7 +84,8 @@ pub struct Neural {
     pub intensity: f32,
     /// How many times the network runs on its own result, 1..=4. Each pass costs as much as the first.
     pub passes: u32,
-    /// Size the network works at, relative to the source, 0.25..=1. Lower is faster.
+    pub work_size: WorkSize,
+    /// Share of `work_size` the network works at, 0.25..=1. Lower is faster.
     pub work_scale: f32,
     /// Conditioning of the network, -1..=1.
     pub local_tone: f32,
@@ -149,6 +161,7 @@ impl Default for Neural {
             network: Network::default(),
             intensity: 0.7,
             passes: 1,
+            work_size: WorkSize::default(),
             work_scale: 1.0,
             local_tone: 1.0,
             local_structure: 1.0,

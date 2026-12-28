@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
 //! and the documentation all read them here.
 
-use crate::{Network, Upscaler, VideoQuality};
+use crate::{Network, Upscaler, VideoQuality, WorkSize};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -142,6 +142,25 @@ choices!(Network {
     },
 });
 
+choices!(WorkSize {
+    Auto => ChoiceOption {
+        name: "auto",
+        label: "Automatic",
+        summary: "Best for any video, up to 4K",
+        detail: "The size of the video up to 1080p, and 1080p above. The picture keeps every pixel.",
+        cost: None,
+        recommended: true,
+    },
+    Source => ChoiceOption {
+        name: "source",
+        label: "No limit",
+        summary: "For finer detail on 4K videos",
+        detail: "The size of the video. Too slow for a 4K video at 60 frames per second.",
+        cost: None,
+        recommended: false,
+    },
+});
+
 #[cfg(test)]
 mod tests {
     use serde::{Deserialize, de::IntoDeserializer, de::value::Error};
@@ -168,5 +187,6 @@ mod tests {
         assert_names_match_the_file::<Upscaler>();
         assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
+        assert_names_match_the_file::<WorkSize>();
     }
 }

@@ -55,4 +55,4 @@ The file holds two networks. `neural.network` picks one:
 
 <sub>GPU time of the network alone, 1 pass, median, RTX 5070 Ti. Capture, upscale and display come on top.</sub>
 
-A frame lasts 16.7 ms at 60 fps and 41.7 ms at 24 fps. The network works at the size of the video, not of the screen, so a 1080p video on a 4K screen costs the 1080p price. To go faster, lower `neural.work-scale`; each extra pass (`neural.passes`) costs as much as the first.
+A frame lasts 16.7 ms at 60 fps and 41.7 ms at 24 fps. The network works at the size of the video, not of the screen, so a 1080p video on a 4K screen costs the 1080p price. Above 1080 lines it works at 1080 and its correction is applied to the full picture, so a 4K video costs about the same. To go faster, lower `neural.work-scale`; each extra pass (`neural.passes`) costs as much as the first.

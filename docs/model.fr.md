@@ -55,4 +55,4 @@ Le fichier contient deux réseaux. `neural.network` choisit :
 
 <sub>Temps GPU du réseau seul, 1 passe, médiane, RTX 5070 Ti. La capture, l'agrandissement et l'affichage s'y ajoutent.</sub>
 
-Une image dure 16,7 ms à 60 images par seconde et 41,7 ms à 24. Le réseau travaille à la taille de la vidéo, pas de l'écran : une vidéo 1080p sur un écran 4K coûte le prix du 1080p. Pour aller plus vite, baissez `neural.work-scale` ; chaque passe de plus (`neural.passes`) coûte autant que la première.
+Une image dure 16,7 ms à 60 images par seconde et 41,7 ms à 24. Le réseau travaille à la taille de la vidéo, pas de l'écran : une vidéo 1080p sur un écran 4K coûte le prix du 1080p. Au-delà de 1080 lignes, il travaille à 1080 et sa correction s'applique à l'image entière : une vidéo 4K coûte à peu près autant. Pour aller plus vite, baissez `neural.work-scale` ; chaque passe de plus (`neural.passes`) coûte autant que la première.

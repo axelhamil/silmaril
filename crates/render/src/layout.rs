@@ -1,9 +1,14 @@
 //! Sizes of the picture at each step.
 
+use silmaril_settings::WorkSize;
+
 pub(crate) type Size = (u32, u32);
 
 /// The network needs a few blocks to look at.
 const SMALLEST_WORK: u32 = 64;
+
+/// Lines the network works on at most when it picks its size: what a fast GPU holds at 60 frames per second.
+const AUTO_LINES: u32 = 1080;
 
 /// Where the picture sits in the target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +25,15 @@ pub(crate) fn source_size(frame: Size, height: Option<u32>) -> Size {
     }
 }
 
-pub(crate) fn work_size(source: Size, scale: f32) -> Size {
+/// The size of the network. Only its change is computed there: the picture stays at the size of the source.
+pub(crate) fn work_size(source: Size, limit: WorkSize, scale: f32) -> Size {
+    // The short side, or a portrait video would get a third of what the same one gets on its side.
+    let lines = source.0.min(source.1);
+    let fitted = match limit {
+        WorkSize::Auto if lines > AUTO_LINES => AUTO_LINES as f32 / lines as f32,
+        _ => 1.0,
+    };
+    let scale = fitted * scale;
     let side = |length: u32| ((length as f32 * scale).round() as u32).max(SMALLEST_WORK.min(length));
     (side(source.0), side(source.1))
 }
@@ -49,6 +62,24 @@ mod tests {
         assert_eq!(source_size((3840, 2160), Some(1080)), (1920, 1080));
         assert_eq!(source_size((1280, 720), Some(1080)), (1280, 720));
         assert_eq!(source_size((1280, 720), None), (1280, 720));
+    }
+
+    #[test]
+    fn the_automatic_work_size_only_shrinks_above_1080_lines() {
+        let sizes = [(640, 360), (1920, 1080), (2560, 1080), (1080, 1920), (2560, 1440), (3840, 2160), (2160, 3840)];
+
+        let works = sizes.map(|source| work_size(source, WorkSize::Auto, 1.0));
+
+        let hd = (1920, 1080);
+        assert_eq!(works, [(640, 360), hd, (2560, 1080), (1080, 1920), hd, hd, (1080, 1920)]);
+        assert_eq!(work_size((3840, 2160), WorkSize::Source, 1.0), (3840, 2160));
+    }
+
+    /// The scale of a preset costs the same whatever the video.
+    #[test]
+    fn a_scale_is_a_share_of_the_automatic_size() {
+        let on = |source| work_size(source, WorkSize::Auto, 0.67);
+        assert_eq!(on((3840, 2160)), on((1920, 1080)));
     }
 
     #[test]
