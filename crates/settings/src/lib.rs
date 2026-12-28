@@ -132,7 +132,7 @@ pub struct Settings {
 pub struct Neural {
     pub enabled: bool,
     pub network: Network,
-    /// Blend towards the network's picture.
+    /// Blend towards the network's picture. Above 1, what it changed is multiplied.
     pub intensity: f32,
     /// How many times the network runs on its own result. Each pass costs as much as the first.
     pub passes: u32,
@@ -155,19 +155,19 @@ pub struct Neural {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Detail {
-    /// RCAS strength, 0..=1. 0 skips the pass.
+    /// RCAS strength, 0..=2. 0 skips the pass.
     pub sharpness: f32,
-    /// Removes compression noise, 0..=1. 0 skips the pass.
+    /// Removes compression noise, 0..=2. 0 skips the pass.
     pub denoise: f32,
     /// Firms up the soft lines of animation with a small network of Anime4K. False skips the pass.
     pub restore: bool,
-    /// Hides the banding of flat gradients, 0..=1. 0 skips the pass.
+    /// Hides the banding of flat gradients, 0..=2. 0 skips the pass.
     pub deband: f32,
-    /// Film grain, 0..=1.
+    /// Film grain, 0..=2.
     pub grain: f32,
 }
 
-/// Grading of the result. Every value is neutral at 0 and goes from -1 to 1.
+/// Grading of the result. Every value is neutral at 0.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Color {
@@ -241,24 +241,28 @@ impl Default for Compare {
 }
 
 impl Neural {
-    pub const INTENSITY: RangeInclusive<f32> = 0.0..=1.0;
-    pub const PASSES: RangeInclusive<u32> = 1..=4;
-    pub const WORK_SCALE: RangeInclusive<f32> = 0.25..=1.0;
-    pub const LIGHT: RangeInclusive<f32> = -1.0..=1.0;
-    pub const TEXTURE: RangeInclusive<f32> = 0.0..=1.0;
-    pub const SKIN_TEXTURE: RangeInclusive<f32> = -1.0..=1.0;
+    pub const INTENSITY: RangeInclusive<f32> = 0.0..=5.0;
+    pub const PASSES: RangeInclusive<u32> = 1..=6;
+    pub const WORK_SCALE: RangeInclusive<f32> = 0.1..=1.0;
+    pub const LIGHT: RangeInclusive<f32> = -1.0..=2.0;
+    pub const TEXTURE: RangeInclusive<f32> = 0.0..=2.0;
+    pub const SKIN_TEXTURE: RangeInclusive<f32> = -1.0..=2.5;
     pub const KEEP_COLORS: RangeInclusive<f32> = 0.0..=1.0;
     pub const STABILITY: RangeInclusive<f32> = 0.0..=1.0;
 }
 
 impl Detail {
     /// Of every amount.
-    pub const AMOUNT: RangeInclusive<f32> = 0.0..=1.0;
+    pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
 }
 
 impl Color {
-    /// Of every amount.
-    pub const AMOUNT: RangeInclusive<f32> = -1.0..=1.0;
+    /// Of most amounts.
+    pub const AMOUNT: RangeInclusive<f32> = -1.0..=2.0;
+    pub const BRIGHTNESS: RangeInclusive<f32> = -2.0..=2.0;
+    /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
+    pub const CONTRAST: RangeInclusive<f32> = -1.0..=1.0;
+    pub const WARMTH: RangeInclusive<f32> = -2.0..=2.0;
 }
 
 impl Compare {
@@ -308,11 +312,11 @@ impl Detail {
 
 impl Color {
     fn sanitize(&mut self, default: &Self) {
-        fix(&mut self.brightness, Self::AMOUNT, default.brightness);
-        fix(&mut self.contrast, Self::AMOUNT, default.contrast);
+        fix(&mut self.brightness, Self::BRIGHTNESS, default.brightness);
+        fix(&mut self.contrast, Self::CONTRAST, default.contrast);
         fix(&mut self.saturation, Self::AMOUNT, default.saturation);
         fix(&mut self.vibrance, Self::AMOUNT, default.vibrance);
-        fix(&mut self.warmth, Self::AMOUNT, default.warmth);
+        fix(&mut self.warmth, Self::WARMTH, default.warmth);
         fix(&mut self.shadows, Self::AMOUNT, default.shadows);
     }
 }

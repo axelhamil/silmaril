@@ -92,19 +92,19 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.enabled` | `on`, `off` | `on` | Lance le réseau |
 | `neural.network` | `small`, `full` | `small` | `full` a un effet plus marqué et prend environ 1,7 fois plus de temps |
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Lequel des 3 rendus appris par le réseau. `bold` a plus de contraste et des visages plus chauds, `cool` a des ombres plus profondes. Les deux s'éloignent beaucoup de l'original |
-| `neural.intensity` | 0 à 1 | 0.7 | Mélange vers l'image du réseau |
+| `neural.intensity` | 0 à 5 | 0.7 | Mélange vers l'image du réseau. Au-dessus de 1, ce que le réseau a changé est multiplié ; au-dessus de 2, les visages durcissent |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
 | `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
-| `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
+| `neural.passes` | 1 à 6 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
 | `neural.size-limit` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : presque 4 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |
-| `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |
-| `neural.light` | -1 à 1 | 1 | Conditionnement du réseau : lumière |
-| `neural.texture` | 0 à 1 | 1 | Conditionnement du réseau : détail |
-| `neural.skin-texture` | -1 à 1 | -1 | Conditionnement du réseau : détail de la peau. 0 donne des visages plus lisses, en dessous de 0 la peau suit `neural.texture` |
+| `neural.work-scale` | 0.1 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |
+| `neural.light` | -1 à 2 | 1 | Conditionnement du réseau : lumière |
+| `neural.texture` | 0 à 2 | 1 | Conditionnement du réseau : détail. Au-dessus de 1, il redevient souvent plus doux |
+| `neural.skin-texture` | -1 à 2.5 | -1 | Conditionnement du réseau : détail de la peau. 0 donne des visages plus lisses, en dessous de 0 la peau suit `neural.texture` |
 
 ### Détail
 
-De 0 à 1, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la passe ne tourne pas.
+De 0 à 2, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la passe ne tourne pas.
 
 | Réglage | Défaut | Ce qu'il fait |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ De 0 à 1, sauf `detail.restore`, qui vaut `on` ou `off`. À 0 ou `off`, la pass
 
 ### Couleur
 
-De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (contraste), `color.saturation` (saturation), `color.vibrance` (vibrance, couleurs ternes seulement), `color.warmth` (chaleur) et `color.shadows` (éclaircit les ombres ou les bouche).
+Neutres à 0. `color.brightness` (luminosité) et `color.warmth` (chaleur) vont de -2 à 2, `color.contrast` (contraste) de -1 à 1, `color.saturation` (saturation), `color.vibrance` (vibrance, couleurs ternes seulement) et `color.shadows` (éclaircit les ombres ou les bouche) de -1 à 2.
 
 ### Vue
 

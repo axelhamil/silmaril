@@ -576,3 +576,44 @@ fn uncovered(steady: &Picture, raw: &Picture, index: usize) -> f32 {
     };
     if strips[index].is_empty() { 0.0 } else { mean_difference(&strip(steady), &strip(raw)) }
 }
+
+#[test]
+fn above_one_the_change_of_the_network_is_multiplied() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = square_at(100);
+    let changed = |intensity| {
+        let neural = Neural { intensity, keep_colors: 0.0, stability: 0.0, ..Default::default() };
+        let output = render_with_network(&gpu, &models, neural, &frame)?;
+        anyhow::Ok(mean_difference(&output, &frame))
+    };
+
+    let (once, double, quadruple) = (changed(1.0)?, changed(2.0)?, changed(4.0)?);
+
+    assert!(double > once * 1.7, "{once} then {double}");
+    assert!(quadruple > double * 1.7, "{double} then {quadruple}");
+    Ok(())
+}
+
+fn render_with_network(gpu: &Gpu, models: &[Model], neural: Neural, frame: &Picture) -> anyhow::Result<Picture> {
+    let mut renderer = Renderer::new(gpu, models.to_vec(), Settings { neural, ..neutral() }, FORMAT)?;
+    let target = create_target(gpu, frame.width, frame.height);
+    let frame = upload(gpu, frame);
+    run_until_ready(&mut renderer, gpu, &frame, &target)?;
+    download(gpu, &target)
+}
+
+#[test]
+fn sharpness_keeps_growing_above_one() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = square_at(100);
+    let changed = |sharpness| {
+        let settings = Settings { detail: Detail { sharpness, ..Default::default() }, ..neutral() };
+        let output = render(&gpu, settings, &frame, (frame.width, frame.height))?;
+        anyhow::Ok(mean_difference(&output, &frame))
+    };
+
+    let (most_of_the_filter, multiplied) = (changed(1.0)?, changed(2.0)?);
+
+    assert!(multiplied > most_of_the_filter * 1.5, "{most_of_the_filter} then {multiplied}");
+    Ok(())
+}

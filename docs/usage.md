@@ -92,19 +92,19 @@ These need [the model](model.md).
 | `neural.enabled` | `on`, `off` | `on` | Runs the network |
 | `neural.network` | `small`, `full` | `small` | `full` has a stronger effect and takes about 1.7 times as long |
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Which of the 3 looks the network learned. `bold` has more contrast and warmer faces, `cool` has deeper shadows. Both go far from the original |
-| `neural.intensity` | 0 to 1 | 0.7 | Blend towards the picture of the network |
+| `neural.intensity` | 0 to 5 | 0.7 | Blend towards the picture of the network. Above 1, what the network changed is multiplied; above 2, faces turn hard |
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
 | `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
-| `neural.passes` | 1 to 4 | 1 | Runs the network again on its own result; each pass costs as much as the first |
+| `neural.passes` | 1 to 6 | 1 | Runs the network again on its own result; each pass costs as much as the first |
 | `neural.size-limit` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: almost 4 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
-| `neural.work-scale` | 0.25 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
-| `neural.light` | -1 to 1 | 1 | Conditioning of the network: light |
-| `neural.texture` | 0 to 1 | 1 | Conditioning of the network: detail |
-| `neural.skin-texture` | -1 to 1 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.texture` |
+| `neural.work-scale` | 0.1 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
+| `neural.light` | -1 to 2 | 1 | Conditioning of the network: light |
+| `neural.texture` | 0 to 2 | 1 | Conditioning of the network: detail. Above 1, it often gets softer again |
+| `neural.skin-texture` | -1 to 2.5 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.texture` |
 
 ### Detail
 
-From 0 to 1, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pass does not run.
+From 0 to 2, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pass does not run.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ From 0 to 1, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pa
 
 ### Colour
 
-From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturation`, `color.vibrance` (dull colours only), `color.warmth` and `color.shadows` (lifts or crushes them).
+Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` from -1 to 1, `color.saturation`, `color.vibrance` (dull colours only) and `color.shadows` (lifts or crushes them) from -1 to 2.
 
 ### View
 

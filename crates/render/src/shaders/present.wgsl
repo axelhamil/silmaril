@@ -35,8 +35,11 @@ fn sharpen(at: vec2i) -> vec3f {
 
   let strongest = max(-LOBE_LIMIT, min(max(limits.r, max(limits.g, limits.b)), 0.0));
   let limit = noise_limit(fsr_luma(b), fsr_luma(d), fsr_luma(e), fsr_luma(f), fsr_luma(h));
-  let lobe = strongest * params.sharpness * limit;
-  return clamp((lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0), vec3f(0.0), vec3f(1.0));
+  let lobe = strongest * min(params.sharpness, 1.0) * limit;
+  let crisp = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
+  // The limits of the filter hold up to 1. Above, what it changed is multiplied.
+  let pushed = select(crisp, e + (crisp - e) * params.sharpness, params.sharpness > 1.0);
+  return clamp(pushed, vec3f(0.0), vec3f(1.0));
 }
 
 fn warm(color: vec3f) -> vec3f {

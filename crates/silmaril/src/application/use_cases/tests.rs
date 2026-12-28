@@ -84,7 +84,7 @@ fn a_value_out_of_range_takes_the_nearest_accepted_one() {
     let world = Arc::new(World::default());
     let update = UpdateSetting::new(world.live_settings());
 
-    assert_eq!(update.execute("passes", "99").expect("a number").value, "4");
+    assert_eq!(update.execute("passes", "99").expect("a number").value, "6");
     assert_eq!(update.execute("source-height", "none").expect("no height").value, "none");
 }
 

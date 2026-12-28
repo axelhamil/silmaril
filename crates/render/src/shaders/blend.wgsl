@@ -44,9 +44,11 @@ fn recolor(tinted: vec3f, lit: vec3f) -> vec3f {
 
 fn apply(change: vec3f, at: vec2f) -> vec4f {
   let source = clamp(load(picture, vec2i(at)), vec3f(0.0), vec3f(1.0));
-  let neural = clamp(source + change, vec3f(0.0), vec3f(1.0));
+  // The network has given all it can at 1. Above, its change is multiplied before the colors are put back, which holds
+  // them however strong it gets.
+  let neural = clamp(source + change * max(params.intensity, 1.0), vec3f(0.0), vec3f(1.0));
   let toned = mix(neural, recolor(source, neural), params.keep_colors);
-  return vec4f(mix(source, toned, params.intensity), 1.0);
+  return vec4f(mix(source, toned, min(params.intensity, 1.0)), 1.0);
 }
 
 @fragment
