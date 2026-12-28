@@ -85,7 +85,7 @@ mod tests {
     }
 
     #[test]
-    fn network_passes_and_work_size_all_count() {
+    fn network_passes_and_work_scale_all_count() {
         let cost =
             |network, passes, work_scale| Cost::of_neural(&Neural { network, passes, work_scale, ..Neural::default() });
 

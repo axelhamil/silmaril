@@ -82,7 +82,7 @@ For my taste, DLSS 5 adds far more than it takes away. The art direction is resp
 
 It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
-<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %, enlarged by FSR 1. The **Old CGI** preset comes closest: it uses RTX Video once installed, and steadies the detail. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
+<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work scale 67 %, Sharpness 100 %, enlarged by FSR 1. The **Old CGI** preset comes closest: it uses RTX Video once installed, and steadies the detail. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
 
 ## What it does
 
@@ -183,7 +183,7 @@ GPU time of the network alone, 1 pass, median, on an RTX 5070 Ti:
 | Small (default) | 2.5 ms | 4.5 ms | 6.9 ms | 16.8 ms |
 | Full | 4.1 ms | 7.7 ms | 11.8 ms | 27.9 ms |
 
-A frame lasts 16.7 ms at 60 fps. The size that counts is that of the video, not of the screen, and above 1080 lines the network works at 1080 unless you ask otherwise with `neural.work-size`.
+A frame lasts 16.7 ms at 60 fps. The size that counts is that of the video, not of the screen, and above 1080 lines the network works at 1080 unless you ask otherwise with `neural.size-limit`.
 
 From the captured picture to the one handed to the screen, with the default settings but FSR 1, on a 4K screen at 60 fps:
 

@@ -68,7 +68,7 @@ mod tests {
     }
 
     #[test]
-    fn a_limit_that_is_not_set_is_none_and_the_former_word_is_still_read() {
+    fn a_limit_that_is_not_set_is_written_as_a_word() {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("settings.toml");
         let repository = TomlSettings::new(path.clone());
@@ -90,7 +90,6 @@ mod tests {
             ("source-height = \"auto\"", SourceHeight::Auto),
             ("source-height = \"auto-1080\"", SourceHeight::AutoFrom(1080)),
             ("source-height = \"none\"", SourceHeight::Capture),
-            ("source-height = \"capture\"", SourceHeight::Capture),
             ("source-height = 720", SourceHeight::Lines(720)),
         ];
 
@@ -121,13 +120,13 @@ mod tests {
     fn a_file_from_an_older_version_loads_without_what_is_gone() {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("settings.toml");
-        let text = "chain = [\"upscale\", \"smooth\", \"neural\"]\n[detail]\nedge-smoothing = 0.5\ndeband = 0.25\n";
+        let text = "order = [\"upscale\", \"smooth\", \"neural\"]\n[detail]\nedge-smoothing = 0.5\ndeband = 0.25\n";
         fs::write(&path, text).expect("written");
         let repository = TomlSettings::new(path);
 
         let settings = repository.load().expect("loaded");
         assert_eq!(settings.detail.deband, 0.25);
-        assert!(settings.chain.is_before(Block::Upscale, Block::Neural));
+        assert!(settings.order.is_before(Block::Upscale, Block::Neural));
 
         repository.save(&settings).expect("saved");
         assert_eq!(repository.load().expect("loaded"), settings);

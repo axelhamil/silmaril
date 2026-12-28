@@ -1,6 +1,6 @@
 use std::ops::RangeInclusive;
 
-use silmaril_settings::{Block, Chain, Choice, Settings, SourceHeight};
+use silmaril_settings::{Block, Choice, Order, Settings, SourceHeight};
 
 pub use super::setting_catalog::SettingKey;
 use super::step::Step;
@@ -24,7 +24,7 @@ pub enum Slot<'a> {
     /// A number, or nothing when the setting follows the source.
     Limit(&'a mut Option<u32>, RangeInclusive<u32>, &'static Scale),
     Choice(&'a mut dyn Choice),
-    Order(&'a mut Chain),
+    Order(&'a mut Order),
 }
 
 /// How a limit is shown.
@@ -212,9 +212,9 @@ fn joined<'a>(names: impl Iterator<Item = &'a str>) -> String {
 }
 
 /// A misspelled name is refused here, where someone can correct it. A block left out goes back to its default place.
-fn parse_order(text: &str) -> Option<Chain> {
+fn parse_order(text: &str) -> Option<Order> {
     let blocks: Option<Vec<Block>> = text.split(',').map(|name| Block::named(name.trim())).collect();
-    blocks.map(Chain::repaired)
+    blocks.map(Order::repaired)
 }
 
 fn parse_toggle(text: &str) -> Option<bool> {
@@ -255,15 +255,15 @@ mod tests {
     fn an_order_is_typed_as_a_list_of_names() {
         let mut settings = Settings::default();
 
-        SettingKey::Chain.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
+        SettingKey::Order.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
         assert_eq!(
-            SettingKey::Chain.value_text(&settings),
+            SettingKey::Order.value_text(&settings),
             "denoise, restore, upscale, sharpness, color, neural, deband"
         );
-        assert!(!SettingKey::Chain.is_default(&settings));
-        assert!(SettingKey::Chain.write_text(&mut settings, "denoise,uspcale").is_err());
+        assert!(!SettingKey::Order.is_default(&settings));
+        assert!(SettingKey::Order.write_text(&mut settings, "denoise,uspcale").is_err());
 
-        SettingKey::Chain.reset(&mut settings);
+        SettingKey::Order.reset(&mut settings);
         assert_eq!(settings, Settings::default());
     }
 

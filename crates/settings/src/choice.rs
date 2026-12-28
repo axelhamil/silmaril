@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
 //! and the documentation all read them here.
 
-use crate::{Network, OutputSize, Style, Upscaler, VideoQuality, WorkSize};
+use crate::{Network, OutputSize, SizeLimit, Style, Upscaler, VideoQuality};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,7 +145,7 @@ choices!(Network {
         name: "full",
         label: "Full",
         summary: "Best for a stronger effect",
-        detail: "Changes detail and light more. Needs a fast graphics card, or a smaller work size.",
+        detail: "Changes detail and light more. Needs a fast graphics card, or a lower work scale.",
         cost: None,
         recommended: false,
     },
@@ -178,7 +178,7 @@ choices!(Style {
     },
 });
 
-choices!(WorkSize {
+choices!(SizeLimit {
     Auto => ChoiceOption {
         name: "auto",
         label: "Automatic",
@@ -259,7 +259,7 @@ mod tests {
         assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
         assert_names_match_the_file::<Style>();
-        assert_names_match_the_file::<WorkSize>();
+        assert_names_match_the_file::<SizeLimit>();
         assert_names_match_the_file::<OutputSize>();
     }
 }

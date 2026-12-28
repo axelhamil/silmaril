@@ -82,7 +82,7 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
-<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %, agrandi par FSR 1. Le préréglage **Old CGI** s'en approche le plus : il utilise RTX Video une fois installé, et stabilise le détail. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
+<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work scale 67 %, Sharpness 100 %, agrandi par FSR 1. Le préréglage **Old CGI** s'en approche le plus : il utilise RTX Video une fois installé, et stabilise le détail. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
 ## Ce qu'il fait
 
@@ -183,7 +183,7 @@ Temps GPU du réseau seul, 1 passe, médiane, sur une RTX 5070 Ti :
 | Petit (par défaut) | 2,5 ms | 4,5 ms | 6,9 ms | 16,8 ms |
 | Complet | 4,1 ms | 7,7 ms | 11,8 ms | 27,9 ms |
 
-Une image dure 16,7 ms à 60 images par seconde. La taille qui compte est celle de la vidéo, pas celle de l'écran, et au-delà de 1080 lignes le réseau travaille à 1080, sauf si vous demandez autre chose avec `neural.work-size`.
+Une image dure 16,7 ms à 60 images par seconde. La taille qui compte est celle de la vidéo, pas celle de l'écran, et au-delà de 1080 lignes le réseau travaille à 1080, sauf si vous demandez autre chose avec `neural.size-limit`.
 
 De l'image capturée à celle remise à l'écran, avec les réglages par défaut mais FSR 1, sur un écran 4K à 60 images par seconde :
 

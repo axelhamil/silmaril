@@ -1,13 +1,13 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
-mod chain;
 mod choice;
+mod order;
 mod source_height;
 
 use serde::{Deserialize, Serialize};
 
-pub use chain::{Block, Chain};
 pub use choice::{Choice, ChoiceOption};
+pub use order::{Block, Order};
 pub use source_height::SourceHeight;
 
 /// The look the network was taught to give.
@@ -64,7 +64,7 @@ pub enum VideoQuality {
 /// What the network's work scale is a share of.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum WorkSize {
+pub enum SizeLimit {
     /// The source, or about 1080 lines when it has more.
     #[default]
     Auto,
@@ -106,7 +106,7 @@ pub struct Settings {
     pub enabled: bool,
     pub source_height: SourceHeight,
     /// The order of the blocks between the source and the output.
-    pub chain: Chain,
+    pub order: Order,
     pub upscaler: Upscaler,
     /// Only for [`Upscaler::RtxVideo`].
     pub rtx_video_quality: VideoQuality,
@@ -132,15 +132,15 @@ pub struct Neural {
     /// How many times the network runs on its own result, 1..=4. Each pass costs as much as the first.
     pub passes: u32,
     pub style: Style,
-    pub work_size: WorkSize,
-    /// Share of `work_size` the network works at, 0.25..=1. Lower is faster.
+    pub size_limit: SizeLimit,
+    /// Share of `size_limit` the network works at, 0.25..=1. Lower is faster.
     pub work_scale: f32,
     /// Conditioning of the network, -1..=1.
-    pub local_tone: f32,
+    pub light: f32,
     /// Conditioning of the network, 0..=1.
-    pub local_structure: f32,
-    /// Conditioning of the network on skin, 0..=1. Below 0, it follows `local_structure`.
-    pub skin_structure: f32,
+    pub texture: f32,
+    /// Conditioning of the network on skin, 0..=1. Below 0, it follows `texture`.
+    pub skin_texture: f32,
     /// How much of the source's hue and saturation is kept, 0..=1. At 1 the network only changes detail and light.
     pub keep_colors: f32,
     /// How much the network's change is averaged over time, 0..=1, so that detail stops shimmering. 0 skips the passes.
@@ -190,7 +190,7 @@ impl Default for Settings {
         Self {
             enabled: true,
             source_height: SourceHeight::default(),
-            chain: Chain::default(),
+            order: Order::default(),
             upscaler: Upscaler::default(),
             rtx_video_quality: VideoQuality::default(),
             output_size: OutputSize::default(),
@@ -212,11 +212,11 @@ impl Default for Neural {
             intensity: 0.7,
             passes: 1,
             style: Style::default(),
-            work_size: WorkSize::default(),
+            size_limit: SizeLimit::default(),
             work_scale: 1.0,
-            local_tone: 1.0,
-            local_structure: 1.0,
-            skin_structure: -1.0,
+            light: 1.0,
+            texture: 1.0,
+            skin_texture: -1.0,
             keep_colors: 1.0,
             stability: 0.8,
         }
@@ -249,9 +249,9 @@ impl Settings {
 
         fix(&mut self.neural.intensity, 0.0, 1.0, default.neural.intensity);
         fix(&mut self.neural.work_scale, 0.25, 1.0, default.neural.work_scale);
-        fix(&mut self.neural.local_tone, -1.0, 1.0, default.neural.local_tone);
-        fix(&mut self.neural.local_structure, 0.0, 1.0, default.neural.local_structure);
-        fix(&mut self.neural.skin_structure, -1.0, 1.0, default.neural.skin_structure);
+        fix(&mut self.neural.light, -1.0, 1.0, default.neural.light);
+        fix(&mut self.neural.texture, 0.0, 1.0, default.neural.texture);
+        fix(&mut self.neural.skin_texture, -1.0, 1.0, default.neural.skin_texture);
         fix(&mut self.neural.keep_colors, 0.0, 1.0, default.neural.keep_colors);
         fix(&mut self.neural.stability, 0.0, 1.0, default.neural.stability);
 

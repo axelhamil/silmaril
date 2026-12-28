@@ -275,7 +275,7 @@ impl Renderer {
     fn wanted_network(&self, plan: &Plan) -> Option<Key> {
         let neural = &self.settings.neural;
         let picture = plan.size_at(Block::Neural)?;
-        Some(Key { network: neural.network, size: work_size(picture, neural.work_size, neural.work_scale) })
+        Some(Key { network: neural.network, size: work_size(picture, neural.size_limit, neural.work_scale) })
     }
 
     fn collect_timings(&mut self, gpu: &Gpu) -> anyhow::Result<()> {

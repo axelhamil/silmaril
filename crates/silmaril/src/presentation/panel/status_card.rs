@@ -157,7 +157,7 @@ fn action_button(ui: &mut Ui, action: Action, state: &mut PanelState, intents: &
             }
         }
         Action::TryAgain => {
-            if button(ui, "Try again", "Starts the effect again. If it stops again, lower the Work size.") {
+            if button(ui, "Try again", "Starts the effect again. If it stops again, lower the Work scale.") {
                 intents.push(Intent::Start);
             }
         }
@@ -218,7 +218,7 @@ fn time_help(budget: &FrameBudget) -> Help {
             ("DLSS 5", format!("{:.1} ms, the bright part of the bar.", budget.neural_ms)),
             ("Other steps", format!("{:.1} ms, the dim part.", budget.other_ms)),
             ("Free", format!("{:.1} ms.", budget.free_ms())),
-            ("Too slow?", "Lower the Work size of DLSS 5, take the Small network, or set a frame limit.".to_owned()),
+            ("Too slow?", "Lower the Work scale of DLSS 5, take the Small network, or set a frame limit.".to_owned()),
         ],
     }
 }

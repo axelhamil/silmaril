@@ -2,7 +2,7 @@
 
 use std::{path::Path, sync::Arc};
 
-use silmaril_settings::{Chain, Network, OutputSize, Settings, SourceHeight};
+use silmaril_settings::{Network, Order, OutputSize, Settings, SourceHeight};
 
 use super::{
     apply_preset::ApplyPreset,
@@ -134,7 +134,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
         ("frame-limit", "30"),
         ("compare.enabled", "on"),
         ("grain", "1"),
-        ("chain", "color"),
+        ("order", "color"),
         ("output-size", "1440"),
     ] {
         update.execute(key, value).expect("a valid setting");
@@ -146,7 +146,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
     assert_eq!((saved.source_height, saved.frame_limit), (SourceHeight::Lines(480), Some(30)));
     assert!(saved.compare.enabled);
     assert_eq!(saved.detail.grain, 0.0);
-    assert_eq!((saved.chain, saved.output_size), (Chain::default(), OutputSize::Lines1440));
+    assert_eq!((saved.order, saved.output_size), (Order::default(), OutputSize::Lines1440));
     assert_eq!(world.shown(), Some(saved));
 }
 
@@ -154,7 +154,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
 fn old_cgi_gives_the_settings_of_the_pictures_in_the_readme() {
     let world = Arc::new(World::default());
     let update = UpdateSetting::new(world.live_settings());
-    for (key, value) in [("source-height", "480"), ("local-tone", "0"), ("warmth", "1")] {
+    for (key, value) in [("source-height", "480"), ("light", "0"), ("warmth", "1")] {
         update.execute(key, value).expect("a valid setting");
     }
 

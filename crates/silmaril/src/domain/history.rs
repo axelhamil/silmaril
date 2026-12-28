@@ -92,9 +92,9 @@ mod tests {
     fn a_new_order_is_a_change_that_undo_takes_back() {
         let mut history = History::starting_at(&sharpened(0.1));
         let mut current = sharpened(0.1);
-        current.chain.move_to(Block::Neural, 3);
+        current.order.move_to(Block::Neural, 3);
 
-        assert_eq!(history.last_change(&current), [SettingKey::Chain]);
+        assert_eq!(history.last_change(&current), [SettingKey::Order]);
         history.undo(&mut current);
 
         assert_eq!(current, sharpened(0.1));

@@ -2,7 +2,7 @@
 
 use egui::{Key, Modifiers, accesskit::Role};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
-use silmaril_settings::{Block, Chain, Network, Settings, Upscaler, VideoQuality};
+use silmaril_settings::{Block, Network, Order, Settings, Upscaler, VideoQuality};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -54,7 +54,7 @@ pub fn window(title: &str) -> Window {
 
 /// A computer that can do everything, with a video open and every step unfolded.
 fn ready() -> PanelState {
-    let mut state = PanelState { open_steps: Step::in_order(Chain::default()).collect(), ..PanelState::default() };
+    let mut state = PanelState { open_steps: Step::in_order(Order::default()).collect(), ..PanelState::default() };
     state.machine = Machine { imported: vec![Network::Small], ..Machine::default() };
     state.show_windows(vec![window("YouTube")]);
     state
@@ -117,7 +117,7 @@ fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
 
     harness.state_mut().state.search = "order".to_owned();
     harness.run();
-    assert!(harness.query_by_label(SettingKey::Chain.definition().hint).is_some());
+    assert!(harness.query_by_label(SettingKey::Order.definition().hint).is_some());
 
     harness.state_mut().state.search = "cheese".to_owned();
     harness.run();
@@ -381,7 +381,7 @@ fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
 fn everything_fits_from_the_narrowest_width_to_two_columns() {
     for width in [360.0, 420.0, 708.0, 860.0, 1200.0] {
         let mut state = ready();
-        state.settings.chain.move_to(Block::Color, 0);
+        state.settings.order.move_to(Block::Color, 0);
         let harness = open(width, state);
 
         for label in [
@@ -428,7 +428,7 @@ fn the_chosen_window_stays_chosen_until_it_closes() {
 }
 
 fn order(harness: &Harness<'static, Screen>) -> Vec<Block> {
-    harness.state().state.settings.chain.blocks().collect()
+    harness.state().state.settings.order.blocks().collect()
 }
 
 fn folded() -> PanelState {
@@ -488,12 +488,12 @@ fn the_arrows_move_a_step_which_keeps_the_focus() {
         harness.run();
     }
 
-    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 4);
+    assert_eq!(harness.state().state.settings.order.position(Block::Neural), 4);
     assert!(harness.get_by_role_and_label(Role::Button, "Move DLSS 5").is_focused());
 
     harness.key_press(Key::ArrowUp);
     harness.run();
-    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 3);
+    assert_eq!(harness.state().state.settings.order.position(Block::Neural), 3);
 }
 
 #[test]
@@ -504,7 +504,7 @@ fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
 
     harness.get_by_label("Move Color up").click();
     harness.run();
-    assert_eq!(harness.state().state.settings.chain.position(Block::Color), 5);
+    assert_eq!(harness.state().state.settings.order.position(Block::Color), 5);
     assert!(harness.query_by_label_contains("with your changes: Order").is_some());
 
     harness.get_by_label("Reset order").click();

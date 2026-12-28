@@ -5,7 +5,7 @@ use std::{env, path::PathBuf};
 
 use egui::{Key, Vec2, accesskit::Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use silmaril_settings::{Block, Chain, Network, OutputSize, Settings, Upscaler};
+use silmaril_settings::{Block, Network, Order, OutputSize, Settings, Upscaler};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -71,7 +71,7 @@ fn running() -> PanelState {
 fn tuned() -> PanelState {
     let mut settings = Settings::default();
     settings.neural.intensity = 0.55;
-    settings.neural.skin_structure = -0.4;
+    settings.neural.skin_texture = -0.4;
     settings.detail.grain = 0.12;
 
     let history = History::starting_at(&Settings::default());
@@ -117,7 +117,7 @@ fn shots() -> Vec<Shot> {
 
     let mut reordered = tuned();
     let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Denoise, Block::Deband];
-    reordered.settings.chain = Chain::repaired(order);
+    reordered.settings.order = Order::repaired(order);
     reordered.settings.color.warmth = 0.2;
     reordered.settings.output_size = OutputSize::Lines1440;
     if let Some(times) = reordered.session.as_mut().and_then(|session| session.times.as_mut()) {

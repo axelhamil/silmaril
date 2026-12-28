@@ -6,8 +6,6 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 const AUTO: &str = "auto";
 const CAPTURE: &str = "none";
-/// What the first files said for [`SourceHeight::Capture`].
-const FORMER_CAPTURE: &str = "capture";
 
 const SMALLEST: u32 = 144;
 const LARGEST: u32 = 4320;
@@ -93,7 +91,7 @@ impl FromStr for SourceHeight {
 
         let height = match text {
             AUTO => Self::Auto,
-            CAPTURE | FORMER_CAPTURE => Self::Capture,
+            CAPTURE => Self::Capture,
             _ => match text.strip_prefix(AUTO).and_then(|rest| rest.strip_prefix('-')) {
                 Some(least) => Self::AutoFrom(number(least)?),
                 None => Self::Lines(number(text)?),

@@ -1,4 +1,4 @@
-use silmaril_settings::{Block, Chain, Choice, Settings, Upscaler};
+use silmaril_settings::{Block, Choice, Order, Settings, Upscaler};
 
 use super::{chain_advice::is_neural_unlimited, cost::Cost, setting_catalog::SettingKey, setting_key::Slot};
 
@@ -29,8 +29,8 @@ pub struct StepWords {
 
 impl Step {
     /// The stages, in the order the picture goes through them.
-    pub fn in_order(chain: Chain) -> impl Iterator<Item = Self> + Clone {
-        let blocks = chain.blocks().map(Self::of).collect::<Vec<_>>();
+    pub fn in_order(order: Order) -> impl Iterator<Item = Self> + Clone {
+        let blocks = order.blocks().map(Self::of).collect::<Vec<_>>();
 
         std::iter::once(Self::Source).chain(blocks).chain([Self::Output])
     }
@@ -166,7 +166,7 @@ impl Step {
                 let keys = [Some(SettingKey::Upscaler), quality, size];
                 keys.into_iter().flatten().map(|key| key.shown_value(settings)).collect::<Vec<_>>().join(", ")
             }
-            Self::Order => SettingKey::Chain.shown_value(settings),
+            Self::Order => SettingKey::Order.shown_value(settings),
             Self::Denoise => SettingKey::Denoise.shown_value(settings),
             Self::Restore => SettingKey::Restore.shown_value(settings),
             Self::Deband => SettingKey::Deband.shown_value(settings),

@@ -91,10 +91,10 @@ catalog! {
         cost: "None.",
         recommended: "50%",
     },
-    Chain => Setting {
-        name: "chain",
+    Order => Setting {
+        name: "order",
         step: Step::Order,
-        slot: |settings| Slot::Order(&mut settings.chain),
+        slot: |settings| Slot::Order(&mut settings.order),
         label: "Order",
         hint: "The order of the steps. Drag one by its handle to move it.",
         more: "",
@@ -225,10 +225,10 @@ catalog! {
         cost: "About 0.3 ms. The rest is done by a part of the graphics card made for it.",
         recommended: "80%",
     },
-    LocalTone => Setting {
-        name: "neural.local-tone",
+    Light => Setting {
+        name: "neural.light",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.local_tone, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.neural.light, SIGNED),
         label: "Light",
         hint: "How much DLSS 5 changes the light of small areas.",
         more: "More depth between light and shadow.",
@@ -237,10 +237,10 @@ catalog! {
         cost: "None.",
         recommended: "+100%",
     },
-    LocalStructure => Setting {
-        name: "neural.local-structure",
+    Texture => Setting {
+        name: "neural.texture",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.local_structure, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.neural.texture, UNIT),
         label: "Texture",
         hint: "How much fine detail DLSS 5 adds, on fabric, walls or leaves.",
         more: "More texture.",
@@ -249,10 +249,10 @@ catalog! {
         cost: "None.",
         recommended: "100%",
     },
-    SkinStructure => Setting {
-        name: "neural.skin-structure",
+    SkinTexture => Setting {
+        name: "neural.skin-texture",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.skin_structure, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.neural.skin_texture, SIGNED),
         label: "Skin texture",
         hint: "How much fine detail DLSS 5 adds on skin. Below 0%, skin follows Texture.",
         more: "Pores and wrinkles stand out.",
@@ -261,10 +261,10 @@ catalog! {
         cost: "None.",
         recommended: "Below 0%, or 0% for smooth faces",
     },
-    WorkSize => Setting {
-        name: "neural.work-size",
+    SizeLimit => Setting {
+        name: "neural.size-limit",
         step: Step::Neural,
-        slot: |settings| Slot::Choice(&mut settings.neural.work_size),
+        slot: |settings| Slot::Choice(&mut settings.neural.size_limit),
         label: "Size limit",
         hint: "The largest picture DLSS 5 works on. The video itself is never reduced.",
         more: "",
@@ -277,7 +277,7 @@ catalog! {
         name: "neural.work-scale",
         step: Step::Neural,
         slot: |settings| Slot::Amount(&mut settings.neural.work_scale, 0.25..=1.0),
-        label: "Work size",
+        label: "Work scale",
         hint: "Size of the picture given to DLSS 5, compared with its size limit.",
         more: "Finer detail.",
         less: "Much faster, with a softer effect.",

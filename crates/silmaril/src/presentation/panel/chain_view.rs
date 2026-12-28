@@ -25,7 +25,7 @@ const ROW_GAP: f32 = 16.0;
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     // One order for the whole frame, whatever moves meanwhile.
-    let steps = Step::in_order(state.settings.chain);
+    let steps = Step::in_order(state.settings.order);
     title(ui, state, steps.clone());
     search_row(ui, state);
 
@@ -33,7 +33,7 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     if query.is_empty() {
         let movables: Vec<Movable> =
             steps.filter_map(|step| card(ui, step, &step.keys().collect::<Vec<_>>(), state, intents)).collect();
-        order_view::follow(ui, &movables, &mut state.settings.chain);
+        order_view::follow(ui, &movables, &mut state.settings.order);
         return;
     }
 
@@ -41,8 +41,8 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     if found.iter().all(|key| key.definition().step == Step::View) {
         nothing_found(ui, &query, state);
     }
-    if found.contains(&SettingKey::Chain) {
-        setting_row::show(ui, SettingKey::Chain, state);
+    if found.contains(&SettingKey::Order) {
+        setting_row::show(ui, SettingKey::Order, state);
         ui.add_space(theme::GAP);
     }
     for step in steps {
@@ -130,9 +130,9 @@ fn card(
         Some(StepSwitch { value, label: key.definition().label, is_enabled: help.obstacle.is_none(), help })
     });
 
-    let chain = state.settings.chain;
+    let order = state.settings.order;
     let block = step.block().filter(|_| !is_searching);
-    let position = Step::in_order(chain).position(|other| other == step).unwrap_or_default();
+    let position = Step::in_order(order).position(|other| other == step).unwrap_or_default();
     let card = StepCard {
         number: position + 1,
         title: step.words().title,
@@ -143,7 +143,7 @@ fn card(
         is_open: is_searching || state.open_steps.contains(&step),
         is_last: is_searching || step == Step::Output,
         is_in_movable_list: !is_searching,
-        grip: block.map(|block| order_view::grip(block, chain)),
+        grip: block.map(|block| order_view::grip(block, order)),
         warning: step
             .block()
             .filter(|_| idle.is_none())

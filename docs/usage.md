@@ -69,7 +69,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Network of RTX Video. `clean` is for sources without compression artifacts |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
-| `chain` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set chain denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `chain = ["upscale", "neural"]` |
+| `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 
 #### The height of the video
@@ -93,11 +93,11 @@ These need [the model](model.md).
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
 | `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
 | `neural.passes` | 1 to 4 | 1 | Runs the network again on its own result; each pass costs as much as the first |
-| `neural.work-size` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: almost 4 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
-| `neural.work-scale` | 0.25 to 1 | 1 | Share of the work size. Lower is faster. NVIDIA stays between 0.5 and 1 |
-| `neural.local-tone` | -1 to 1 | 1 | Conditioning of the network: light |
-| `neural.local-structure` | 0 to 1 | 1 | Conditioning of the network: detail |
-| `neural.skin-structure` | -1 to 1 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.local-structure` |
+| `neural.size-limit` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: almost 4 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
+| `neural.work-scale` | 0.25 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
+| `neural.light` | -1 to 1 | 1 | Conditioning of the network: light |
+| `neural.texture` | 0 to 1 | 1 | Conditioning of the network: detail |
+| `neural.skin-texture` | -1 to 1 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.texture` |
 
 ### Detail
 

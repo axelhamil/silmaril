@@ -240,7 +240,7 @@ fn is_sent(ui: &Ui, field: &Response) -> bool {
 /// What the preset changes, since only its author knows what it is made for.
 fn describe(preset: &Preset) -> String {
     let changed: Vec<&str> = std::iter::once(Step::Order)
-        .chain(Step::in_order(preset.settings.chain))
+        .chain(Step::in_order(preset.settings.order))
         .filter(|step| step.changed(&preset.settings) > 0)
         .map(|step| step.words().title)
         .collect();

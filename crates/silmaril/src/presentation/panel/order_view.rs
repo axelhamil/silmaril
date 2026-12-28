@@ -1,7 +1,7 @@
 //! How the order of the steps is changed: by dragging a handle, with the arrows on it, or with the buttons of a step.
 
 use egui::{Key, Rect, Response, Stroke, Ui, Vec2};
-use silmaril_settings::{Block, Chain};
+use silmaril_settings::{Block, Order};
 
 use super::{
     kit::{
@@ -25,8 +25,8 @@ pub struct Movable {
     pub grip: Response,
 }
 
-pub fn grip(block: Block, chain: Chain) -> Grip {
-    let place = format!("{} of {}", chain.position(block) + 1, Block::ALL.len());
+pub fn grip(block: Block, order: Order) -> Grip {
+    let place = format!("{} of {}", order.position(block) + 1, Block::ALL.len());
     let help = Help {
         title: format!("Move {}", Step::of(block).words().title),
         text:
@@ -40,19 +40,19 @@ pub fn grip(block: Block, chain: Chain) -> Grip {
 }
 
 /// `movables` in the order of the list.
-pub fn follow(ui: &Ui, movables: &[Movable], chain: &mut Chain) {
+pub fn follow(ui: &Ui, movables: &[Movable], order: &mut Order) {
     for movable in movables {
-        follow_arrows(ui, movable, movables, chain);
-        follow_pointer(ui, movable, movables, chain);
+        follow_arrows(ui, movable, movables, order);
+        follow_pointer(ui, movable, movables, order);
     }
 }
 
-fn follow_arrows(ui: &Ui, moved: &Movable, movables: &[Movable], chain: &mut Chain) {
+fn follow_arrows(ui: &Ui, moved: &Movable, movables: &[Movable], order: &mut Order) {
     if !moved.grip.has_focus() {
         return;
     }
 
-    let position = chain.position(moved.block);
+    let position = order.position(moved.block);
     let (up, down) = ui.input(|input| (input.key_pressed(Key::ArrowUp), input.key_pressed(Key::ArrowDown)));
     let target = match (up, down) {
         (true, false) => position.checked_sub(1),
@@ -60,13 +60,13 @@ fn follow_arrows(ui: &Ui, moved: &Movable, movables: &[Movable], chain: &mut Cha
         _ => None,
     };
     if let Some((target, neighbor)) = target.and_then(|target| Some((target, movables.get(target)?))) {
-        chain.move_to(moved.block, target);
+        order.move_to(moved.block, target);
         ui.scroll_to_rect(neighbor.place, None);
     }
 }
 
 /// The step lands where the line shows, once let go. Escape gives up.
-fn follow_pointer(ui: &Ui, moved: &Movable, movables: &[Movable], chain: &mut Chain) {
+fn follow_pointer(ui: &Ui, moved: &Movable, movables: &[Movable], order: &mut Order) {
     let Some(pointer) = moved.grip.interact_pointer_pos().or_else(|| ui.input(|input| input.pointer.latest_pos()))
     else {
         return;
@@ -77,14 +77,14 @@ fn follow_pointer(ui: &Ui, moved: &Movable, movables: &[Movable], chain: &mut Ch
 
     if moved.grip.dragged() {
         ui.scroll_to_rect(Rect::from_center_size(pointer, Vec2::splat(2.0 * SCROLL_EDGE)), None);
-        if target != chain.position(moved.block) {
+        if target != order.position(moved.block) {
             landing_line(ui, &others, target);
         }
     }
 
     let is_dropped = moved.grip.drag_stopped() && ui.input(|input| input.pointer.any_released());
     if is_dropped {
-        chain.move_to(moved.block, target);
+        order.move_to(moved.block, target);
     }
 }
 
@@ -100,7 +100,7 @@ fn landing_line(ui: &Ui, others: &[Rect], target: usize) {
 
 /// For who would rather not drag.
 pub fn move_buttons(ui: &mut Ui, block: Block, state: &mut PanelState) {
-    let position = state.settings.chain.position(block);
+    let position = state.settings.order.position(block);
     let title = Step::of(block).words().title;
     let moves = [
         (Icon::ArrowDown, "down", "after the next one", (position + 1 < Block::ALL.len()).then_some(position + 1)),
@@ -116,19 +116,19 @@ pub fn move_buttons(ui: &mut Ui, block: Block, state: &mut PanelState) {
         let button = ui.add_enabled_ui(target.is_some(), |ui| Button::icon(icon, &label).show(ui).tooltip(help));
 
         if let Some(target) = target.filter(|_| button.inner.clicked()) {
-            state.settings.chain.move_to(block, target);
+            state.settings.order.move_to(block, target);
         }
     }
 }
 
 /// Only there when it would do something.
 pub fn reset_button(ui: &mut Ui, state: &mut PanelState) {
-    if SettingKey::Chain.is_default(&state.settings) {
+    if SettingKey::Order.is_default(&state.settings) {
         return;
     }
 
     let help = "Puts every step back in its default place. Their settings stay as they are.";
     if Button::new("Reset order", Variant::Ghost).small().show(ui).tooltip(help).clicked() {
-        SettingKey::Chain.reset(&mut state.settings);
+        SettingKey::Order.reset(&mut state.settings);
     }
 }

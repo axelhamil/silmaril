@@ -43,15 +43,15 @@ impl Block {
 
 /// Every [`Block`], once each, in the order they run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Chain([Block; Block::ALL.len()]);
+pub struct Order([Block; Block::ALL.len()]);
 
-impl Default for Chain {
+impl Default for Order {
     fn default() -> Self {
         Self(Block::ALL)
     }
 }
 
-impl Chain {
+impl Order {
     /// Keeps the order of `blocks`. A repeated one counts once, and a missing one goes back after the block it follows
     /// by default: a list written before a block existed still loads.
     pub fn repaired(blocks: impl IntoIterator<Item = Block>) -> Self {
@@ -98,13 +98,13 @@ impl Chain {
     }
 }
 
-impl Serialize for Chain {
+impl Serialize for Order {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         self.0.serialize(serializer)
     }
 }
 
-impl<'de> Deserialize<'de> for Chain {
+impl<'de> Deserialize<'de> for Order {
     /// An unknown name is dropped, not refused: it may come from a newer version.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let names = Vec::<String>::deserialize(deserializer)?;
@@ -120,12 +120,12 @@ mod tests {
 
     fn read(names: &[&str]) -> Vec<&'static str> {
         let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
-        let chain: Result<Chain, Error> = Chain::deserialize(names.into_deserializer());
-        names_of(chain.expect("a list of names always loads"))
+        let order: Result<Order, Error> = Order::deserialize(names.into_deserializer());
+        names_of(order.expect("a list of names always loads"))
     }
 
-    fn names_of(chain: Chain) -> Vec<&'static str> {
-        chain.blocks().map(Block::name).collect()
+    fn names_of(order: Order) -> Vec<&'static str> {
+        order.blocks().map(Block::name).collect()
     }
 
     #[test]
@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn a_missing_block_goes_back_to_its_default_place() {
-        assert_eq!(read(&[]), names_of(Chain::default()));
+        assert_eq!(read(&[]), names_of(Order::default()));
         assert_eq!(
             read(&["upscale", "neural", "color"]),
             ["denoise", "restore", "upscale", "sharpness", "neural", "deband", "color"]
@@ -154,16 +154,16 @@ mod tests {
 
     #[test]
     fn a_moved_block_ends_where_it_is_dropped() {
-        let mut chain = Chain::default();
+        let mut order = Order::default();
 
-        chain.move_to(Block::Neural, 4);
-        assert_eq!(names_of(chain), ["denoise", "restore", "deband", "upscale", "neural", "sharpness", "color"]);
+        order.move_to(Block::Neural, 4);
+        assert_eq!(names_of(order), ["denoise", "restore", "deband", "upscale", "neural", "sharpness", "color"]);
 
-        chain.move_to(Block::Color, 0);
-        assert_eq!(names_of(chain), ["color", "denoise", "restore", "deband", "upscale", "neural", "sharpness"]);
+        order.move_to(Block::Color, 0);
+        assert_eq!(names_of(order), ["color", "denoise", "restore", "deband", "upscale", "neural", "sharpness"]);
 
-        chain.move_to(Block::Denoise, 99);
-        assert_eq!(names_of(chain), ["color", "restore", "deband", "upscale", "neural", "sharpness", "denoise"]);
+        order.move_to(Block::Denoise, 99);
+        assert_eq!(names_of(order), ["color", "restore", "deband", "upscale", "neural", "sharpness", "denoise"]);
     }
 
     /// The command line, the settings file and the socket must write the same word.

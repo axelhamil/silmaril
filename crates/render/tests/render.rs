@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
-use silmaril_settings::{Block, Chain, Color, Compare, Detail, Neural, OutputSize, Settings, SourceHeight, Upscaler};
+use silmaril_settings::{Block, Color, Compare, Detail, Neural, Order, OutputSize, Settings, SourceHeight, Upscaler};
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
@@ -185,8 +185,8 @@ fn every_filter() -> Settings {
     }
 }
 
-fn order(blocks: &[Block]) -> Chain {
-    Chain::repaired(blocks.iter().copied())
+fn order(blocks: &[Block]) -> Order {
+    Order::repaired(blocks.iter().copied())
 }
 
 fn largest_difference(one: &Picture, other: &Picture) -> u8 {
@@ -222,8 +222,8 @@ fn a_block_does_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Resul
 
     let in_final_draw = render(&gpu, settings.clone(), &frame, (160, 90))?;
     // Nothing to enlarge, so only the passes change.
-    let chain = order(&[Block::Sharpness, Block::Color, Block::Upscale]);
-    let in_own_passes = render(&gpu, Settings { chain, ..settings }, &frame, (160, 90))?;
+    let order = order(&[Block::Sharpness, Block::Color, Block::Upscale]);
+    let in_own_passes = render(&gpu, Settings { order, ..settings }, &frame, (160, 90))?;
 
     let step = largest_difference(&in_final_draw, &in_own_passes);
     assert!(step <= 1, "{step} levels");
@@ -238,7 +238,7 @@ fn blocks_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
         return Ok(());
     }
     let reversed: Vec<Block> = Block::ALL.into_iter().rev().collect();
-    let settings = Settings { chain: order(&reversed), ..every_filter() };
+    let settings = Settings { order: order(&reversed), ..every_filter() };
     let mut renderer = Renderer::new(&gpu, Vec::new(), settings, FORMAT)?;
     let frame = upload(&gpu, &pattern(320, 180));
     let target = create_target(&gpu, 640, 360);
@@ -304,7 +304,7 @@ fn changing_network_does_not_freeze_the_picture() -> anyhow::Result<()> {
 fn after_the_upscale_the_network_keeps_its_size_limit() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let settings = Settings {
-        chain: order(&[Block::Upscale, Block::Neural]),
+        order: order(&[Block::Upscale, Block::Neural]),
         neural: Neural::default(),
         upscaler: Upscaler::Fsr,
         ..neutral()

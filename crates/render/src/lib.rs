@@ -1,7 +1,7 @@
 //! The image pipeline: back to the size of the video, the blocks of the chain in the order of the settings, then the
 //! final draw.
 //!
-//! `to_source` (area average) comes first. [`Chain`](silmaril_settings::Chain) gives the order of the blocks in between,
+//! `to_source` (area average) comes first. [`Order`](silmaril_settings::Order) gives the order of the blocks in between,
 //! which `plan` turns into passes: denoise, the network with `stability` and `blend`, deband, the upscaler (`upscale`),
 //! sharpness (RCAS) and grading. `present` comes last and does the letterbox, the grain, the comparison and the stats in
 //! a single draw, along with sharpness and grading when they are the last blocks. A pass whose setting is neutral is

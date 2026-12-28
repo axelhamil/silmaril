@@ -1,6 +1,6 @@
 //! Sizes of the picture at each step.
 
-use silmaril_settings::WorkSize;
+use silmaril_settings::SizeLimit;
 
 pub(crate) type Size = (u32, u32);
 
@@ -36,11 +36,11 @@ pub(crate) fn output_size(shown: Size, lines: Option<u32>) -> Size {
 }
 
 /// The size of the network. Only its change is computed there: `source`, the picture it is given, keeps its size.
-pub(crate) fn work_size(source: Size, limit: WorkSize, scale: f32) -> Size {
+pub(crate) fn work_size(source: Size, limit: SizeLimit, scale: f32) -> Size {
     // The short side, or a portrait video would get a third of what the same one gets on its side.
     let lines = source.0.min(source.1);
     let fitted = match limit {
-        WorkSize::Auto if lines > AUTO_LINES => AUTO_LINES as f32 / lines as f32,
+        SizeLimit::Auto if lines > AUTO_LINES => AUTO_LINES as f32 / lines as f32,
         _ => 1.0,
     };
     let scale = fitted * scale;
@@ -86,17 +86,17 @@ mod tests {
     fn the_automatic_work_size_only_shrinks_above_1080_lines() {
         let sizes = [(640, 360), (1920, 1080), (2560, 1080), (1080, 1920), (2560, 1440), (3840, 2160), (2160, 3840)];
 
-        let works = sizes.map(|source| work_size(source, WorkSize::Auto, 1.0));
+        let works = sizes.map(|source| work_size(source, SizeLimit::Auto, 1.0));
 
         let hd = (1920, 1080);
         assert_eq!(works, [(640, 360), hd, (2560, 1080), (1080, 1920), hd, hd, (1080, 1920)]);
-        assert_eq!(work_size((3840, 2160), WorkSize::Source, 1.0), (3840, 2160));
+        assert_eq!(work_size((3840, 2160), SizeLimit::Source, 1.0), (3840, 2160));
     }
 
     /// The scale of a preset costs the same whatever the video.
     #[test]
     fn a_scale_is_a_share_of_the_automatic_size() {
-        let on = |source| work_size(source, WorkSize::Auto, 0.67);
+        let on = |source| work_size(source, SizeLimit::Auto, 0.67);
         assert_eq!(on((3840, 2160)), on((1920, 1080)));
     }
 

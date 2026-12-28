@@ -1,4 +1,4 @@
-use silmaril_settings::{Block, OutputSize, Settings, Upscaler, WorkSize};
+use silmaril_settings::{Block, OutputSize, Settings, SizeLimit, Upscaler};
 
 use super::step::Step;
 
@@ -8,9 +8,9 @@ const AUTO_LINES: u32 = 1080;
 /// Why the place of `block` looks worse or costs more than it could. Any order still runs. `found` is the height of the
 /// video, once known.
 pub fn warning(block: Block, settings: &Settings, found: Option<u32>) -> Option<&'static str> {
-    let chain = settings.chain;
+    let order = settings.order;
     let is_on = |block| Step::of(block).is_on(settings);
-    let is_before = |first, second| is_on(first) && is_on(second) && chain.is_before(first, second);
+    let is_before = |first, second| is_on(first) && is_on(second) && order.is_before(first, second);
 
     match block {
         Block::Denoise if is_before(Block::Neural, block) => Some("DLSS 5 already sharpened the noise."),
@@ -28,8 +28,8 @@ pub fn warning(block: Block, settings: &Settings, found: Option<u32>) -> Option<
 
 /// Whether DLSS 5 works on every pixel of the enlarged picture.
 pub fn is_neural_unlimited(settings: &Settings) -> bool {
-    settings.chain.is_before(Block::Upscale, Block::Neural)
-        && settings.neural.work_size == WorkSize::Source
+    settings.order.is_before(Block::Upscale, Block::Neural)
+        && settings.neural.size_limit == SizeLimit::Source
         && settings.output_size != OutputSize::Lines1080
 }
 
@@ -39,13 +39,13 @@ fn neural_cost(settings: &Settings, found: Option<u32>) -> Option<&'static str> 
     }
 
     let is_small = settings.source_height.lines(found).is_some_and(|height| height < AUTO_LINES);
-    let is_enlarged = settings.chain.is_before(Block::Upscale, Block::Neural) && is_small;
+    let is_enlarged = settings.order.is_before(Block::Upscale, Block::Neural) && is_small;
     is_enlarged.then_some("Slower here: more pixels than the video.")
 }
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::{Chain, SourceHeight};
+    use silmaril_settings::{Order, SourceHeight};
 
     use super::*;
 
@@ -53,7 +53,7 @@ mod tests {
         [Block::Denoise, Block::Deband, Block::Upscale, Block::Neural, Block::Sharpness, Block::Color];
 
     fn ordered(blocks: &[Block]) -> Settings {
-        let mut settings = Settings { chain: Chain::repaired(blocks.iter().copied()), ..Settings::default() };
+        let mut settings = Settings { order: Order::repaired(blocks.iter().copied()), ..Settings::default() };
         settings.detail.denoise = 0.5;
         settings.color.warmth = 0.2;
         settings
@@ -114,7 +114,7 @@ mod tests {
         assert!(warning(Block::Neural, &whole, Some(720)).is_none(), "the settings do not follow the video");
 
         let mut unlimited = after;
-        unlimited.neural.work_size = WorkSize::Source;
+        unlimited.neural.size_limit = SizeLimit::Source;
         assert_eq!(warned(&unlimited), [Block::Neural]);
         assert!(warned(&Settings { output_size: OutputSize::Lines1080, ..unlimited }).is_empty());
     }

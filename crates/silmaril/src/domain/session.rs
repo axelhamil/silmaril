@@ -44,6 +44,7 @@ pub enum StepTime {
 
 /// Time of each step of the last frame, engines included.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct StepTimes {
     pub source_ms: f32,
     pub blocks: Vec<(Block, StepTime)>,
@@ -65,6 +66,7 @@ impl StepTimes {
 
 /// What a running overlay says about itself.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub struct SessionStatus {
     pub phase: Phase,
     pub window: String,

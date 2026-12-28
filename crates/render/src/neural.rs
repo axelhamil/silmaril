@@ -38,9 +38,9 @@ pub(crate) struct Key {
 
 pub(crate) fn conditioning(settings: &Neural) -> Conditioning {
     Conditioning {
-        local_tone: settings.local_tone,
-        local_structure: settings.local_structure,
-        skin_structure: settings.skin_structure,
+        local_tone: settings.light,
+        local_structure: settings.texture,
+        skin_structure: settings.skin_texture,
         style: match settings.style {
             Style::Standard => 0,
             Style::Bold => 1,

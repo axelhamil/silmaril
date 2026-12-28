@@ -25,7 +25,7 @@ impl Plan {
         let output = output_size(shown, settings.output_size.lines());
         let mut size = source;
         let mut steps = Vec::new();
-        for block in settings.chain.blocks().filter(|block| has_work(*block, settings)) {
+        for block in settings.order.blocks().filter(|block| has_work(*block, settings)) {
             steps.push((block, size));
             if block == Block::Upscale {
                 size = output;
@@ -69,7 +69,7 @@ fn has_work(block: Block, settings: &Settings) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::{Chain, Detail, OutputSize};
+    use silmaril_settings::{Detail, Order, OutputSize};
 
     use super::*;
 
@@ -78,7 +78,7 @@ mod tests {
 
     fn everything(order: &[Block]) -> Settings {
         Settings {
-            chain: Chain::repaired(order.iter().copied()),
+            order: Order::repaired(order.iter().copied()),
             detail: Detail { denoise: 0.5, restore: true, deband: 0.5, ..Detail::default() },
             color: Color { warmth: 0.5, ..Color::default() },
             ..Settings::default()
