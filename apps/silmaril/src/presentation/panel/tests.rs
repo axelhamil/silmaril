@@ -428,6 +428,7 @@ fn what_the_overlay_reports_is_written_beside_the_settings() {
     assert_eq!(height, Some("Automatic, 720p found".to_owned()));
     assert!(rtx_video.query_by_label("FSR 1 stands in for RTX Video: this GPU cannot run it.").is_some());
     assert!(rtx_video.query_by_label("FSR 1 stands in: this GPU cannot run it.").is_some());
+    assert!(rtx_video.query_by_label("Try again").is_some());
     assert!(rtx_video.query_by_label_contains("with FSR 1 in the place of RTX Video").is_some());
 
     let anime4k = running(Upscaler::Anime4k, "the video is already almost as large as its output");

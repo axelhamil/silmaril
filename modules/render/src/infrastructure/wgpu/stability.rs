@@ -59,8 +59,9 @@ struct History {
 }
 
 enum Past {
-    /// The previous result of the network, and what it changed.
-    Network { result: wgpu::TextureView, change: wgpu::TextureView },
+    /// The previous result of the network, the same moved to where things are now for the network to read, and what it
+    /// changed.
+    Network { result: wgpu::TextureView, recalled: wgpu::Buffer, change: wgpu::TextureView },
     /// What the network changed so far, and the one being written.
     Taa { last: wgpu::TextureView, next: wgpu::TextureView },
 }
@@ -138,28 +139,23 @@ impl Stability {
     ///
     /// # Safety
     /// The GPU must be done with the commands of [`Self::show`].
-    pub unsafe fn start(&mut self, recorder: &mut Recorder<'_>, engine: &mut Engine) -> anyhow::Result<()> {
-        let Some(history) = &mut self.history else {
-            return engine.forget(recorder);
-        };
+    pub unsafe fn start(&mut self, recorder: &mut Recorder<'_>) -> anyhow::Result<()> {
+        let Some(history) = &mut self.history else { return Ok(()) };
         // SAFETY: the same contract.
         unsafe { history.motion.start() }?;
         if history.age > 0 && self.cut.is_cut(recorder.device())? {
             history.empty(recorder.device());
         }
-        let Past::Network { result, .. } = &history.past else {
-            return engine.forget(recorder);
-        };
+        let Past::Network { result, recalled, .. } = &history.past else { return Ok(()) };
 
         history.motion.wait(recorder)?;
         if history.age == 0 {
-            return engine.forget(recorder);
+            return Ok(());
         }
 
         let pictures = recorder.passes().bind_pictures(recorder.device(), result, result);
-        let recalled = bind_buffers(recorder.device(), &self.recalled_layout, &[&engine.history]);
-        recorder.compute(&self.recall, &[&pictures, &history.motion.vectors, &recalled], engine.key.size);
-        engine.has_history = true;
+        let recalled = bind_buffers(recorder.device(), &self.recalled_layout, &[recalled]);
+        recorder.compute(&self.recall, &[&pictures, &history.motion.vectors, &recalled], history.recipe.key.size);
         recorder.submit_and_wait()
     }
 
@@ -167,6 +163,14 @@ impl Stability {
     /// next; but with its own past the network expects another one each time, counted from the start of the shot.
     pub fn seed(&self) -> u32 {
         self.history.as_ref().filter(|history| history.follows_network()).map_or(0, |history| history.age)
+    }
+
+    /// What the network reads of its past, once [`Self::start`] is over. `None` when it has none.
+    pub fn recalled(&self) -> Option<&wgpu::Buffer> {
+        match self.history.as_ref().filter(|history| history.age > 0)?.past {
+            Past::Network { ref recalled, .. } => Some(recalled),
+            Past::Taa { .. } => None,
+        }
     }
 
     /// Returns what the network changes in `picture`, steadied by its past, or `None` when nothing asks for it.
@@ -182,8 +186,11 @@ impl Stability {
         let device = recorder.device();
 
         let steady = match &mut history.past {
-            Past::Network { result, change } => {
-                let before = bind_buffers(device, &self.history_layout, &[&engine.history]);
+            Past::Network { result, recalled, change } => {
+                if history.age == 0 {
+                    recorder.encoder().clear_buffer(recalled, 0, None);
+                }
+                let before = bind_buffers(device, &self.history_layout, &[recalled]);
                 recorder.draw(&self.remember, picture, picture, result, &[&engine.readable, &before]);
                 recorder.draw(&self.difference, result, picture, change, &[]);
                 change.clone()
@@ -219,6 +226,16 @@ impl Stability {
     }
 }
 
+/// Of the size and format of the input of the network.
+fn create_recalled(device: &wgpu::Device, (width, height): Size) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("recalled"),
+        size: u64::from(width) * u64::from(height) * size_of::<[f32; 4]>() as u64,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
 /// The runtime of NVIDIA runs its network once per frame: nothing says what its past would be for a second pass.
 fn is_wanted(neural: &Neural) -> bool {
     match neural.stability_method {
@@ -239,7 +256,8 @@ impl History {
         let size = recipe.key.size;
         let picture = || create_view(device, size, WORKING_FORMAT);
         let past = if recipe.method == StabilityMethod::Nvidia {
-            Past::Network { result: picture(), change: picture() }
+            let recalled = create_recalled(device, size);
+            Past::Network { result: picture(), recalled, change: picture() }
         } else {
             Past::Taa { last: picture(), next: picture() }
         };

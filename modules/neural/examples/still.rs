@@ -106,7 +106,7 @@ mod linux {
         for _ in 0..FRAMES {
             let started = Instant::now();
             // SAFETY: nothing else uses the queue.
-            unsafe { pass.run(&Conditioning::default(), 0) }?;
+            unsafe { pass.run(&Conditioning::default(), 0, None) }?;
             wall.push(started.elapsed());
             gpu.push(pass.gpu_time());
         }

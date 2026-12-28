@@ -2,7 +2,7 @@ use super::{Picture, Upscale};
 use crate::domain::layout::Size;
 use crate::infrastructure::wgpu::passes::{DrawPass, Passes, shader};
 use crate::infrastructure::wgpu::recorder::Recorder;
-use crate::infrastructure::wgpu::targets::{Slot, Targets, WORKING_FORMAT};
+use crate::infrastructure::wgpu::targets::{Targets, WORKING_FORMAT};
 
 /// FSR 1 EASU, straight to the wanted size. RCAS belongs to the last pass, which sharpens whatever the upscaler.
 pub(super) struct Fsr {
@@ -23,7 +23,7 @@ impl Upscale for Fsr {
         picture: &Picture,
         wanted: Size,
     ) -> Picture {
-        let view = targets.get(recorder.device(), Slot::Upscaled, wanted);
+        let view = targets.get(recorder.device(), wanted, &[&picture.view]);
         recorder.draw(&self.easu, &picture.view, &picture.view, &view, &[]);
         Picture { view, size: wanted }
     }

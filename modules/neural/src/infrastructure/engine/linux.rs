@@ -49,7 +49,6 @@ struct PassInfo {
 #[derive(Default)]
 struct PassLayout {
     input: u64,
-    history: u64,
     output: u64,
     full_width: u32,
     full_height: u32,
@@ -63,6 +62,7 @@ struct Frame {
     skin_structure: f32,
     style: f32,
     seed: u32,
+    history: u64,
 }
 
 #[repr(C)]
@@ -86,6 +86,14 @@ impl EngineError {
         // SAFETY: the engine terminates what it writes, and the array starts out as zeros.
         unsafe { CStr::from_ptr(self.message.as_ptr()) }.to_string_lossy().into_owned()
     }
+}
+
+/// The engine only gives the call that failed and its `VkResult`.
+fn failure(message: &str) -> anyhow::Error {
+    if message.ends_with(&format!("failed: {}", vk::Result::ERROR_OUT_OF_DEVICE_MEMORY.as_raw())) {
+        return anyhow!("not enough video memory for the network");
+    }
+    anyhow!("the neural engine failed to start: {message}")
 }
 
 #[repr(C)]
@@ -135,17 +143,13 @@ impl Pass {
         // SAFETY: the caller vouches for the handles, and the other pointers are live for the call; the assets the
         // engine keeps are never freed.
         let raw = unsafe { silmaril_pass_create(&info, &mut layout, &mut error) };
-        let raw = NonNull::new(raw).ok_or_else(|| anyhow!("the neural engine failed to start: {}", error.message()))?;
+        let raw = NonNull::new(raw).ok_or_else(|| failure(&error.message()))?;
 
         Ok(Self { raw, layout })
     }
 
     pub fn input(&self) -> vk::Buffer {
         vk::Buffer::from_raw(self.layout.input)
-    }
-
-    pub fn history(&self) -> vk::Buffer {
-        vk::Buffer::from_raw(self.layout.history)
     }
 
     pub fn output(&self) -> vk::Buffer {
@@ -162,18 +166,24 @@ impl Pass {
 
     /// # Safety
     /// As [`crate::NeuralPass::run`].
-    pub unsafe fn run(&mut self, conditioning: &Conditioning, seed: u32) -> anyhow::Result<Duration> {
+    pub unsafe fn run(
+        &mut self,
+        conditioning: &Conditioning,
+        seed: u32,
+        history: Option<vk::Buffer>,
+    ) -> anyhow::Result<Duration> {
         let frame = Frame {
             local_tone: conditioning.local_tone,
             local_structure: conditioning.local_structure,
             skin_structure: conditioning.skin_structure,
             style: f32::from(conditioning.style),
             seed,
+            history: history.map_or(0, Handle::as_raw),
         };
         let mut report = FrameReport::default();
         let mut error = EngineError::none();
 
-        // SAFETY: the pass is live, and the caller keeps the queue to this thread.
+        // SAFETY: the pass is live, the caller keeps the queue to this thread and vouches for the history.
         if !unsafe { silmaril_pass_run(self.raw.as_ptr(), &frame, &mut report, &mut error) } {
             bail!("the neural engine failed: {}", error.message());
         }

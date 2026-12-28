@@ -77,6 +77,17 @@ class Graph {
   Activation* allocate(const std::string& label, uint32_t rows, uint32_t channels, Format format);
 
  private:
+  // Memory reuse. Block 0 is the only reader of the input features, and the widest activations by far: what comes
+  // after the 32-channel encoder lives in their memory, and hands its part back once its last reader has a barrier
+  // behind it. The features are written again before each run of the network.
+  const vk::Buffer* host_ = nullptr;
+  std::map<VkDeviceSize, VkDeviceSize> spare_;   // offset -> bytes, no two of them adjacent
+  void reuseMemoryOf(const vk::Buffer& host);
+  bool isPlaced_ = false;   // a second recording finds every activation where the first one put it
+  void borrow(vk::Buffer& buffer);
+  void release(const Activation* activation);
+  template <typename... Others>
+  void release(const Activation* first, Others... others) { release(first); release(others...); }
   // Window phases. Every resolution level runs its own four-phase cycle of half-window shifts; the phase advances
   // once per block at that level in visit order, and a decoder stage continues the count its encoder stage left.
   static constexpr int kFullLevel = 6;   // levels 0..5 are Geometry::levels, 6 is the un-pooled field
@@ -113,6 +124,8 @@ class Graph {
     Activation* normalized = nullptr;  // E4
     Activation* attended = nullptr;    // E4 [rows][512]
   };
+  void release(const Temporaries& t) { release(t.ffn, t.ffnNarrow, t.ffnResidual, t.ffnQuantized, t.ffnQuantized2, t.qkv, t.normalized, t.attended); }
+  void release(const SplitTemporaries& t) { release(t.branch, t.middle, t.layer0, t.ffnResidual, t.qkv, t.normalized, t.attended); }
   Temporaries createTemporaries(const std::string& label, uint32_t rows, uint32_t channels);
   SplitTemporaries createSplitTemporaries(const std::string& label, uint32_t rows);
 

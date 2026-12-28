@@ -183,11 +183,45 @@ Activation* Graph::allocate(const std::string& label, uint32_t rows, uint32_t ch
   activation->allocRows = alignRows(rows);
   activation->label = label;
   VkDeviceSize bytes = (VkDeviceSize)activation->allocRows * channels * formatBytes(format);
-  activation->buffer = context_.createBuffer(bytes, false, activation->label.c_str());
-  context_.fillZero(activation->buffer);
+  activation->buffer = context_.createBufferOnUse(bytes, activation->label.c_str());   // most routes skip some
+  borrow(activation->buffer);
   activations_.push_back(std::move(activation));
   allocationsByKey_[key] = activations_.back().get();
   return activations_.back().get();
+}
+
+void Graph::reuseMemoryOf(const vk::Buffer& host) {
+  if (isPlaced_) return;
+  host_ = &host;
+  spare_[0] = host.size;
+}
+
+void Graph::borrow(vk::Buffer& buffer) {
+  if (isPlaced_) return;
+  constexpr VkDeviceSize kAlignment = 64 << 10;
+  const VkDeviceSize bytes = (buffer.size + kAlignment - 1) / kAlignment * kAlignment;
+  for (auto [offset, spare] : spare_) {
+    if (spare < bytes) continue;
+    spare_.erase(offset);
+    if (spare > bytes) spare_[offset + bytes] = spare - bytes;
+    buffer.host = host_;
+    buffer.hostOffset = offset;
+    return;
+  }
+}
+
+void Graph::release(const Activation* activation) {
+  if (isPlaced_ || !activation || !activation->buffer.host) return;
+  constexpr VkDeviceSize kAlignment = 64 << 10;
+  VkDeviceSize offset = activation->buffer.hostOffset;
+  VkDeviceSize bytes = (activation->buffer.size + kAlignment - 1) / kAlignment * kAlignment;
+  auto next = spare_.lower_bound(offset);
+  if (next != spare_.end() && next->first == offset + bytes) { bytes += next->second; next = spare_.erase(next); }
+  if (next != spare_.begin()) {
+    auto previous = std::prev(next);
+    if (previous->first + previous->second == offset) { previous->second += bytes; return; }
+  }
+  spare_[offset] = bytes;
 }
 
 Topology Topology::forBlockCount(uint32_t blocks) {
@@ -214,6 +248,7 @@ void Graph::capture(VkCommandBuffer commands, const std::string& name, const Act
   if (!options_.captureBoundaries) return;
   Activation* copy = allocate("boundary " + name, source.rows, source.channels, source.format);
   VkBufferCopy region{0, 0, source.validBytes()};
+  context_.ensureMemory(copy->buffer);
   context_.transferBarrier(commands);
   vkCmdCopyBuffer(commands, source.buffer.buffer, copy->buffer.buffer, 1, &region);
   context_.transferBarrier(commands);
@@ -536,7 +571,7 @@ void Graph::encodeSplitBlock(VkCommandBuffer commands, SplitTemporaries& temps, 
   ffn.input = temps.layer0; ffn.rows = rows; ffn.K = channels; ffn.N = channels;
   ffn.weights = &model_.fp8Matrix(contract, 0, channels, channels); ffn.Nmatrix = channels;
   ffn.output = temps.ffnResidual; ffn.quantize = true;
-  ffn.residual = &state; ffn.scaleResidual = true; ffn.auxTensor = &contract; ffn.auxByteOffset = channels * channels;
+  ffn.residual = &state; ffn.scaleResidual = true; ffn.auxTensor = &model_.auxOf(contract, channels * channels);
   if (chain && (splitChain & 1)) { ffn.chainSignal = kernels_.syncAddress(block, Kernels::kSyncBands); ffn.chainWidth = width; ffn.chained = true; }
   kernels_.gemmFp8(commands, ffn);
 
@@ -548,7 +583,7 @@ void Graph::encodeSplitBlock(VkCommandBuffer commands, SplitTemporaries& temps, 
     Kernels::Chain qc;
     if (chain && (splitChain & 1)) { qc.waitBands = kernels_.syncAddress(block, Kernels::kSyncBands); qc.waitMul = channels / 64; }
     if (chain && (splitChain & 2)) { qc.signal = kernels_.syncAddress(block, Kernels::kSyncRows); qc.chained = true; }
-    kernels_.qkvAttention(commands, *temps.ffnResidual, qkvWeights, channels * 3, qkvTensor, qkvScale,
+    kernels_.qkvAttention(commands, *temps.ffnResidual, qkvWeights, channels * 3, model_.auxOf(qkvTensor, qkvScale), 0,
                           model_.relativeBias(qkvTensor, qkvRelative, heads), *temps.attended, width, height, heads,
                           shiftX, shiftY, qc);
   } else {
@@ -558,7 +593,7 @@ void Graph::encodeSplitBlock(VkCommandBuffer commands, SplitTemporaries& temps, 
     qkv.output = temps.qkv; qkv.quantize = false;
     kernels_.gemmFp8(commands, qkv);
     if (options_.captureIntermediates) capture(commands, prefix + "qkv", *temps.qkv);
-    kernels_.windowNormalize(commands, *temps.qkv, qkvTensor, qkvScale, *temps.normalized, rows, heads);
+    kernels_.windowNormalize(commands, *temps.qkv, model_.auxOf(qkvTensor, qkvScale), 0, *temps.normalized, rows, heads);
     kernels_.windowAttend(commands, *temps.normalized, model_.relativeBias(qkvTensor, qkvRelative, heads),
                           *temps.attended, width, height, heads, shiftX, shiftY);
   }
@@ -567,8 +602,7 @@ void Graph::encodeSplitBlock(VkCommandBuffer commands, SplitTemporaries& temps, 
   GemmFp8Args proj;
   proj.input = temps.attended; proj.rows = rows; proj.K = channels; proj.N = channels;
   proj.weights = &model_.fp8Matrix(projection, 0, channels, channels); proj.Nmatrix = channels;
-  proj.residual = temps.ffnResidual; proj.scaleResidual = true; proj.auxTensor = &projection;
-  proj.auxByteOffset = channels * channels;
+  proj.residual = temps.ffnResidual; proj.scaleResidual = true; proj.auxTensor = &model_.auxOf(projection, channels * channels);
   if (rawOutput) {
     proj.output = rawOutput; proj.quantize = false; proj.dualOutput = output;
   } else {
@@ -602,6 +636,7 @@ void Graph::encodeVit(VkCommandBuffer commands, Activation& state, uint32_t toke
     const Tensor& contract = model_.tensor(block, 1);
     const Tensor& qkvTensor = model_.tensor(block, 2);
     const Tensor& projection = model_.tensor(block, 4);
+    const Tensor& headScales = model_.auxOf(qkvTensor, 0, heads * 4);
     GemmFp8Args e;
     e.input = &state; e.rows = tokens; e.K = channels; e.N = ffnChannels;
     e.weights = &model_.fp8Matrix(expand, 0, channels, ffnChannels); e.Nmatrix = ffnChannels;
@@ -617,7 +652,7 @@ void Graph::encodeVit(VkCommandBuffer commands, Activation& state, uint32_t toke
     c.input = expanded; c.rows = tokens; c.K = ffnChannels; c.N = channels; c.partition = 1024;
     c.weights = &model_.fp8Matrix(contract, 0, ffnChannels, channels); c.Nmatrix = channels;
     c.output = ffnResidual; c.quantize = true;
-    c.residual = &state; c.scaleResidual = true; c.auxTensor = &contract; c.auxByteOffset = ffnChannels * channels;
+    c.residual = &state; c.scaleResidual = true; c.auxTensor = &model_.auxOf(contract, ffnChannels * channels);
     if (chain) { c.chainWaitRows = vitCounter(block, 0); c.chainWaitExpected = Kernels::vitGemmSignals(tokens, ffnChannels); c.chainSignal = vitCounter(block, 1); c.chained = true; }
     kernels_.gemmFp8(commands, c);
     const bool streamPtx = kernels_.globalAttentionStreamPtx(padded) && options_.fusedBlocks;
@@ -642,18 +677,18 @@ void Graph::encodeVit(VkCommandBuffer commands, Activation& state, uint32_t toke
         nc.signal = vitCounter(block, 5); nc.chained = true;
         ac.waitRows = vitCounter(block, 5); ac.waitExpected = heads * (padded / 64); ac.signal = vitCounter(block, 3); ac.chained = true;
       }
-      kernels_.globalNormalizePtx(commands, *qkv, qkvTensor, 0, *normalized, tokens, padded, heads, &nc);
+      kernels_.globalNormalizePtx(commands, *qkv, headScales, 0, *normalized, tokens, padded, heads, &nc);
       kernels_.globalAttentionStream(commands, *normalized, *attended, tokens, padded, heads, &ac);
     } else if (options_.fusedBlocks && padded <= 256) {
       Kernels::Chain ac;
       if (chain && attnPtx) { ac.waitRows = vitCounter(block, 2); ac.waitExpected = Kernels::vitGemmSignals(tokens, channels * 3); ac.signal = vitCounter(block, 3); ac.chained = true; }
-      kernels_.globalAttention(commands, *qkv, qkvTensor, 0, *attended, tokens, padded, heads, nullptr, &ac);
+      kernels_.globalAttention(commands, *qkv, headScales, 0, *attended, tokens, padded, heads, nullptr, &ac);
     } else if (options_.fusedBlocks) {
       // Large ViT sequences (high resolutions): normalize once, then stream the keys in chunks.
-      kernels_.globalNormalize(commands, *qkv, qkvTensor, 0, *normalized, tokens, heads);
-      kernels_.globalAttention(commands, *qkv, qkvTensor, 0, *attended, tokens, padded, heads, normalized);
+      kernels_.globalNormalize(commands, *qkv, headScales, 0, *normalized, tokens, heads);
+      kernels_.globalAttention(commands, *qkv, headScales, 0, *attended, tokens, padded, heads, normalized);
     } else {
-      kernels_.globalNormalize(commands, *qkv, qkvTensor, 0, *normalized, tokens, heads);
+      kernels_.globalNormalize(commands, *qkv, headScales, 0, *normalized, tokens, heads);
       if (options_.captureIntermediates) capture(commands, prefix + "normalized", *normalized);
       kernels_.globalAttend(commands, *normalized, *attended, tokens, padded, heads);
     }
@@ -663,12 +698,13 @@ void Graph::encodeVit(VkCommandBuffer commands, Activation& state, uint32_t toke
     p.input = attended; p.rows = tokens; p.K = channels; p.N = channels; p.partition = 256;
     p.weights = &model_.fp8Matrix(projection, 0, channels, channels); p.Nmatrix = channels;
     p.output = &state; p.quantize = true;
-    p.residual = ffnResidual; p.scaleResidual = true; p.auxTensor = &projection; p.auxByteOffset = channels * channels;
+    p.residual = ffnResidual; p.scaleResidual = true; p.auxTensor = &model_.auxOf(projection, channels * channels);
     if (chain && attnPtx) { p.chainWaitRows = vitCounter(block, 3); p.chainWaitExpected = heads * (padded / 64); }
     if (chain && block < t.vitLast) { p.chainSignal = vitCounter(block, 4); p.chained = true; }   // the next block's expand waits
     kernels_.gemmFp8(commands, p);
     capture(commands, "block-" + std::to_string(block), state);
   }
+  release(expanded, ffnResidual, qkv, normalized, attended);
 }
 
 void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
@@ -775,6 +811,7 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
   kernels_.setStageLabel("transition 4-5");
   if (!poolBlock4) kernels_.downsample2x(commands, *transitionRaw32, *downsampled32, d0.width, d0.height, d1.width, d1.height);
   capture(commands, "pooled-4-5", *downsampled32);
+  reuseMemoryOf(inputFeatures.buffer);   // the last 32-channel block ends its chain, so a barrier follows block 0
   Activation* next64 = allocate("encoder 64 input", rows1, 64, Format::E4);
   {
     GemmFp8Args t;
@@ -824,6 +861,8 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
     t.Nmatrix = stage.channels * 2; t.output = next; t.quantize = true;
     kernels_.gemmFp8(commands, t);
     capture(commands, "transition-" + std::to_string(stage.last) + "-" + std::to_string(stage.last + 1), *next);
+    release(sc, raw, pooled);
+    release(temps);
     stageInput = next;
   }
   Activation* skip64 = skips[0];
@@ -855,6 +894,9 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
     t.output = vitState; t.quantize = true;
     kernels_.gemmFp8(commands, t);
 
+    release(sc, raw, pooled);
+    release(temps);
+
     // ---- ViT 31-38.
     encodeVit(commands, *vitState, tokens);
 
@@ -870,6 +912,7 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
     kernels_.upsampleResidual(commands, *projected512, *skip512, model_.tensor(tp.dec512Transition), 1024 * 512, *merged, nullptr,
                               d5.width, d5.height, d4.width, d4.height);
     capture(commands, "block-" + std::to_string(tp.dec512Transition), *merged);
+    release(vitState, projected512, skip512);
     Activation* dst = merged;
     Activation* dsc = allocate("decoder 512 state", rows4, 512, Format::E4);
     SplitTemporaries dtemps = createSplitTemporaries("decoder 512", rows4);
@@ -879,6 +922,8 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
       std::swap(dst, dsc);
       capture(commands, "block-" + std::to_string(block), *dst);
     }
+    release(dsc);
+    release(dtemps);
     stageInput = dst;
   }
 
@@ -903,9 +948,10 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
     p.weights = &model_.fp8Matrix(transition, layout.upsampleWeight, stage.channels * 2, stage.channels);
     p.Nmatrix = stage.channels; p.output = projection; p.quantize = false;
     kernels_.gemmFp8(commands, p);
+    release(stageInput);
     Activation* merged = allocate(label + " skip merge", rows, stage.channels, Format::E4);
-    Activation* rawMerged = stage.channels == 32 ? allocate(label + " raw skip merge", rows, 32, Format::F16) : nullptr;
     const bool upresInBlock = stage.channels == 32 && options_.fusedBlocks && !options_.captureIntermediates && routes_.fuseUpres;
+    Activation* rawMerged = stage.channels == 32 && !upresInBlock ? allocate(label + " raw skip merge", rows, 32, Format::F16) : nullptr;
     if (!upresInBlock)
       kernels_.upsampleResidual(commands, *projection, *stage.skip, transition, layout.transitionScale, *merged,
                                 rawMerged, stage.low.width, stage.low.height, stage.high.width, stage.high.height);
@@ -952,6 +998,10 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
       }
       std::swap(st, sc);
       if (!hasPendingProjection_) capture(commands, "block-" + std::to_string(block), *st);
+    }
+    if (stage.channels != 32) {   // that one is chained to the post block, without a barrier
+      release(projection, stage.skip, sc);
+      release(temps);
     }
     stageInput = st;
   }
@@ -1011,6 +1061,7 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
     }
   }
   kernels_.checkChainOrder();
+  isPlaced_ = true;
 }
 
 }  // namespace nr

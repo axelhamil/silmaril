@@ -4,7 +4,7 @@ mod cuda;
 mod memory;
 mod vfx;
 
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use anyhow::Context as _;
 use ash::vk;
@@ -21,6 +21,7 @@ pub struct Effect {
     effect: SuperResolution,
     input: SharedBuffer,
     output: SharedBuffer,
+    context: Arc<Context>,
 }
 
 impl Effect {
@@ -42,9 +43,10 @@ impl Effect {
         // SAFETY: the same contract.
         let output = unsafe { SharedBuffer::new(vulkan, context.clone(), output) }?;
         // SAFETY: `Context::new` made the context current, and the effect is the first field to drop.
-        let effect = unsafe { SuperResolution::new(&libraries.vfx, context, &input, &output, quality_level(level)) }?;
+        let effect =
+            unsafe { SuperResolution::new(&libraries.vfx, context.clone(), &input, &output, quality_level(level)) }?;
 
-        Ok(Self { effect, input, output })
+        Ok(Self { effect, input, output, context })
     }
 
     pub fn input(&self) -> PictureBuffer {
@@ -53,6 +55,12 @@ impl Effect {
 
     pub fn output(&self) -> PictureBuffer {
         self.output.picture()
+    }
+
+    /// The video memory no program holds, in bytes.
+    pub fn free_memory(&self) -> anyhow::Result<u64> {
+        self.context.make_current()?;
+        self.context.free_memory()
     }
 
     pub fn run(&mut self) -> anyhow::Result<()> {

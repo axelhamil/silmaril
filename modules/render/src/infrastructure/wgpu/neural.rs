@@ -7,10 +7,9 @@ use silmaril_neural::model::{Model, Network};
 use silmaril_neural::{Conditioning, NeuralPass, VulkanHandles};
 use silmaril_settings::{Settings, Style};
 
-use super::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
+use super::engine::{BackgroundLoad, EngineState, take_video_memory, wait_for_last_frames};
 use super::gpu::Gpu;
 use super::passes::Passes;
-use super::recorder::Recorder;
 use crate::domain::layout::Size;
 use crate::domain::settling::Settling;
 use crate::infrastructure::interop;
@@ -139,6 +138,7 @@ impl NeuralStage {
         let device = self.device.clone();
 
         let build = move || {
+            let _alone = take_video_memory();
             let started = Instant::now();
             // SAFETY: the handles come from `device`, opened with the features of the engine and kept alive by this
             // clone, then by the stage. Its queue is reserved to the engine and only one pass exists at a time.
@@ -177,10 +177,6 @@ pub(crate) struct Engine {
     pub stride: u32,
     pub writable: wgpu::BindGroup,
     pub readable: wgpu::BindGroup,
-    /// Where the network reads its previous result, moved to where things are now.
-    pub history: wgpu::Buffer,
-    /// Whether it holds one.
-    pub has_history: bool,
     /// See [`NeuralPass::blend_scale`].
     pub blend_scale: f32,
     _buffers: (wgpu::Buffer, wgpu::Buffer),
@@ -190,7 +186,7 @@ pub(crate) struct Engine {
 
 impl Engine {
     fn new(device: &wgpu::Device, passes: &Passes, pass: NeuralPass, key: Key) -> anyhow::Result<Self> {
-        let [input, history, output] = interop::import_neural_buffers(device, &pass, key.size)?;
+        let (input, output) = interop::import_neural_buffers(device, &pass, key.size)?;
         let (writable, readable) = passes.bind_field(device, &input, &output);
         let stride = pass.full_size().0;
         Ok(Self {
@@ -198,8 +194,6 @@ impl Engine {
             stride,
             writable,
             readable,
-            history,
-            has_history: false,
             blend_scale: pass.blend_scale(),
             _buffers: (input, output),
             pass,
@@ -207,20 +201,18 @@ impl Engine {
         })
     }
 
-    /// Takes its previous result away from the network.
-    pub fn forget(&mut self, recorder: &mut Recorder<'_>) -> anyhow::Result<()> {
-        if !std::mem::take(&mut self.has_history) {
-            return Ok(());
-        }
-        recorder.encoder().clear_buffer(&self.history, 0, None);
-        recorder.submit_and_wait()
-    }
-
-    /// Runs the network on what the input holds, waits for it and returns its GPU time. The commands that write that
-    /// input must be over.
-    pub fn run(&mut self, conditioning: &Conditioning, seed: u32) -> anyhow::Result<Duration> {
-        // SAFETY: the engine has its own queue, and no build is running on it while an engine exists.
-        unsafe { self.pass.run(conditioning, seed) }?;
+    /// Runs the network on what the input holds, waits for it and returns its GPU time. `history` is its previous
+    /// result, moved to where things are now. The commands that write both must be over.
+    pub fn run(
+        &mut self,
+        conditioning: &Conditioning,
+        seed: u32,
+        history: Option<&wgpu::Buffer>,
+    ) -> anyhow::Result<Duration> {
+        let history = history.and_then(interop::raw_buffer);
+        // SAFETY: the engine has its own queue, and no build is running on it while an engine exists. The history comes
+        // from the same device, whose next frame drops it at the earliest.
+        unsafe { self.pass.run(conditioning, seed, history) }?;
         Ok(self.pass.gpu_time())
     }
 }

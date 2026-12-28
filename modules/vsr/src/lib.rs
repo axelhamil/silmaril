@@ -1,7 +1,7 @@
 //! NVIDIA RTX Video Super Resolution: enlarges a picture with the network of NVIDIA's Video Effects library.
 //!
 //! The crate compiles everywhere and links to nothing of NVIDIA: the libraries are loaded at run time from the
-//! [`Package`] the user installed. Off Linux, [`SUPPORTED`] is false and [`SuperResolution::new`] always fails, so
+//! [`Package`] the user installed. Off Linux, [`SUPPORTED`] is false and [`LoadedEffect::new`] always fails, so
 //! callers need no `cfg`. Nothing here ships a file of that package, and [`InstallRtxVideo`] downloads it from NVIDIA only
 //! once the user agreed to its licence.
 
@@ -25,7 +25,7 @@ pub use domain::{
     },
 };
 pub use infrastructure::{
-    cuda::{PictureBuffer, SuperResolution, VulkanDevice},
+    cuda::{LoadedEffect, PictureBuffer, SuperResolution, VulkanDevice},
     folder::{package::Package, package_folder::PackageFolder},
 };
 

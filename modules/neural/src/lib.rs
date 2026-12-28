@@ -13,6 +13,7 @@ pub use application::{
     ports::model_repository::ModelRepository,
     use_cases::import_model::ImportModel,
 };
+pub use ash::vk::Buffer as RawBuffer;
 pub use domain::{conditioning::Conditioning, model::events::ModelImported};
 pub use infrastructure::{
     engine::pass::NeuralPass,

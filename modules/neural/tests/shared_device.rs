@@ -76,7 +76,7 @@ fn render(gpu: &Gpu, model: &Model, started: &Barrier, finished: &AtomicBool) ->
     while !finished.load(Ordering::Relaxed) {
         gpu.upload(pass.input(), &picture)?;
         // SAFETY: this thread alone uses this queue.
-        unsafe { pass.run(&Conditioning::default(), 0) }?;
+        unsafe { pass.run(&Conditioning::default(), 0, None) }?;
         let output = gpu.download(pass.output(), (stride * rows * 4) as usize)?;
 
         ensure!(*first.get_or_insert_with(|| output.clone()) == output, "frame {frames} differs from the first");
@@ -95,7 +95,7 @@ fn build_and_destroy(gpu: &Gpu, sound: &Model, incomplete: &Model) -> anyhow::Re
     for _ in 0..ROUNDS {
         let mut pass = build(sound, WIDTH, HEIGHT)?;
         // SAFETY: as above.
-        unsafe { pass.run(&Conditioning::default(), 0) }?;
+        unsafe { pass.run(&Conditioning::default(), 0, None) }?;
         drop(pass);
 
         ensure!(build(&missing, WIDTH, HEIGHT).is_err(), "built without a model");

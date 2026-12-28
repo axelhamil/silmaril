@@ -143,16 +143,22 @@ pub(crate) fn neural_handles(device: &wgpu::Device) -> Option<VulkanHandles> {
     })
 }
 
-/// The input, the history and the output of `pass` as wgpu buffers. They must be dropped before it.
+/// The input and the output of `pass` as wgpu buffers. They must be dropped before it.
 pub(crate) fn import_neural_buffers(
     device: &wgpu::Device,
     pass: &NeuralPass,
     size: (u32, u32),
-) -> anyhow::Result<[wgpu::Buffer; 3]> {
+) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
     let input = import_buffer(device, "neural input", pass.input(), size, NEURAL_BYTES)?;
-    let history = import_buffer(device, "neural history", pass.history(), size, NEURAL_BYTES)?;
     let output = import_buffer(device, "neural output", pass.output(), pass.full_size(), NEURAL_BYTES)?;
-    Ok([input, history, output])
+    Ok((input, output))
+}
+
+pub(crate) fn raw_buffer(buffer: &wgpu::Buffer) -> Option<vk::Buffer> {
+    // SAFETY: only the handle is copied out; whoever uses it keeps the buffer alive.
+    let hal = unsafe { buffer.as_hal::<Vulkan>() }?;
+    // SAFETY: the same contract.
+    Some(unsafe { hal.raw_handle() })
 }
 
 /// Whether the device was opened with the optical flow.

@@ -153,6 +153,7 @@ impl Renderer {
     ///
     /// The frame limit of the settings is for the caller: every frame given here is drawn.
     pub fn render(&mut self, gpu: &Gpu, frame: &wgpu::Texture, target: &wgpu::Texture) -> anyhow::Result<()> {
+        gpu.check_memory()?;
         let started = Instant::now();
         let view = frame.create_view(&Default::default());
         let frame_size = (frame.width(), frame.height());
@@ -209,7 +210,7 @@ impl Renderer {
         self.targets.trim();
         self.update_stats(source, plan.output, neural, cpu);
         self.sharpens_in_output = plan.sharpens_in_present;
-        Ok(())
+        gpu.check_memory()
     }
 
     /// Clears `target` to transparent and submits: the overlay lets what is under it show.

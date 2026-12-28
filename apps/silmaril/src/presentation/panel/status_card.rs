@@ -28,6 +28,10 @@ const ONE_LINE: f32 = 460.0;
 const NEURAL_HELP: &str = "The neural network from NVIDIA that rebuilds detail and light. It is the strongest step, \
                            and the others work without it.";
 
+const NEURAL_ADVICE: &str = "Starts the effect again. If it stops again, lower the Work scale.";
+const RTX_VIDEO_ADVICE: &str =
+    "Starts the effect again. If memory is missing, first close what fills the graphics card.";
+
 const RTX_VIDEO_HELP: &str = "The upscaler from NVIDIA, that also cleans the marks of compression. Without it, FSR 1 \
                               takes its place.";
 
@@ -124,7 +128,8 @@ enum Action {
     Import,
     TurnOn,
     Use(silmaril_settings::Network),
-    TryAgain,
+    /// Starts the effect again, which nothing does by itself. With what to do when that is not enough.
+    TryAgain(&'static str),
     AskForRtxVideo(&'static str),
 }
 
@@ -144,7 +149,7 @@ fn neural(state: &PanelState) -> Component {
             let wanted = state.settings.neural.network.selected().label;
             (format!("The {wanted} network is not in your model."), Action::Use(other))
         }
-        NeuralStanding::Stopped(reason) => (format!("Stopped: {reason}."), Action::TryAgain),
+        NeuralStanding::Stopped(reason) => (format!("Stopped: {reason}."), Action::TryAgain(NEURAL_ADVICE)),
         NeuralStanding::Loading => ("Loading the network. The other steps already work.".to_owned(), Action::None),
         NeuralStanding::Running => ("Running.".to_owned(), Action::None),
         NeuralStanding::Ready => ("Ready.".to_owned(), Action::None),
@@ -164,9 +169,10 @@ fn rtx_video(state: &PanelState) -> Component {
     let problem = state.upscaler_problem().filter(|_| state.settings.upscaler == Upscaler::RtxVideo);
     let (text, action) = match (state.machine.rtx_video, &state.rtx_video_install) {
         (RtxVideoPackage::Unsupported, _) => ("Not on this computer. The other methods work.".to_owned(), Action::None),
-        (RtxVideoPackage::Installed, _) => {
-            (problem.map_or("Ready.".to_owned(), |reason| format!("FSR 1 stands in: {reason}.")), Action::None)
-        }
+        (RtxVideoPackage::Installed, _) => match problem {
+            Some(reason) => (format!("FSR 1 stands in: {reason}."), Action::TryAgain(RTX_VIDEO_ADVICE)),
+            None => ("Ready.".to_owned(), Action::None),
+        },
         (RtxVideoPackage::Missing, Installation::Idle) => {
             ("Needs a package from NVIDIA. Optional.".to_owned(), Action::AskForRtxVideo("Install"))
         }
@@ -224,8 +230,8 @@ fn action_button(ui: &mut Ui, action: Action, state: &mut PanelState, intents: &
                 state.rtx_video_install = Installation::Asking;
             }
         }
-        Action::TryAgain => {
-            if button(ui, "Try again", "Starts the effect again. If it stops again, lower the Work scale.") {
+        Action::TryAgain(advice) => {
+            if button(ui, "Try again", advice) {
                 intents.push(Intent::Start);
             }
         }

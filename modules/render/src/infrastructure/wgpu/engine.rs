@@ -1,5 +1,6 @@
 //! What every engine shares: where it stands, a load that no frame waits for, and the wait before it goes.
 
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
 use anyhow::anyhow;
@@ -47,6 +48,14 @@ impl<T> Drop for BackgroundLoad<T> {
             drop(thread.join());
         }
     }
+}
+
+/// Held while an engine takes its video memory: RTX Video checks that enough is free, then uses it, and the network
+/// must not take it in between.
+pub(crate) fn take_video_memory() -> MutexGuard<'static, ()> {
+    static TURN: Mutex<()> = Mutex::new(());
+
+    TURN.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// To call before an engine frees its buffers: the last frames may still read them.

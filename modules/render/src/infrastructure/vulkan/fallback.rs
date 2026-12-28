@@ -1,7 +1,7 @@
 //! Platforms without the neural engine.
 
 use anyhow::bail;
-use silmaril_neural::{NeuralPass, OpticalFlow, VulkanHandles};
+use silmaril_neural::{NeuralPass, OpticalFlow, RawBuffer, VulkanHandles};
 use silmaril_settings::MotionSearch;
 use silmaril_vsr::{PictureBuffer, VulkanDevice};
 
@@ -27,8 +27,12 @@ pub(crate) fn import_neural_buffers(
     _device: &wgpu::Device,
     _pass: &NeuralPass,
     _size: (u32, u32),
-) -> anyhow::Result<[wgpu::Buffer; 3]> {
+) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
     bail!("the neural pass is not supported on this platform")
+}
+
+pub(crate) fn raw_buffer(_buffer: &wgpu::Buffer) -> Option<RawBuffer> {
+    None
 }
 
 pub(crate) fn has_flow(_device: &wgpu::Device) -> bool {

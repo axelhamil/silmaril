@@ -36,6 +36,9 @@ class Model {
   Model& operator=(const Model&) = delete;
 
   const Tensor& tensor(int block, int layer = 0, const std::string& parameter = "layer") const;
+  // The aux values at `byteOffset`, as a tensor of their own: a kernel given the whole one keeps its matrix on the GPU.
+  // `byteLength` 0 means all that follows.
+  const Tensor& auxOf(const Tensor& tensor, uint32_t byteOffset, uint32_t byteLength = 0);
 
   // Plain [K][Nmatrix] E4M3 matrix for coopmat B loads. When swizzleK is set the
   // K rows are permuted by the inverse chained index so that A operands load in
@@ -68,7 +71,7 @@ class Model {
   };
   vk::Context& context_;
   std::vector<Stage> stages_;
-  std::map<std::string, Tensor> tensors_;
+  std::map<std::string, Tensor> tensors_, aux_;
   std::map<std::string, vk::Buffer> matrices_;
   size_t nanWeights_ = 0;
   uint32_t blockCount_ = 0;
