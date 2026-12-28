@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/*", "modules/*"]
+members = ["apps/*", "modules/*", "packages/*"]
 default-members = ["apps/silmaril"]
 
 [workspace.package]
@@ -13,6 +13,7 @@ homepage = "https://github.com/axelhamil/silmaril"
 description = "Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen"
 
 [workspace.dependencies]
+silmaril-kit = { path = "packages/kit" }
 silmaril-neural = { path = "modules/neural" }
 silmaril-platform = { path = "modules/platform" }
 silmaril-settings = { path = "modules/settings" }

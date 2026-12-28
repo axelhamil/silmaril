@@ -1,6 +1,6 @@
 # Architecture
 
-One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is the contract between them.
+One Cargo workspace, 7 crates: the program in `apps`, what it is made of in `modules`, what they share in `packages`. The public API of each crate, in its `lib.rs`, is the contract between them.
 
 | Crate | Role | Knows about |
 | --- | --- | --- |
@@ -10,6 +10,7 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 | `silmaril-neural` | the DLSS 5 network, and reading it out of the user's file | `silmaril-settings`, vendored C++ |
 | `silmaril-vsr` | NVIDIA RTX Video, loaded at run time from the package the user installed | nothing |
 | `silmaril-settings` | every setting, its default and its range | nothing |
+| `silmaril-kit` | what several crates share and that knows nothing of Silmaril: replacing a file in one step, the HTTP client | nothing |
 
 ## The path of a frame
 

@@ -5,8 +5,8 @@ use std::{
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
+use silmaril_kit::atomic_file;
 
-use super::atomic_file;
 use crate::{
     application::{
         error::{AppError, AppResult},

@@ -3764,10 +3764,10 @@ dependencies = [
  "pollster 0.4.0",
  "rfd",
  "rustix 1.1.7",
- "rustls",
  "serde",
  "serde_json",
  "sha2",
+ "silmaril-kit",
  "silmaril-neural",
  "silmaril-platform",
  "silmaril-render",
@@ -3779,6 +3779,16 @@ dependencies = [
  "ureq",
  "wgpu 31.0.1",
  "zip",
+]
+
+[[package]]
+name = "silmaril-kit"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "rustls",
+ "tempfile",
+ "ureq",
 ]
 
 [[package]]

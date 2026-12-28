@@ -2,9 +2,10 @@ use std::path::PathBuf;
 
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
+use silmaril_kit::atomic_file;
 use toml::Table;
 
-use super::{atomic_file, settings_table};
+use super::settings_table;
 use crate::{
     application::{
         error::{AppError, AppResult},

@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
-use super::atomic_file;
+use silmaril_kit::atomic_file;
+
 use crate::application::{
     error::{AppError, AppResult},
     ports::GuideRepository,

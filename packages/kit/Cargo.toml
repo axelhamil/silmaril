@@ -1,0 +1,21 @@
+[package]
+name = "silmaril-kit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+tempfile = "3"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+ureq = { version = "3.6.1", default-features = false, features = ["platform-verifier", "rustls-no-provider"], optional = true }
+
+[features]
+# The HTTP client. Off by default, so that who only writes files does not build it.
+http = ["dep:rustls", "dep:ureq"]

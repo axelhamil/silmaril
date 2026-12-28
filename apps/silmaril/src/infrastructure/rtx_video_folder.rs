@@ -7,11 +7,11 @@ use std::{
 
 use anyhow::{Context, bail, ensure};
 use sha2::{Digest, Sha256};
+use silmaril_kit::http::client;
 use silmaril_vsr::{Package, RELEASE, Release};
 use tempfile::TempDir;
 use ureq::Agent;
 
-use super::http::client;
 use crate::application::{
     error::{AppError, AppResult},
     package_offer::PackageOffer,

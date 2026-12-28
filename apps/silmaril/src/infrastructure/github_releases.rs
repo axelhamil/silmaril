@@ -2,9 +2,9 @@ use std::time::Duration;
 
 use anyhow::{Context, ensure};
 use serde::Deserialize;
+use silmaril_kit::http::client;
 use ureq::Agent;
 
-use super::http::client;
 use crate::{
     application::{
         error::{AppError, AppResult},

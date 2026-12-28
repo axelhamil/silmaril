@@ -46,6 +46,7 @@ rustPlatform.buildRustPackage {
       (root + "/THIRD_PARTY_NOTICES.md")
       (root + "/apps")
       (root + "/modules")
+      (root + "/packages")
       (root + "/packaging")
     ];
   };
