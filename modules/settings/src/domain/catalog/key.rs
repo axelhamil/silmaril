@@ -1,9 +1,10 @@
 use std::ops::RangeInclusive;
 use std::path::Path;
 
-use silmaril_settings::{Block, Curve, Order, Settings, Shortcuts, SourceHeight};
-
-use super::{choice::Choice, setting_catalog::SettingKey, step::Step};
+use crate::domain::catalog::SettingKey;
+use crate::domain::catalog::choice::Choice;
+use crate::domain::catalog::step::Step;
+use crate::{Block, Curve, Order, Settings, Shortcuts, SourceHeight};
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum SettingError {

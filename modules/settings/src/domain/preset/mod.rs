@@ -1,8 +1,10 @@
+pub mod book;
+
 use std::fmt;
 
-use silmaril_settings::{Change, Color, Detail, Network, Neural, Repeat, Settings, SourceHeight};
-
-use super::{choice::ChoiceOption, cost::Cost};
+use crate::domain::catalog::choice::ChoiceOption;
+use crate::domain::cost::Cost;
+use crate::{Change, Color, Detail, Network, Neural, Repeat, Settings, SourceHeight};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PresetError {

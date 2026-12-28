@@ -1,4 +1,4 @@
-use silmaril_settings::Settings;
+use crate::Settings;
 
 /// What is looked at while the overlay runs. Two settings make it, which would contradict each other if shown apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

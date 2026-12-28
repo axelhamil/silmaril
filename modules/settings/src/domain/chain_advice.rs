@@ -1,6 +1,5 @@
-use silmaril_settings::{Block, OutputSize, Settings, SizeLimit, Upscaler};
-
-use super::step::Step;
+use crate::domain::catalog::step::Step;
+use crate::{Block, OutputSize, Settings, SizeLimit, Upscaler};
 
 /// Why the place of `block` looks worse or costs more than it could. Any order still runs. `found` is the height of the
 /// video, once known.
@@ -42,7 +41,7 @@ fn neural_cost(settings: &Settings, found: Option<u32>) -> Option<&'static str> 
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::{Order, SourceHeight};
+    use crate::{Order, SourceHeight};
 
     use super::*;
 

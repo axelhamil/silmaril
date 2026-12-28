@@ -7,12 +7,17 @@ use std::ops::RangeInclusive;
 use domain::amounts::amounts;
 use serde::{Deserialize, Serialize};
 
+pub use domain::catalog::{
+    self as setting_catalog, choice, fold, key as setting_key, search as setting_search, step, view_mode,
+};
 pub use domain::change::Change;
 pub use domain::curve::{Curve, Spline};
 pub use domain::grade::{Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
 pub use domain::order::{Block, Order};
+pub use domain::preset::{self, book as preset_book};
 pub use domain::shortcuts::Shortcuts;
 pub use domain::source_height::SourceHeight;
+pub use domain::{chain_advice, cost, history};
 
 /// The look the network was taught to give.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

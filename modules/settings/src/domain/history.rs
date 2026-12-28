@@ -1,6 +1,6 @@
-use silmaril_settings::Settings;
-
-use super::{preset::with_moment_of, setting_catalog::SettingKey};
+use crate::Settings;
+use crate::domain::catalog::SettingKey;
+use crate::domain::preset::with_moment_of;
 
 const LONGEST: usize = 50;
 
@@ -62,7 +62,7 @@ pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::Block;
+    use crate::Block;
 
     use super::*;
 

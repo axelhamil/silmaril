@@ -9,7 +9,7 @@ One Cargo workspace, 7 crates: the program in `apps`, what it is made of in `mod
 | `silmaril-render` | the GPU and the image pipeline, in WGSL | `silmaril-neural`, `silmaril-vsr`, `silmaril-settings` |
 | `silmaril-neural` | the DLSS 5 network, and reading it out of the user's file | `silmaril-settings`, vendored C++ |
 | `silmaril-vsr` | NVIDIA RTX Video, loaded at run time from the package the user installed | nothing |
-| `silmaril-settings` | every setting, its default and its range | nothing |
+| `silmaril-settings` | every setting, its default, its range and its words, and the presets | nothing |
 | `silmaril-kit` | what several crates share and that knows nothing of Silmaril: replacing a file in one step, the HTTP client | nothing |
 
 ## The path of a frame
@@ -25,7 +25,7 @@ One Cargo workspace, 7 crates: the program in `apps`, what it is made of in `mod
    - **RCAS sharpening**, then **colours**: the simple ones, then local contrast (a guided filter at a quarter of the size), then one pass for everything else, curves, colour mixer, wheels and `.cube` look included.
 4. **Present**, in a single draw: stretch to the overlay, letterbox, grain, comparison and statistics. Sharpening and colours are done in that draw when nothing comes after them, which saves their passes; sharpening only when the picture is not stretched.
 
-`Order`, in `silmaril-settings`, is always a complete order: a file with a missing, repeated or unknown name is repaired as it loads. `domain/plan.rs`, in `silmaril-render`, turns it into passes. What is said of an order that looks worse or costs more is in `domain/chain_advice.rs`, and forbids nothing.
+`Order`, in `silmaril-settings`, is always a complete order: a file with a missing, repeated or unknown name is repaired as it loads. `domain/plan.rs`, in `silmaril-render`, turns it into passes. What is said of an order that looks worse or costs more is in `domain/chain_advice.rs`, in `silmaril-settings`, and forbids nothing.
 
 A pass whose setting is neutral is not recorded at all.
 

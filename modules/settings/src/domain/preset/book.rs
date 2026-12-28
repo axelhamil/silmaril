@@ -1,10 +1,7 @@
-use silmaril_settings::Settings;
-
-use super::{
-    history::picture_changes,
-    preset::{BuiltIn, Neighbor, Preset, PresetError, PresetName},
-    setting_catalog::SettingKey,
-};
+use crate::Settings;
+use crate::domain::catalog::SettingKey;
+use crate::domain::history::picture_changes;
+use crate::domain::preset::{BuiltIn, Neighbor, Preset, PresetError, PresetName};
 
 /// Every preset the user can pick. Built-in ones cannot be changed, and a name is never used twice.
 #[derive(Debug, Clone, Default, PartialEq)]

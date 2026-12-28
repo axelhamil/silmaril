@@ -1,13 +1,17 @@
 //! Every setting, defined once: its name, its place, its values and its words. The command line and the panel both read
 //! this list. To add a setting, add its field in `silmaril-settings` and its entry here.
 
-use silmaril_settings::{Change, Color, Compare, Detail, Lut, Mixer, Neural, Primaries, Settings, Tone, Wheels};
+pub mod choice;
+pub mod fold;
+pub mod key;
+pub mod search;
+pub mod step;
+pub mod view_mode;
 
-use super::{
-    fold::Fold,
-    setting_key::{Scale, Slot, Unit},
-    step::Step,
-};
+use crate::domain::catalog::fold::Fold;
+use crate::domain::catalog::key::{Scale, Slot, Unit};
+use crate::domain::catalog::step::Step;
+use crate::{Change, Color, Compare, Detail, Lut, Mixer, Neural, Primaries, Settings, Tone, Wheels};
 
 /// What is known about one setting. The words are those of someone who watches videos, not of the code.
 pub struct Setting {

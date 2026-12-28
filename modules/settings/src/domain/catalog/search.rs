@@ -1,7 +1,6 @@
-use silmaril_settings::Settings;
-
-use super::setting_catalog::SettingKey;
-use super::setting_key::Slot;
+use crate::Settings;
+use crate::domain::catalog::SettingKey;
+use crate::domain::catalog::key::Slot;
 
 /// The settings whose words hold every word of `query`, in the order of the chain.
 pub fn search(query: &str) -> Vec<SettingKey> {
