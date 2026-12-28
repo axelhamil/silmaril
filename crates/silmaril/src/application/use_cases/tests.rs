@@ -3,6 +3,7 @@
 use std::{
     path::Path,
     sync::{Arc, Mutex},
+    time::{Duration, SystemTime},
 };
 
 use silmaril_settings::{Network, Order, OutputSize, Settings, SourceHeight};
@@ -11,10 +12,12 @@ use super::{
     apply_preset::ApplyPreset,
     delete_preset::DeletePreset,
     diagnose::{Diagnose, Finding},
+    dismiss_update::DismissUpdate,
     doubles::World,
     import_model::ImportModel,
     install_rtx_video::{InstallOutcome, InstallRtxVideo},
     list_windows::ListWindows,
+    look_for_update::LookForUpdate,
     preview_settings::PreviewSettings,
     remove_rtx_video::RemoveRtxVideo,
     rename_preset::RenamePreset,
@@ -234,17 +237,19 @@ fn one_key_goes_through_every_preset_and_comes_back() {
 }
 
 #[test]
-fn a_preset_keeps_the_graphics_card_and_the_keys() {
+fn a_preset_keeps_what_belongs_to_the_computer() {
     let world = Arc::new(World::default());
     SavePreset::new(world.clone()).execute("Evening", sharpened(0.2)).expect("a free name");
     let update = UpdateSetting::new(world.live_settings());
     update.execute("graphics-card", "RTX 5070").expect("a name");
     update.execute("shortcuts.start", "SUPER + V").expect("keys");
+    update.execute("check-updates", "off").expect("a switch");
     let apply = ApplyPreset::new(world.clone(), world.live_settings());
 
     for name in ["Natural", "Evening"] {
         let applied = apply.execute(name).expect("exists");
         assert_eq!((applied.graphics_card.as_str(), applied.shortcuts.start.as_str()), ("RTX 5070", "SUPER + V"));
+        assert!(!applied.check_updates);
     }
 }
 
@@ -417,4 +422,94 @@ fn rtx_video_reaches_the_running_overlay_and_leaves_it() {
 
     assert!(RemoveRtxVideo::new(world.clone(), world.clone()).execute().expect("removes"));
     assert!(world.overlay().is_some_and(|overlay| !overlay.has_rtx_video));
+}
+
+const HOUR: Duration = Duration::from_secs(60 * 60);
+
+/// What the panel of version 0.2.0 announces when it opens at `now`.
+fn announced(world: &Arc<World>, now: SystemTime) -> Option<String> {
+    let running = "0.2.0".parse().expect("a version");
+    let look = LookForUpdate::new(world.clone(), world.clone(), world.clone(), running);
+
+    look.execute(now).expect("a failure stays silent").map(|version| version.to_string())
+}
+
+#[test]
+fn only_a_newer_release_is_announced() {
+    for (release, expected) in [("0.10.0", Some("0.10.0")), ("0.2.0", None), ("0.1.9", None)] {
+        let world = Arc::new(World::default());
+        world.publish(Some(release));
+
+        assert_eq!(announced(&world, SystemTime::now()).as_deref(), expected, "{release}");
+    }
+}
+
+#[test]
+fn a_dismissed_release_is_silent_until_a_later_one() {
+    let world = Arc::new(World::default());
+    let now = SystemTime::now();
+    world.publish(Some("0.3.0"));
+    assert!(announced(&world, now).is_some());
+
+    DismissUpdate::new(world.clone()).execute("0.3.0".parse().expect("a version")).expect("remembered");
+    assert_eq!(announced(&world, now + HOUR), None);
+    assert_eq!(announced(&world, now + 25 * HOUR), None);
+
+    world.publish(Some("0.3.1"));
+    assert_eq!(announced(&world, now + 50 * HOUR).as_deref(), Some("0.3.1"));
+}
+
+#[test]
+fn github_is_asked_once_a_day_and_the_answer_is_kept_meanwhile() {
+    let world = Arc::new(World::default());
+    let now = SystemTime::now();
+    world.publish(Some("0.3.0"));
+
+    for later in [Duration::ZERO, HOUR, 23 * HOUR] {
+        assert_eq!(announced(&world, now + later).as_deref(), Some("0.3.0"));
+    }
+    assert_eq!(world.release_requests(), 1);
+
+    announced(&world, now + 24 * HOUR);
+    assert_eq!(world.release_requests(), 2);
+}
+
+#[test]
+fn a_clock_put_back_does_not_stop_the_checks() {
+    let world = Arc::new(World::default());
+    let now = SystemTime::now();
+    announced(&world, now + 1000 * HOUR);
+
+    announced(&world, now);
+    announced(&world, now + HOUR);
+
+    assert_eq!(world.release_requests(), 2);
+}
+
+#[test]
+fn a_failed_check_is_silent_and_counts_as_the_one_of_the_day() {
+    let world = Arc::new(World::default());
+    let now = SystemTime::now();
+    assert_eq!(announced(&world, now), None);
+
+    world.publish(Some("0.3.0"));
+    assert_eq!(announced(&world, now + HOUR), None);
+    assert_eq!(world.release_requests(), 1);
+
+    assert!(announced(&world, now + 24 * HOUR).is_some());
+    world.publish(None);
+    assert!(announced(&world, now + 48 * HOUR).is_some(), "what is known is not lost");
+}
+
+#[test]
+fn nothing_is_asked_nor_announced_once_turned_off() {
+    let world = Arc::new(World::default());
+    let now = SystemTime::now();
+    world.publish(Some("0.3.0"));
+    assert!(announced(&world, now).is_some());
+
+    UpdateSetting::new(world.live_settings()).execute("check-updates", "off").expect("a switch");
+
+    assert_eq!(announced(&world, now + 48 * HOUR), None);
+    assert_eq!(world.release_requests(), 1);
 }

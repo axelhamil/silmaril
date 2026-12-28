@@ -11,6 +11,7 @@ use crate::{
         session::SessionStatus,
         setting_catalog::SettingKey,
         step::Step,
+        update::Version,
         window::Window,
     },
 };
@@ -38,6 +39,8 @@ pub struct PanelState {
     /// The first steps are shown until the first video is enhanced.
     pub is_guided: bool,
     pub notice: Option<Notice>,
+    /// A newer release, until it is dismissed.
+    pub update: Option<Version>,
     pub search: String,
     pub open_steps: HashSet<Step>,
     pub preset_draft: String,
@@ -92,6 +95,8 @@ pub enum Intent {
     FinishGuide,
     /// Saves what is seen into a file.
     TakeScreenshot,
+    /// This release is not announced again.
+    DismissUpdate(Version),
 }
 
 impl PanelState {
@@ -177,6 +182,7 @@ impl PanelState {
             Signal::RtxVideoFailed(problem) => self.rtx_video_install = Installation::Failed(problem),
             Signal::PictureSaved(path) => self.notice = Some(Notice::Info(format!("Saved as {path}"))),
             Signal::GraphicsCards(cards) => self.machine.graphics_cards = cards,
+            Signal::UpdateFound(version) => self.update = Some(version),
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
             Signal::NoOpticalFlow => self.machine.lacks_optical_flow = true,
             Signal::SettingsChanged | Signal::PresetsChanged | Signal::LookChosen(_) => {}

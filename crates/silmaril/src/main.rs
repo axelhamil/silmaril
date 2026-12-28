@@ -24,19 +24,20 @@ use crate::{
         services::live_settings::LiveSettings,
         signals::Emit,
         use_cases::{
-            apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, finish_guide::FinishGuide,
-            import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
-            preview_settings::PreviewSettings, remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset,
-            save_preset::SavePreset, save_settings::SaveSettings, start_session::StartSession,
-            stop_session::StopSession, take_screenshot::TakeScreenshot, toggle_compare::ToggleCompare,
-            toggle_session::ToggleSession, update_setting::UpdateSetting,
+            apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, dismiss_update::DismissUpdate,
+            finish_guide::FinishGuide, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
+            list_windows::ListWindows, look_for_update::LookForUpdate, preview_settings::PreviewSettings,
+            remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset, save_preset::SavePreset,
+            save_settings::SaveSettings, start_session::StartSession, stop_session::StopSession,
+            take_screenshot::TakeScreenshot, toggle_compare::ToggleCompare, toggle_session::ToggleSession,
+            update_setting::UpdateSetting,
         },
     },
     infrastructure::{
-        desktop::Desktop, detached_overlay::DetachedOverlay, guide_mark::GuideMark, model_folder::ModelFolder,
-        overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum, rtx_video_folder::RtxVideoFolder,
-        session_watch::SessionWatch, socket_client::SocketClient, toml_presets::TomlPresets,
-        toml_settings::TomlSettings,
+        desktop::Desktop, detached_overlay::DetachedOverlay, github_releases::GithubReleases, guide_mark::GuideMark,
+        model_folder::ModelFolder, overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum,
+        rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch, socket_client::SocketClient,
+        toml_presets::TomlPresets, toml_settings::TomlSettings, toml_update_record::TomlUpdateRecord,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -183,6 +184,9 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
 fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Result<PanelUseCases> {
     let launcher = DetachedOverlay::new(paths.log.clone(), emit.clone());
     let guide = Arc::new(GuideMark::new(paths.guide.clone()));
+    let updates = Arc::new(TomlUpdateRecord::new(paths.update.clone()));
+    let running = env!("CARGO_PKG_VERSION").parse()?;
+    let releases = Arc::new(GithubReleases);
     let watch = SessionWatch::start(paths, adapters.socket.clone(), emit)?;
 
     Ok(PanelUseCases {
@@ -204,6 +208,8 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         install_rtx_video: adapters.install_rtx_video(),
         finish_guide: FinishGuide::new(guide.clone()),
         guide,
+        look_for_update: LookForUpdate::new(adapters.settings.clone(), releases, updates.clone(), running),
+        dismiss_update: DismissUpdate::new(updates),
         gpu: adapters.desktop.clone(),
         _keep_alive: Box::new(watch),
     })

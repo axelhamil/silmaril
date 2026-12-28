@@ -217,7 +217,7 @@ flowchart LR
   finish --> overlay["Overlay above<br>the window"]
 ```
 
-This is the default order, and you can change it. Your video never leaves your computer. The [architecture](docs/architecture.md) page has the details.
+This is the default order, and you can change it. Your video never leaves your computer. On its own, the panel only asks GitHub for the number of the latest version, once a day at most, and `silmaril set check-updates off` [turns that off](docs/usage.md#new-versions). The [architecture](docs/architecture.md) page has the details.
 
 ## Limits
 

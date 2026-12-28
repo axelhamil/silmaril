@@ -18,6 +18,7 @@ mod status_card;
 #[cfg(test)]
 mod tests;
 mod theme;
+mod update_row;
 mod view;
 
 pub use controller::PanelUseCases;
