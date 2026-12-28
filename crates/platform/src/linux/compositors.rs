@@ -1,6 +1,7 @@
 //! Who knows where the windows are: one adapter per compositor, or per protocol.
 
 mod chosen_by_user;
+mod cosmic;
 mod fullscreen_only;
 mod hyprland;
 mod sway;
@@ -19,6 +20,7 @@ pub fn connect(wayland: &Link) -> Option<Box<dyn Compositor>> {
 
     speaking("Hyprland", hyprland::Hyprland::connect(wayland), wayland)
         .or_else(|| speaking("Sway", sway::Sway::connect(wayland), wayland))
+        .or_else(|| usable("COSMIC", cosmic::Cosmic::connect(wayland)))
         .or_else(|| usable("this desktop", fullscreen_only::FullscreenOnly::connect(wayland)))
 }
 

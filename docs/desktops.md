@@ -8,6 +8,7 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 | --- | --- | --- |
 | Hyprland | overlay that follows the window | 0.57.2, used every day |
 | Sway | overlay that follows the window | 1.12, headless |
+| COSMIC | overlay that follows the window | cosmic-comp 1.12, nested |
 | GNOME | separate window | 51.2, headless |
 | Others with a ScreenCast portal that records windows | separate window | untested |
 
@@ -15,7 +16,7 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 
 The effect sits on the video. Clicks and keys go through it to the window, so you use the player as usual. It hides while another window covers the video.
 
-Sway gives the images at scale 1: on a screen set to 150 %, they are less sharp than the window itself.
+Sway and COSMIC give the images at scale 1: on a screen set to 150 %, they are less sharp than the window itself. COSMIC does not tell which window is in front: the last one to take the focus is taken to be.
 
 ## Separate window
 

@@ -1,6 +1,7 @@
 //! Connection to the compositor and everything it tells us.
 
 mod capture;
+mod cosmic;
 mod overlay;
 mod shm;
 mod window;
@@ -56,6 +57,8 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 };
 
 pub use self::capture::ToplevelSource;
+use self::cosmic::CosmicState;
+pub use self::cosmic::CosmicWindow;
 pub use self::overlay::LayerOverlay;
 pub use self::window::PictureWindow;
 use self::window::WindowState;
@@ -77,6 +80,7 @@ pub struct State {
     pub toplevels: Vec<Toplevel>,
     pub outputs: Vec<Output>,
     pub managed: Vec<ManagedToplevel>,
+    pub cosmic: CosmicState,
     pub layer: LayerState,
     window: WindowState,
     pub session: SessionState,
@@ -120,6 +124,8 @@ pub struct LayerState {
 pub struct SessionState {
     pub serial: u64,
     pub constraints: Option<Constraints>,
+    /// Size of the images.
+    pub size: (u32, u32),
     pub stopped: bool,
     incoming: Constraints,
 }
@@ -401,9 +407,10 @@ impl Dispatch<ExtForeignToplevelListV1, ()> for State {
         event: ext_foreign_toplevel_list_v1::Event,
         _: &(),
         _: &Connection,
-        _: &QueueHandle<Self>,
+        queue: &QueueHandle<Self>,
     ) {
         if let ext_foreign_toplevel_list_v1::Event::Toplevel { toplevel } = event {
+            state.cosmic.listed(&toplevel, queue);
             state.toplevels.push(Toplevel {
                 handle: toplevel,
                 identifier: String::new(),
@@ -438,6 +445,7 @@ impl Dispatch<ExtForeignToplevelHandleV1, ()> for State {
             Event::Title { title } => toplevel.title = title,
             Event::Closed => {
                 state.toplevels.remove(index);
+                state.cosmic.unlisted(handle);
                 handle.destroy();
             }
             _ => {}
@@ -569,7 +577,11 @@ impl Dispatch<ExtImageCopyCaptureSessionV1, Serial> for State {
                 let modifiers = modifiers.chunks_exact(8).filter_map(|chunk| chunk.try_into().ok());
                 session.incoming.dmabuf.push((format, modifiers.map(u64::from_ne_bytes).collect()));
             }
-            Event::Done => session.constraints = Some(std::mem::take(&mut session.incoming)),
+            Event::Done => {
+                let constraints = std::mem::take(&mut session.incoming);
+                session.size = (constraints.width, constraints.height);
+                session.constraints = Some(constraints);
+            }
             Event::Stopped => session.stopped = true,
             _ => {}
         }
