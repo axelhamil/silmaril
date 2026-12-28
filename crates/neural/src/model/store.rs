@@ -8,12 +8,53 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use anyhow::Context;
+use serde::Deserialize;
+
 use super::weights::{Tensor, Weights};
 
 /// The engine reads tensors from offsets aligned to this.
 const ALIGNMENT: usize = 16;
 const MANIFEST: &str = "manifest.json";
 const BLOB: &str = "model/s.bin";
+
+/// What an import wrote, as the engine reads it. Its lengths have 32 bits there.
+#[derive(Deserialize)]
+pub struct Manifest {
+    totals: Totals,
+    tensors: Vec<Entry>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Totals {
+    block_count: u32,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Entry {
+    name: String,
+    byte_length: u32,
+}
+
+impl Manifest {
+    pub fn block_count(&self) -> usize {
+        self.totals.block_count as usize
+    }
+
+    pub fn lengths(&self) -> impl Iterator<Item = (&str, usize)> {
+        self.tensors.iter().map(|tensor| (tensor.name.as_str(), tensor.byte_length as usize))
+    }
+}
+
+pub fn read_manifest(directory: &Path) -> anyhow::Result<Manifest> {
+    let path = directory.join(MANIFEST);
+    let unreadable = || format!("cannot read {}", path.display());
+    let text = fs::read_to_string(&path).with_context(unreadable)?;
+
+    serde_json::from_str(&text).with_context(unreadable)
+}
 
 pub fn is_complete(directory: &Path) -> bool {
     directory.join(MANIFEST).is_file() && directory.join(BLOB).is_file()

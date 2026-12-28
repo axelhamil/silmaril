@@ -3778,6 +3778,8 @@ dependencies = [
  "log",
  "object",
  "png",
+ "serde",
+ "serde_json",
  "silmaril-settings",
  "thiserror 2.0.25",
 ]

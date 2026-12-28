@@ -22,3 +22,4 @@
 - Keep `LICENSE*` and `NOTICE*` under `vendor/`: packaging copies them from there.
 - Release builds compile the C++ on Ubuntu 22.04 (GCC 11).
 - `model::import` parses the user's DLL as data. Nothing may load or execute it.
+- The engine trusts the length of some tensors: `model/shape.rs` checks them all, at import and before a load. An update of the engine that changes the architecture changes that table.

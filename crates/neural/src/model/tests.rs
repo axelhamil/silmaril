@@ -107,12 +107,13 @@ impl Drop for Folder {
 #[test]
 fn an_import_writes_what_the_engine_loads_and_replaces_the_previous_one() {
     let folder = Folder::new("silmaril-import");
-    let (source, root) = (folder.0.join("nvngx_dlssnr.dll"), folder.0.join("models"));
-    fs::write(&source, sample()).expect("writable");
+    let root = folder.0.join("models");
+    let dll = sample();
+    let networks = parse(&dll).expect("a sound file");
     assert!(find(&root, Network::Small).is_none());
 
-    import(&source, &root).expect("a sound file");
-    let imported = import(&source, &root).expect("a sound file, again");
+    write(&networks, &root).expect("writable");
+    let imported = write(&networks, &root).expect("writable, again");
 
     assert_eq!(imported.iter().map(|model| model.network).collect::<Vec<_>>(), [Network::Small]);
     let model = find(&root, Network::Small).expect("just imported");
@@ -133,6 +134,23 @@ fn an_import_writes_what_the_engine_loads_and_replaces_the_previous_one() {
             r#""stage": "s", "stageOffset": 16, "byteLength": 20}]}"#
         )
     );
+}
+
+#[test]
+fn a_network_with_short_tensors_is_neither_imported_nor_loaded() {
+    let folder = Folder::new("silmaril-altered");
+    let (source, root) = (folder.0.join("nvngx_dlssnr.dll"), folder.0.join("models"));
+    let altered = sample();
+    fs::write(&source, &altered).expect("writable");
+
+    let refusal = import(&source, &root).expect_err("its tensors are short");
+    assert!(format!("{refusal:#}").contains("the small network was altered"));
+    assert!(!root.exists());
+
+    let networks = parse(&altered).expect("well formed");
+    let [model] = write(&networks, &root).expect("writable").try_into().expect("one network");
+    let refusal = model.check().expect_err("its tensors are short");
+    assert!(refusal.to_string().contains("import nvngx_dlssnr.dll again"));
 }
 
 #[test]

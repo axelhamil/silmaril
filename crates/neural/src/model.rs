@@ -1,6 +1,7 @@
 //! The model: where it lives on disk and how it is read out of `nvngx_dlssnr.dll`.
 
 mod resources;
+mod shape;
 mod store;
 mod weights;
 
@@ -37,14 +38,38 @@ pub struct Model {
     pub directory: PathBuf,
 }
 
+impl Model {
+    /// Refuses files the engine would read past the end of.
+    pub(crate) fn check(&self) -> anyhow::Result<()> {
+        store::read_manifest(&self.directory)
+            .and_then(|manifest| shape::check(self.network, manifest.block_count(), manifest.lengths()))
+            .context("the imported model is damaged, import nvngx_dlssnr.dll again")
+    }
+}
+
 /// Parses the networks out of `dll` and writes each under `destination`, one directory per network. The DLL is read
 /// as data and never executed. Returns what it found.
 ///
 /// Nothing is written unless every network found is sound, and a network only appears under its final name once whole.
 pub fn import(dll: &Path, destination: &Path) -> anyhow::Result<Vec<Model>> {
     let bytes = read_dll(dll)?;
-    let networks = parse(&bytes).with_context(|| format!("cannot import {}", dll.display()))?;
+    let networks = parse(&bytes)
+        .and_then(|networks| check_shapes(&networks).map(|()| networks))
+        .with_context(|| format!("cannot import {}", dll.display()))?;
 
+    write(&networks, destination)
+}
+
+fn check_shapes(networks: &[(Network, Weights<'_>)]) -> anyhow::Result<()> {
+    for (network, weights) in networks {
+        let lengths = weights.tensors.iter().map(|tensor| (tensor.name, tensor.data.len()));
+        shape::check(*network, usize::try_from(weights.block_count())?, lengths)
+            .with_context(|| format!("the {} network was altered", directory_name(*network)))?;
+    }
+    Ok(())
+}
+
+fn write(networks: &[(Network, Weights<'_>)], destination: &Path) -> anyhow::Result<Vec<Model>> {
     networks
         .iter()
         .map(|(network, weights)| {

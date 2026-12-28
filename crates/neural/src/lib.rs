@@ -65,6 +65,8 @@ impl NeuralPass {
     /// dropped. Before the drop, the caller's own work on [`Self::input`] and [`Self::output`] must be complete: the
     /// drop frees them and only waits for the engine's queue.
     pub unsafe fn new(handles: VulkanHandles, model: &model::Model, width: u32, height: u32) -> anyhow::Result<Self> {
+        model.check()?;
+
         // SAFETY: the same contract.
         let pass = unsafe { engine::Pass::new(handles, model, width, height) }?;
         Ok(Self { pass, gpu_time: Duration::ZERO })
