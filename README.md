@@ -78,7 +78,7 @@ For my taste, DLSS 5 adds far more than it takes away. The art direction is resp
 
 > Pores, fine lines and eyebrows stand out under the reflections. The skin gets harsher and greyer.
 
-**[See all 29 comparisons in the gallery](docs/gallery.md)**, film by film.
+**[See many more comparisons in the gallery](https://github.com/axelhamil/silmaril-gallery)**, film by film.
 
 It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
@@ -230,8 +230,8 @@ Start with the [development guide](docs/development.md); [docs/README.md](docs/R
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) by maan, the open implementation of the network, under MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD, under MIT.
 - *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions.
-- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, and *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
-- *Star Wars*: *The Empire Strikes Back*, *The Phantom Menace* and *Revenge of the Sith*, © Lucasfilm Ltd.
+- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
+- *Star Wars: The Phantom Menace*, © Lucasfilm Ltd.
 - *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
 - *2001: A Space Odyssey*, © 1968 Turner Entertainment Co.
 

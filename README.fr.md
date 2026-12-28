@@ -78,7 +78,7 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 > Pores, ridules et sourcils gagnent en relief sous les reflets. La peau devient plus dure et plus grise.
 
-**[Voir les 29 comparaisons dans la galerie](docs/gallery.fr.md)**, film par film.
+**[Voir bien d'autres comparaisons dans la galerie](https://github.com/axelhamil/silmaril-gallery/blob/main/README.fr.md)**, film par film.
 
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
@@ -230,8 +230,8 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
 - *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions.
-- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, et *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
-- *Star Wars* : *L'Empire contre-attaque*, *La Menace fantôme* et *La Revanche des Sith*, © Lucasfilm Ltd.
+- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
+- *Star Wars : La Menace fantôme*, © Lucasfilm Ltd.
 - *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
 - *2001 : L'Odyssée de l'espace*, © 1968 Turner Entertainment Co.
 

@@ -60,11 +60,11 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Images
 
-The before and after pictures in `assets/` are frames of the films below, shown to compare the picture before and after processing. They are not covered by the MIT license of this project, and a picture is removed on request of its rights holder. Changes made: frames cropped, enlarged and placed side by side or one above the other, the right or lower half processed by Silmaril.
+The before and after pictures in `assets/` are frames of the films below, shown to compare the picture before and after processing. They are not covered by the MIT license of this project, and a picture is removed on request of its rights holder. Changes made: frames cropped, enlarged and placed side by side, or animated with a moving bar, the right side processed by Silmaril.
 
 - *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions.
-- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, and *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
-- *Star Wars*: *The Empire Strikes Back*, *The Phantom Menace* and *Revenge of the Sith*, © Lucasfilm Ltd.
+- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
+- *Star Wars: The Phantom Menace*, © Lucasfilm Ltd.
 - *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
 - *2001: A Space Odyssey*, © 1968 Turner Entertainment Co.
 
