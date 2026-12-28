@@ -217,25 +217,21 @@ impl Client {
     fn covers(&self, target: &Self) -> bool {
         let is_neighbour = self.plane() == target.plane() && !self.floating && self.fullscreen == 0;
 
-        !is_neighbour && self.overlaps(target)
+        !is_neighbour && self.area().overlaps(&target.area())
     }
 
-    fn overlaps(&self, other: &Self) -> bool {
-        let shares = |start: i32, length: i32, other_start: i32, other_length: i32| {
-            start < other_start + other_length && other_start < start + length
-        };
-
-        shares(self.at.0, self.size.0, other.at.0, other.size.0)
-            && shares(self.at.1, self.size.1, other.at.1, other.size.1)
+    fn area(&self) -> Rect {
+        Rect {
+            x: self.at.0,
+            y: self.at.1,
+            width: self.size.0.max(1).unsigned_abs(),
+            height: self.size.1.max(1).unsigned_abs(),
+        }
     }
 
     fn placement(&self, monitor: &Monitor) -> Placement {
-        let rect = Rect {
-            x: self.at.0 - monitor.x,
-            y: self.at.1 - monitor.y,
-            width: self.size.0.max(1).unsigned_abs(),
-            height: self.size.1.max(1).unsigned_abs(),
-        };
+        let area = self.area();
+        let rect = Rect { x: area.x - monitor.x, y: area.y - monitor.y, ..area };
 
         Placement { output: monitor.name.clone(), window: (self.fullscreen != FULLSCREEN).then_some(rect) }
     }

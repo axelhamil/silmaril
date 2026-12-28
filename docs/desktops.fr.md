@@ -7,13 +7,15 @@ Ce que Silmaril peut faire dépend de ce que le bureau permet à une application
 | Bureau | Voie | Essayé sur |
 | --- | --- | --- |
 | Hyprland | surcouche qui suit la fenêtre | 0.57.2, utilisé tous les jours |
-| Sway | surcouche, sur une fenêtre en plein écran seulement | 1.12, imbriqué |
+| Sway | surcouche qui suit la fenêtre | 1.12, sans écran |
 | GNOME | fenêtre à part | 51.2, sans écran |
 | Autres, avec un portail ScreenCast qui enregistre les fenêtres | fenêtre à part | non testé |
 
 ## Surcouche
 
-L'effet se pose sur la vidéo. Les clics et les touches la traversent jusqu'à la fenêtre : le lecteur s'utilise comme d'habitude.
+L'effet se pose sur la vidéo. Les clics et les touches la traversent jusqu'à la fenêtre : le lecteur s'utilise comme d'habitude. Elle se cache tant qu'une autre fenêtre couvre la vidéo.
+
+Sway donne les images à l'échelle 1 : sur un écran réglé à 150 %, elles sont moins nettes que la fenêtre elle-même.
 
 ## Fenêtre à part
 

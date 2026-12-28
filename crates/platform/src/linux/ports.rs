@@ -3,6 +3,7 @@
 use std::os::fd::BorrowedFd;
 use std::time::Duration;
 
+use serde::Deserialize;
 use wgpu::wgt::WgpuHasDisplayHandle;
 
 /// A window the desktop knows.
@@ -14,8 +15,8 @@ pub struct Found {
     pub title: String,
 }
 
-/// Logical pixels, from the top left corner of the screen.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Logical pixels.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 pub struct Rect {
     pub x: i32,
     pub y: i32,
@@ -23,10 +24,22 @@ pub struct Rect {
     pub height: u32,
 }
 
+impl Rect {
+    /// Two rectangles that only touch do not overlap.
+    pub fn overlaps(&self, other: &Self) -> bool {
+        let shares = |start: i32, length: u32, other_start: i32, other_length: u32| {
+            start < other_start.saturating_add_unsigned(other_length)
+                && other_start < start.saturating_add_unsigned(length)
+        };
+
+        shares(self.x, self.width, other.x, other.width) && shares(self.y, self.height, other.y, other.height)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Placement {
     pub output: String,
-    /// `None` covers the whole screen.
+    /// From the top left corner of the screen; `None` covers all of it.
     pub window: Option<Rect>,
 }
 

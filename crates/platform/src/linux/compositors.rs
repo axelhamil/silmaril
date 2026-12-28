@@ -3,6 +3,7 @@
 mod chosen_by_user;
 mod fullscreen_only;
 mod hyprland;
+mod sway;
 
 use std::io::{ErrorKind, Read};
 
@@ -12,25 +13,34 @@ use super::wayland::Link;
 
 /// The most precise one that this desktop offers. `None` when nothing tells where a window is.
 pub fn connect(wayland: &Link) -> Option<Box<dyn Compositor>> {
-    let can_capture_a_window = wayland.borrow_mut().list_windows();
+    if !wayland.borrow_mut().list_windows() {
+        return None;
+    }
 
-    if can_capture_a_window && let Some(hyprland) = found("Hyprland", hyprland::Hyprland::connect(wayland)) {
-        return Some(Box::new(hyprland));
-    }
-    if can_capture_a_window
-        && let Some(windows) = found("this desktop", fullscreen_only::FullscreenOnly::connect(wayland))
-    {
-        return Some(Box::new(windows));
-    }
-    None
+    speaking("Hyprland", hyprland::Hyprland::connect(wayland), wayland)
+        .or_else(|| speaking("Sway", sway::Sway::connect(wayland), wayland))
+        .or_else(|| usable("this desktop", fullscreen_only::FullscreenOnly::connect(wayland)))
 }
 
 /// One that is there but cannot be used is worth a word, not a failure.
-fn found<C>(name: &str, compositor: anyhow::Result<Option<C>>) -> Option<C> {
-    compositor.unwrap_or_else(|error| {
+fn usable<C: Compositor + 'static>(name: &str, compositor: anyhow::Result<Option<C>>) -> Option<Box<dyn Compositor>> {
+    let compositor = compositor.unwrap_or_else(|error| {
         log::warn!("{name} does not tell where its windows are: {error:#}");
         None
-    })
+    })?;
+    Some(Box::new(compositor))
+}
+
+/// A desktop started inside another one inherits the address of its socket: only the one that knows our windows is ours.
+fn speaking<C: Compositor + 'static>(
+    name: &str,
+    compositor: anyhow::Result<Option<C>>,
+    wayland: &Link,
+) -> Option<Box<dyn Compositor>> {
+    let windows = wayland.borrow().state.windows();
+
+    usable(name, compositor)
+        .filter(|found| windows.is_empty() || windows.iter().any(|window| found.process(window).is_some()))
 }
 
 /// What a socket that does not block holds.

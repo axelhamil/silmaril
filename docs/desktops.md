@@ -7,13 +7,15 @@ What Silmaril can do depends on what the desktop lets an application do. It look
 | Desktop | Way | Tried on |
 | --- | --- | --- |
 | Hyprland | overlay that follows the window | 0.57.2, used every day |
-| Sway | overlay, over a fullscreen window only | 1.12, nested |
+| Sway | overlay that follows the window | 1.12, headless |
 | GNOME | separate window | 51.2, headless |
 | Others with a ScreenCast portal that records windows | separate window | untested |
 
 ## Overlay
 
-The effect sits on the video. Clicks and keys go through it to the window, so you use the player as usual.
+The effect sits on the video. Clicks and keys go through it to the window, so you use the player as usual. It hides while another window covers the video.
+
+Sway gives the images at scale 1: on a screen set to 150 %, they are less sharp than the window itself.
 
 ## Separate window
 
