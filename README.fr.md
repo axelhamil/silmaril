@@ -150,13 +150,15 @@ Sous Linux seulement, sur une NVIDIA RTX 40 ou plus récente. Il n'y a pas de DL
 
 Le réseau garde la taille de l'image : il retravaille la lumière et le détail, et la méthode choisie l'agrandit. Il a été entraîné pour les jeux, donc sur une vidéo il peut modifier les visages et les couleurs ; l'intensité et la conservation des couleurs servent à le retenir.
 
-Il vous faut `nvngx_dlssnr.dll`, version 310.9.16. NVIDIA la publie dans [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1) : téléchargez `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 Mo) et sortez-en la DLL. Son utilisation dépend des conditions de NVIDIA.
+Silmaril fait tourner le réseau avec un moteur Vulkan open source, [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), sans Wine ni Proton. Ce que le réseau a appris, ses poids, appartient à NVIDIA et n'existe que dans un fichier Windows : vous fournissez ce fichier une fois, et Silmaril en extrait les poids.
+
+Ce fichier est `nvngx_dlssnr.dll`, version 310.9.16. NVIDIA le publie dans [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1) : téléchargez `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 Mo) et sortez-en la DLL. Son utilisation dépend des conditions de NVIDIA.
 
 ```sh
 silmaril model import chemin/vers/nvngx_dlssnr.dll
 ```
 
-Le fichier est seulement lu, jamais exécuté. **Silmaril ne fournit aucun fichier NVIDIA.** C'est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVIDIA. La suite est dans [le guide du modèle](docs/model.fr.md).
+La DLL n'est jamais exécutée. **Silmaril ne fournit aucun fichier NVIDIA.** C'est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVIDIA. La suite est dans [le guide du modèle](docs/model.fr.md).
 
 ## Performances
 

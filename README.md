@@ -150,13 +150,15 @@ Linux only, on an NVIDIA RTX 40 or newer. There is no DLSS 5 on macOS.
 
 The network keeps the size of the picture: it reworks light and detail, and the upscaler enlarges it. It was trained for games, so on video it can alter faces and colours; the intensity and the colour preservation are there to hold it back.
 
-You need `nvngx_dlssnr.dll`, build 310.9.16. NVIDIA publishes it in [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1): download `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 MB) and take the DLL out of it. Its use is up to NVIDIA's terms.
+Silmaril runs the network with an open source Vulkan engine, [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), without Wine or Proton. What it learned, its weights, belongs to NVIDIA and only exists inside a Windows file, so you supply that file once and Silmaril reads the weights out of it.
+
+The file is `nvngx_dlssnr.dll`, build 310.9.16. NVIDIA publishes it in [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1): download `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 MB) and take the DLL out of it. Its use is up to NVIDIA's terms.
 
 ```sh
 silmaril model import path/to/nvngx_dlssnr.dll
 ```
 
-The file is only read, never executed. **Silmaril ships no NVIDIA file.** It is an unofficial project, not affiliated with or endorsed by NVIDIA. More in [the model guide](docs/model.md).
+The DLL is never executed. **Silmaril ships no NVIDIA file.** It is an unofficial project, not affiliated with or endorsed by NVIDIA. More in [the model guide](docs/model.md).
 
 ## Performance
 
