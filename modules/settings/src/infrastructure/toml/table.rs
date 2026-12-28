@@ -1,7 +1,10 @@
-use silmaril_settings::{Block, Settings};
 use toml::{Table, Value};
 
-use crate::domain::{setting_catalog::SettingKey, setting_key::NO_LIMIT};
+use crate::domain::{
+    catalog::{SettingKey, key::NO_LIMIT},
+    order::Block,
+    values::Settings,
+};
 
 const FRAME_LIMIT: &str = "frame-limit";
 
@@ -28,21 +31,19 @@ pub fn into_settings(mut table: Table) -> anyhow::Result<Settings> {
     Ok(settings.sanitized())
 }
 
-/// What a file holds that is no setting.
 fn unknown_names(table: &Table) -> Vec<String> {
     let is_known = |name: &String| SettingKey::ALL.iter().any(|key| key.name() == name);
     let steps = table.get(SettingKey::Order.name()).and_then(Value::as_array).into_iter().flatten();
     let steps = steps.filter_map(Value::as_str).filter(|step| Block::named(step).is_none()).map(str::to_owned);
 
-    names("", table).into_iter().filter(|name| !is_known(name)).chain(steps).collect()
+    paths("", table).into_iter().filter(|name| !is_known(name)).chain(steps).collect()
 }
 
-/// The path of every value.
-fn names(prefix: &str, table: &Table) -> Vec<String> {
+fn paths(prefix: &str, table: &Table) -> Vec<String> {
     table
         .iter()
         .flat_map(|(name, value)| match value {
-            Value::Table(child) => names(&format!("{prefix}{name}."), child),
+            Value::Table(child) => paths(&format!("{prefix}{name}."), child),
             _ => vec![format!("{prefix}{name}")],
         })
         .collect()

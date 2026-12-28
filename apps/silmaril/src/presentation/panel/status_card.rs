@@ -1,8 +1,7 @@
 //! What happens right now: the state in one sentence, the parts that come from NVIDIA, and the time of a frame against what it may take.
 
 use egui::{Align, CornerRadius, CursorIcon, Frame, Label, Layout, Margin, Sense, Stroke, Ui};
-
-use silmaril_settings::Upscaler;
+use silmaril_settings::{Choice, SettingKey, Upscaler, ViewMode};
 
 use super::{
     chain_view::import_button,
@@ -17,12 +16,9 @@ use super::{
     theme::{self, Weight, color, height, radius},
 };
 use crate::domain::{
-    choice::Choice,
     frame_budget::{FrameBudget, Pace},
     machine::{NeuralStanding, RtxVideoPackage},
     session::{Phase, SessionStatus},
-    setting_catalog::SettingKey,
-    view_mode::ViewMode,
 };
 
 /// Under that width, some messages take two lines: the height is kept for all, so that nothing moves.
@@ -108,12 +104,12 @@ fn invitation(state: &PanelState) -> &str {
 fn what_is_seen(state: &PanelState) -> String {
     match ViewMode::of(&state.settings) {
         ViewMode::Original => "You are looking at the original video.".to_owned(),
-        ViewMode::Split => "Original on the left, result on the right.".to_owned(),
-        ViewMode::Enhanced if state.upscaler_problem().is_some() => {
+        ViewMode::BeforeAndAfter => "Original on the left, result on the right.".to_owned(),
+        ViewMode::Result if state.upscaler_problem().is_some() => {
             let chosen = state.settings.upscaler.selected().label;
             format!("The video is enhanced, with FSR 1 in the place of {chosen}. The Upscale step says why.")
         }
-        ViewMode::Enhanced => {
+        ViewMode::Result => {
             let (source, output) =
                 state.session.as_ref().map(|session| (session.source, session.output)).unwrap_or_default();
             format!("The video is enhanced, from {} to {}.", size(source), size(output))

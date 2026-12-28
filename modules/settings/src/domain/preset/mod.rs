@@ -2,9 +2,13 @@ pub mod book;
 
 use std::fmt;
 
-use crate::domain::catalog::choice::ChoiceOption;
-use crate::domain::cost::Cost;
-use crate::{Change, Color, Detail, Network, Neural, Repeat, Settings, SourceHeight};
+use crate::domain::{
+    catalog::choice::ChoiceOption,
+    change::Change,
+    cost::Cost,
+    source_height::SourceHeight,
+    values::{Color, Detail, Network, Neural, Repeat, Settings},
+};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PresetError {
@@ -138,9 +142,9 @@ impl PresetGroup {
     }
 }
 
-/// A look shipped with the application, in the default order. It keeps the frame limit, the output size and the quality
+/// A preset shipped with the application, in the default order of the steps. It keeps the frame limit, the output size and the quality
 /// of RTX Video, which depend on the machine, and the height and levels of the video. Everything else is its own. Only
-/// Old CGI raises a lower height to 1080, where its look was tuned.
+/// Old CGI raises a lower height to 1080, where it was tuned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuiltIn {
     Natural,
@@ -284,7 +288,7 @@ impl BuiltIn {
 
     /// DLSS 5 makes the difference between presets: the upscaler is the same in all of them.
     pub fn cost(self) -> Cost {
-        Cost::of_neural(&self.look().neural)
+        Cost::of_neural(&self.settings().neural)
     }
 
     pub fn applied_to(self, current: &Settings) -> Settings {
@@ -294,21 +298,21 @@ impl BuiltIn {
             _ if current.source_height.is_automatic() => SourceHeight::Auto,
             _ => current.source_height,
         };
-        let look = Settings {
+        let settings = Settings {
             source_height,
             source_range: current.source_range,
             frame_limit: current.frame_limit,
             output_size: current.output_size,
             rtx_video_quality: current.rtx_video_quality,
-            ..self.look()
+            ..self.settings()
         };
 
-        with_moment_of(look, current)
+        with_moment_of(settings, current)
     }
 
     /// Tuned on frames of films and streams enlarged to 4K. `darken` under 1 is what keeps the bright areas of the
     /// video, that DLSS 5 darkens, while its relief stays.
-    fn look(self) -> Settings {
+    fn settings(self) -> Settings {
         let full = Neural { network: Network::Full, ..Neural::default() };
         let darkened = |darken| Change { darken, ..Change::default() };
 

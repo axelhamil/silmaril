@@ -1,7 +1,9 @@
-use crate::Settings;
-use crate::domain::catalog::SettingKey;
-use crate::domain::history::picture_changes;
-use crate::domain::preset::{BuiltIn, Neighbor, Preset, PresetError, PresetName};
+use crate::domain::{
+    catalog::SettingKey,
+    history::picture_changes,
+    preset::{BuiltIn, Neighbor, Preset, PresetError, PresetName},
+    values::Settings,
+};
 
 /// Every preset the user can pick. Built-in ones cannot be changed, and a name is never used twice.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -79,19 +81,19 @@ impl PresetBook {
     /// The preset beside the one these settings are, the first or the last when they are none. Of several that give the
     /// same settings, only the first counts: the others would be taken for it, and what follows them never reached.
     pub fn neighbor(&self, settings: &Settings, side: Neighbor) -> Option<PresetName> {
-        let mut looks: Vec<(PresetName, Settings)> = Vec::new();
+        let mut presets: Vec<(PresetName, Settings)> = Vec::new();
         for name in self.names() {
-            let look = self.apply(&name, settings).ok()?;
-            if looks.iter().all(|(_, other)| *other != look) {
-                looks.push((name, look));
+            let applied = self.apply(&name, settings).ok()?;
+            if presets.iter().all(|(_, other)| *other != applied) {
+                presets.push((name, applied));
             }
         }
         if side == Neighbor::Previous {
-            looks.reverse();
+            presets.reverse();
         }
 
-        let next = looks.iter().position(|(_, look)| look == settings).map_or(0, |current| current + 1);
-        looks.into_iter().map(|(name, _)| name).cycle().nth(next)
+        let next = presets.iter().position(|(_, applied)| applied == settings).map_or(0, |current| current + 1);
+        presets.into_iter().map(|(name, _)| name).cycle().nth(next)
     }
 
     fn names(&self) -> Vec<PresetName> {

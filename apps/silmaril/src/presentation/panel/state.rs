@@ -1,16 +1,12 @@
 use std::collections::HashSet;
 
-use silmaril_settings::Settings;
+use silmaril_settings::{History, PresetBook, SettingKey, Settings, Step};
 
 use crate::{
     application::{package_offer::PackageOffer, signals::Signal},
     domain::{
-        history::History,
         machine::{Machine, NeuralStanding, RtxVideoPackage},
-        preset_book::PresetBook,
         session::SessionStatus,
-        setting_catalog::SettingKey,
-        step::Step,
         update::Version,
         window::Window,
     },

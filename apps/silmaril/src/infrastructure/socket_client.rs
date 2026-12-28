@@ -6,13 +6,13 @@ use std::{
 };
 
 use anyhow::Context;
-use silmaril_settings::Settings;
+use silmaril_settings::{RunningOverlay, Settings, SettingsError, SettingsResult};
 
 use crate::{
     application::{
         error::{AppError, AppResult},
         messages::{Reply, Request},
-        ports::SessionControl,
+        ports::session_control::SessionControl,
     },
     domain::session::SessionStatus,
 };
@@ -61,9 +61,9 @@ impl SocketClient {
         }
     }
 
-    fn tell(&self, request: &Request) -> AppResult<()> {
-        match self.ask(request).map_err(AppError::Session)? {
-            Some(Reply::Refused(reason)) => Err(AppError::Session(anyhow::Error::msg(reason))),
+    fn tell(&self, request: &Request) -> anyhow::Result<()> {
+        match self.ask(request)? {
+            Some(Reply::Refused(reason)) => Err(anyhow::Error::msg(reason)),
             _ => Ok(()),
         }
     }
@@ -134,6 +134,12 @@ impl Conversation {
     }
 }
 
+impl RunningOverlay for SocketClient {
+    fn apply(&self, settings: &Settings) -> SettingsResult<()> {
+        self.tell(&Request::Apply(Box::new(settings.clone()))).map_err(SettingsError::Overlay)
+    }
+}
+
 impl SessionControl for SocketClient {
     fn status(&self) -> AppResult<Option<SessionStatus>> {
         match self.ask(&Request::Status).map_err(AppError::Session)? {
@@ -143,12 +149,8 @@ impl SessionControl for SocketClient {
         }
     }
 
-    fn apply(&self, settings: &Settings) -> AppResult<()> {
-        self.tell(&Request::Apply(Box::new(settings.clone())))
-    }
-
     fn reload_models(&self) -> AppResult<()> {
-        self.tell(&Request::ReloadModels)
+        self.tell(&Request::ReloadModels).map_err(AppError::Session)
     }
 
     fn save_picture(&self, path: &Path) -> AppResult<()> {

@@ -5,16 +5,13 @@ use serde::{Deserialize, Serialize};
 use silmaril_kit::atomic_file;
 use toml::Table;
 
-use super::settings_table;
 use crate::{
     application::{
-        error::{AppError, AppResult},
-        ports::PresetRepository,
+        error::{SettingsError, SettingsResult},
+        ports::preset_repository::PresetRepository,
     },
-    domain::{
-        preset::{Preset, PresetName},
-        preset_book::PresetBook,
-    },
+    domain::preset::{Preset, PresetName, book::PresetBook},
+    infrastructure::toml::table,
 };
 
 #[derive(Default, Serialize, Deserialize)]
@@ -55,12 +52,12 @@ impl TomlPresets {
 }
 
 impl PresetRepository for TomlPresets {
-    fn load(&self) -> AppResult<PresetBook> {
-        self.read().map_err(AppError::Storage)
+    fn load(&self) -> SettingsResult<PresetBook> {
+        self.read().map_err(SettingsError::Storage)
     }
 
-    fn save(&self, book: &PresetBook) -> AppResult<()> {
-        self.write(book).map_err(AppError::Storage)
+    fn save(&self, book: &PresetBook) -> SettingsResult<()> {
+        self.write(book).map_err(SettingsError::Storage)
     }
 }
 
@@ -72,11 +69,11 @@ fn to_book(text: &str) -> anyhow::Result<PresetBook> {
 }
 
 fn to_preset(entry: PresetEntry) -> anyhow::Result<Preset> {
-    Ok(Preset { name: PresetName::parse(&entry.name)?, settings: settings_table::into_settings(entry.settings)? })
+    Ok(Preset { name: PresetName::parse(&entry.name)?, settings: table::into_settings(entry.settings)? })
 }
 
 fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
-    let settings = settings_table::from_settings(&preset.settings)?;
+    let settings = table::from_settings(&preset.settings)?;
 
     Ok(PresetEntry { name: preset.name.as_str().to_owned(), settings })
 }
@@ -85,12 +82,16 @@ fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
 mod tests {
     use std::{fs, sync::Arc};
 
-    use silmaril_settings::{Settings, SourceHeight};
-
     use super::*;
-    use crate::application::use_cases::{
-        apply_preset::ApplyPreset, delete_preset::DeletePreset, doubles::World, rename_preset::RenamePreset,
-        save_preset::SavePreset,
+    use crate::{
+        application::use_cases::{
+            apply_preset::{ApplyPreset, PresetPick},
+            delete_preset::DeletePreset,
+            doubles::World,
+            rename_preset::RenamePreset,
+            save_preset::SavePreset,
+        },
+        domain::{source_height::SourceHeight, values::Settings},
     };
 
     #[test]
@@ -146,10 +147,10 @@ mod tests {
         let world = Arc::new(World::default());
         let apply = ApplyPreset::new(Arc::new(TomlPresets::new(path)), world.live_settings());
 
-        apply.execute("Cinema").expect("it is not in the file");
+        apply.execute(PresetPick::Named("Cinema")).expect("it is not in the file");
         assert_ne!(world.saved(), Settings::default());
 
-        let error = apply.execute("Evening").expect_err("it may be in the file").to_string();
+        let error = apply.execute(PresetPick::Named("Evening")).expect_err("it may be in the file").to_string();
         assert!(error.contains("presets.toml"), "{error}");
     }
 }

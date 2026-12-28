@@ -1,11 +1,11 @@
-use crate::domain::catalog::SettingKey;
-use crate::domain::catalog::choice::Choice;
-use crate::domain::catalog::key::Slot;
-use crate::domain::chain_advice::is_neural_unlimited;
-use crate::domain::cost::Cost;
-use crate::{Block, Order, Settings, Upscaler};
+use crate::domain::{
+    catalog::{SettingKey, choice::Choice, key::Slot},
+    chain_advice::is_neural_unlimited,
+    cost::Cost,
+    order::{Block, Order},
+    values::{Settings, Upscaler},
+};
 
-/// Values written on the card of a step.
 const MOST_IN_SUMMARY: usize = 3;
 
 /// A stage in the life of a picture, with the settings that act there.
@@ -165,8 +165,7 @@ impl Step {
         }
     }
 
-    /// What it does at these settings, in a few words.
-    /// `found` is the height of the video, once known.
+    /// What it does at these settings, in a few words. `found` is the height of the video, once known.
     pub fn summary(self, settings: &Settings, found: Option<u32>) -> String {
         if !self.is_on(settings) {
             return "Off".to_owned();
@@ -241,6 +240,7 @@ impl Step {
         self.keys().for_each(|key| key.reset(settings));
     }
 }
+
 /// Beside a title, for the settings that no longer have their default value.
 pub fn changed_words(count: usize) -> Option<String> {
     (count > 0).then(|| format!("{count} changed"))

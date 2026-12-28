@@ -1,9 +1,11 @@
 use std::sync::Arc;
 
+use silmaril_settings::SettingsRepository;
+
 use crate::{
     application::{
         error::AppResult,
-        ports::{OverlayLauncher, SessionControl, SettingsRepository, WindowCatalog},
+        ports::{overlay_launcher::OverlayLauncher, session_control::SessionControl, window_catalog::WindowCatalog},
     },
     domain::session::WindowChoice,
 };

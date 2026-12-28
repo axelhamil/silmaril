@@ -1,7 +1,7 @@
 //! How the order of the steps is changed: by dragging a handle, with the arrows on it, or with the buttons of a step.
 
 use egui::{Key, Rect, Response, Stroke, Ui, Vec2};
-use silmaril_settings::{Block, Order};
+use silmaril_settings::{Block, Order, SettingKey, Step};
 
 use super::{
     kit::{
@@ -13,7 +13,6 @@ use super::{
     state::PanelState,
     theme::color,
 };
-use crate::domain::{setting_catalog::SettingKey, step::Step};
 
 /// How close to the edge of the list a dragged step makes it scroll.
 const SCROLL_EDGE: f32 = 48.0;

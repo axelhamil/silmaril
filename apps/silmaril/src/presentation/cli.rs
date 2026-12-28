@@ -1,31 +1,26 @@
 use std::{
     io::{self, Write},
     path::PathBuf,
+    sync::Arc,
 };
 
 use clap::{Parser, Subcommand};
+use silmaril_settings::{ApplyPreset, Choice, PresetPick, SettingKey, ToggleCompare, UpdateSetting};
 
-use crate::{
-    application::{
-        error::AppResult,
-        package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
-        ports::{ModelRepository, VideoPackage},
-        use_cases::{
-            apply_preset::ApplyPreset,
-            diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
-            import_model::ImportModel,
-            install_rtx_video::{InstallOutcome, InstallRtxVideo},
-            list_windows::ListWindows,
-            remove_rtx_video::RemoveRtxVideo,
-            start_session::StartSession,
-            stop_session::StopSession,
-            take_screenshot::TakeScreenshot,
-            toggle_compare::ToggleCompare,
-            toggle_session::ToggleSession,
-            update_setting::UpdateSetting,
-        },
+use crate::application::{
+    error::AppResult,
+    package_offer::{LICENSE_NOTICE, PackageOffer, megabytes},
+    ports::{model_repository::ModelRepository, session_control::SessionControl, video_package::VideoPackage},
+    use_cases::{
+        diagnose::{Diagnose, Finding, NOT_IMPORTED, NOT_INSTALLED},
+        import_model::ImportModel,
+        install_rtx_video::{InstallOutcome, InstallRtxVideo},
+        list_windows::ListWindows,
+        remove_rtx_video::RemoveRtxVideo,
+        start_session::StartSession,
+        take_screenshot::TakeScreenshot,
+        toggle_session::ToggleSession,
     },
-    domain::{choice::Choice, preset::Neighbor, setting_catalog::SettingKey},
 };
 
 /// Enhances the video playing in a window. Without a command, opens the control panel.
@@ -111,7 +106,7 @@ const STOPPED: &str = "Stopped";
 /// What the commands call.
 pub struct CliController {
     pub start: StartSession,
-    pub stop: StopSession,
+    pub session: Arc<dyn SessionControl>,
     pub toggle: ToggleSession,
     pub compare: ToggleCompare,
     pub update: UpdateSetting,
@@ -119,10 +114,10 @@ pub struct CliController {
     pub take_screenshot: TakeScreenshot,
     pub windows: ListWindows,
     pub import_model: ImportModel,
-    pub models: std::sync::Arc<dyn ModelRepository>,
+    pub models: Arc<dyn ModelRepository>,
     pub install_rtx_video: InstallRtxVideo,
     pub remove_rtx_video: RemoveRtxVideo,
-    pub rtx_video: std::sync::Arc<dyn VideoPackage>,
+    pub rtx_video: Arc<dyn VideoPackage>,
     pub diagnose: Diagnose,
 }
 
@@ -157,7 +152,7 @@ impl CliController {
     }
 
     fn stop(&self) -> AppResult<()> {
-        let was_running = self.stop.execute()?;
+        let was_running = self.session.stop()?;
         println!("{}", if was_running { STOPPED } else { "Nothing is running" });
 
         Ok(())
@@ -178,13 +173,7 @@ impl CliController {
     }
 
     fn preset(&self, name: &str) -> AppResult<()> {
-        let applied = match Neighbor::named(name) {
-            Some(side) => self.apply_preset.go_to(side)?.to_string(),
-            None => {
-                self.apply_preset.execute(name)?;
-                name.to_owned()
-            }
-        };
+        let (applied, _) = self.apply_preset.execute(PresetPick::from_text(name))?;
         println!("Preset {applied}");
 
         Ok(())

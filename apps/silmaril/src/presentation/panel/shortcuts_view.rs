@@ -1,15 +1,11 @@
 use egui::{CornerRadius, Frame, Label, Margin, Ui};
+use silmaril_settings::{NO_LIMIT, SettingKey, Step, changed_words};
 
 use super::{
     kit::{button::Button, collapsible::Collapsible, icon::Icon, tooltip::WithTooltip},
     setting_row,
     state::{Intent, PanelState},
     theme::{self, Weight, color, height, radius},
-};
-use crate::domain::{
-    setting_catalog::SettingKey,
-    setting_key::NO_LIMIT,
-    step::{Step, changed_words},
 };
 
 /// How this desktop writes a key binding.
@@ -48,11 +44,11 @@ impl KeyBindings {
 /// What the key is for. `None` for a setting that is no key.
 fn command(key: SettingKey) -> Option<&'static str> {
     match key {
-        SettingKey::KeysStart => Some("silmaril toggle"),
-        SettingKey::KeysCompare => Some("silmaril compare"),
-        SettingKey::KeysNextPreset => Some("silmaril preset next"),
-        SettingKey::KeysNeural => Some("silmaril set neural.enabled toggle"),
-        SettingKey::KeysScreenshot => Some("silmaril screenshot"),
+        SettingKey::ShortcutStart => Some("silmaril toggle"),
+        SettingKey::ShortcutCompare => Some("silmaril compare"),
+        SettingKey::ShortcutNextPreset => Some("silmaril preset next"),
+        SettingKey::ShortcutNeural => Some("silmaril set neural.enabled toggle"),
+        SettingKey::ShortcutScreenshot => Some("silmaril screenshot"),
         _ => None,
     }
 }

@@ -1,7 +1,7 @@
 //! The settings, step by step, in the order the picture goes through them.
 
 use egui::{Align, Key, Label, Layout, Modifiers, Ui, vec2};
-use silmaril_settings::Network;
+use silmaril_settings::{Choice, Cost, Fold, Network, SettingKey, Step, chain_advice, changed_words, search};
 
 use super::{
     kit::{
@@ -16,16 +16,7 @@ use super::{
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
-use crate::domain::{
-    chain_advice,
-    choice::Choice,
-    cost::Cost,
-    fold::Fold,
-    session::StepTime,
-    setting_catalog::SettingKey,
-    setting_search::search,
-    step::{Step, changed_words},
-};
+use crate::domain::session::StepTime;
 
 /// Between two settings of the same step.
 const ROW_GAP: f32 = 16.0;

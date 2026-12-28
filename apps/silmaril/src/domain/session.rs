@@ -1,7 +1,5 @@
 use serde::{Deserialize, Serialize};
-use silmaril_settings::{Block, Upscaler};
-
-use super::step::Step;
+use silmaril_settings::{Block, Step, Upscaler};
 
 /// The window to enhance.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

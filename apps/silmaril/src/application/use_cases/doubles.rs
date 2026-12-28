@@ -1,36 +1,50 @@
-//! Ports in memory.
+//! Ports in memory, except those of the settings, which are the real files.
 
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 
-use silmaril_settings::{Network, Settings};
+use silmaril_settings::{Network, Settings, TomlPresets, TomlSettings};
+use tempfile::TempDir;
 
-use super::{start_session::StartSession, stop_session::StopSession};
+use super::start_session::StartSession;
 use crate::{
     application::{
         error::{AppError, AppResult},
         package_offer::PackageOffer,
         ports::{
-            Album, DesktopReport, GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, ReleaseFeed,
-            SessionControl, SettingsRepository, UpdateRecordRepository, VideoPackage, WindowCatalog,
+            album::Album,
+            gpu_probe::{GpuProbe, GpuReport},
+            model_repository::ModelRepository,
+            overlay_launcher::OverlayLauncher,
+            release_feed::ReleaseFeed,
+            session_control::SessionControl,
+            update_record_repository::UpdateRecordRepository,
+            video_package::VideoPackage,
+            window_catalog::{DesktopReport, WindowCatalog},
         },
-        services::live_settings::LiveSettings,
     },
     domain::{
-        preset_book::PresetBook,
         session::{SessionStatus, WindowChoice},
         update::{UpdateRecord, Version},
         window::Window,
     },
 };
 
+/// The settings and the presets, in a folder that goes with it.
+pub struct Files(TempDir);
+
+impl Default for Files {
+    fn default() -> Self {
+        Self(tempfile::tempdir().expect("a folder"))
+    }
+}
+
 /// The whole outside world: the files, and the overlay with what it was told.
 #[derive(Default)]
 pub struct World {
-    pub settings: Mutex<Settings>,
-    pub presets: Mutex<PresetBook>,
+    pub files: Files,
     pub models: Mutex<Vec<Network>>,
     pub has_rtx_video: Mutex<bool>,
     pub overlay: Mutex<Option<Overlay>>,
@@ -67,14 +81,6 @@ impl World {
         self
     }
 
-    pub fn saved(&self) -> Settings {
-        lock(&self.settings).clone()
-    }
-
-    pub fn shown(&self) -> Option<Settings> {
-        lock(&self.overlay).as_ref().map(|overlay| overlay.settings.clone())
-    }
-
     pub fn overlay(&self) -> Option<Overlay> {
         lock(&self.overlay).clone()
     }
@@ -91,43 +97,21 @@ impl World {
         *lock(&self.release_requests)
     }
 
-    pub fn live_settings(self: &Arc<Self>) -> LiveSettings {
-        LiveSettings::new(self.clone(), self.clone())
+    pub fn settings(&self) -> Arc<TomlSettings> {
+        Arc::new(TomlSettings::new(self.files.0.path().join("settings.toml")))
+    }
+
+    pub fn presets(&self) -> Arc<TomlPresets> {
+        Arc::new(TomlPresets::new(self.files.0.path().join("presets.toml")))
     }
 
     pub fn start(self: &Arc<Self>) -> StartSession {
-        StartSession::new(self.clone(), self.clone(), self.clone(), self.clone())
-    }
-
-    pub fn stop(self: &Arc<Self>) -> StopSession {
-        StopSession::new(self.clone())
+        StartSession::new(self.clone(), self.settings(), self.clone(), self.clone())
     }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().expect("no test panics while holding the lock")
-}
-
-impl SettingsRepository for World {
-    fn load(&self) -> AppResult<Settings> {
-        Ok(self.saved())
-    }
-
-    fn save(&self, settings: &Settings) -> AppResult<()> {
-        *lock(&self.settings) = settings.clone();
-        Ok(())
-    }
-}
-
-impl PresetRepository for World {
-    fn load(&self) -> AppResult<PresetBook> {
-        Ok(lock(&self.presets).clone())
-    }
-
-    fn save(&self, book: &PresetBook) -> AppResult<()> {
-        *lock(&self.presets) = book.clone();
-        Ok(())
-    }
 }
 
 impl ModelRepository for World {
@@ -172,13 +156,6 @@ impl VideoPackage for World {
 impl SessionControl for World {
     fn status(&self) -> AppResult<Option<SessionStatus>> {
         Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
-    }
-
-    fn apply(&self, settings: &Settings) -> AppResult<()> {
-        if let Some(overlay) = lock(&self.overlay).as_mut() {
-            overlay.settings = settings.clone();
-        }
-        Ok(())
     }
 
     fn reload_models(&self) -> AppResult<()> {

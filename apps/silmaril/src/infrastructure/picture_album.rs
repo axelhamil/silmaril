@@ -4,7 +4,7 @@ use anyhow::Context;
 
 use crate::application::{
     error::{AppError, AppResult},
-    ports::Album,
+    ports::album::Album,
 };
 
 /// A folder of numbered pictures.

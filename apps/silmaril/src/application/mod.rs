@@ -5,6 +5,5 @@ pub mod live_session;
 pub mod messages;
 pub mod package_offer;
 pub mod ports;
-pub mod services;
 pub mod signals;
 pub mod use_cases;

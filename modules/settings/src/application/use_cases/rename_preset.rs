@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use crate::{
-    application::{error::AppResult, ports::PresetRepository},
-    domain::{preset::PresetName, preset_book::PresetBook},
+    application::{error::SettingsResult, ports::preset_repository::PresetRepository},
+    domain::preset::{PresetName, book::PresetBook},
 };
 
 pub struct RenamePreset {
@@ -14,7 +14,7 @@ impl RenamePreset {
         Self { presets }
     }
 
-    pub fn execute(&self, from: &str, to: &str) -> AppResult<PresetBook> {
+    pub fn execute(&self, from: &str, to: &str) -> SettingsResult<PresetBook> {
         let from = PresetName::parse(from)?;
         let to = PresetName::parse(to)?;
         let mut book = self.presets.load()?;

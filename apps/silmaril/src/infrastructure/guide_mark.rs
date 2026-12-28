@@ -4,7 +4,7 @@ use silmaril_kit::atomic_file;
 
 use crate::application::{
     error::{AppError, AppResult},
-    ports::GuideRepository,
+    ports::guide_repository::GuideRepository,
 };
 
 /// An empty file, there once the first steps are known.

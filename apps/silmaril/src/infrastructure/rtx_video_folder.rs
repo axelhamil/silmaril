@@ -15,7 +15,7 @@ use ureq::Agent;
 use crate::application::{
     error::{AppError, AppResult},
     package_offer::PackageOffer,
-    ports::VideoPackage,
+    ports::video_package::VideoPackage,
 };
 
 /// How long NVIDIA's server may stay silent, at any step.

@@ -8,7 +8,7 @@ use ureq::Agent;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        ports::ReleaseFeed,
+        ports::release_feed::ReleaseFeed,
     },
     domain::update::Version,
 };

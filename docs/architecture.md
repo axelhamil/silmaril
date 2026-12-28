@@ -4,12 +4,12 @@ One Cargo workspace, 7 crates: the program in `apps`, what it is made of in `mod
 
 | Crate | Role | Knows about |
 | --- | --- | --- |
-| `silmaril` | the program: command line, control panel, presets, the overlay loop | all the others |
+| `silmaril` | the program: command line, control panel, the overlay loop | all the others |
 | `silmaril-platform` | finding a window, capturing it, showing an overlay that lets input through; one implementation per system | `wgpu` |
 | `silmaril-render` | the GPU and the image pipeline, in WGSL | `silmaril-neural`, `silmaril-vsr`, `silmaril-settings` |
 | `silmaril-neural` | the DLSS 5 network, and reading it out of the user's file | `silmaril-settings`, vendored C++ |
 | `silmaril-vsr` | NVIDIA RTX Video, loaded at run time from the package the user installed | nothing |
-| `silmaril-settings` | every setting, its default, its range and its words, and the presets | nothing |
+| `silmaril-settings` | every setting, its default, its range and its words, the presets, and the files that keep them | `silmaril-kit` |
 | `silmaril-kit` | what several crates share and that knows nothing of Silmaril: replacing a file in one step, the HTTP client | nothing |
 
 ## The path of a frame

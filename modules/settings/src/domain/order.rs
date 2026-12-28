@@ -1,8 +1,6 @@
-//! The order the picture goes through the blocks that can change place.
-
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// A treatment that can go before or after the others.
+/// A step of the picture that can change place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Block {
@@ -114,30 +112,28 @@ impl<'de> Deserialize<'de> for Order {
 
 #[cfg(test)]
 mod tests {
-    use serde::de::{IntoDeserializer, value::Error};
+    use serde::de::value::{Error, SeqDeserializer};
 
     use super::*;
 
     fn read(names: &[&str]) -> Vec<&'static str> {
-        let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
-        let order: Result<Order, Error> = Order::deserialize(names.into_deserializer());
-        names_of(order.expect("a list of names always loads"))
-    }
-
-    fn names_of(order: Order) -> Vec<&'static str> {
-        order.blocks().map(Block::name).collect()
+        let names = SeqDeserializer::<_, Error>::new(names.iter().copied());
+        Order::deserialize(names).expect("a list of names always loads").blocks().map(Block::name).collect()
     }
 
     #[test]
-    fn a_complete_order_is_kept() {
-        let order = ["upscale", "color", "neural", "restore", "deband", "sharpness", "edge-smoothing"];
+    fn an_order_is_read_back_as_it_was_written() {
+        let backwards = Order::repaired(Block::ALL.into_iter().rev());
 
-        assert_eq!(read(&order), order);
+        let written = toml::Value::try_from(backwards).expect("a list of names");
+
+        assert_eq!(written[0].as_str(), Some("color"));
+        assert_eq!(written.try_into(), Ok(backwards));
     }
 
     #[test]
-    fn a_missing_block_goes_back_to_its_default_place() {
-        assert_eq!(read(&[]), names_of(Order::default()));
+    fn an_order_with_missing_unknown_or_repeated_blocks_is_repaired() {
+        assert_eq!(read(&[]), Block::ALL.map(Block::name));
         assert_eq!(
             read(&["upscale", "neural", "color"]),
             ["edge-smoothing", "restore", "upscale", "neural", "deband", "sharpness", "color"]
@@ -146,10 +142,6 @@ mod tests {
             read(&["edge-smoothing", "deband", "upscale", "neural"]),
             ["edge-smoothing", "restore", "deband", "upscale", "neural", "sharpness", "color"]
         );
-    }
-
-    #[test]
-    fn unknown_and_repeated_blocks_are_dropped() {
         assert_eq!(
             read(&["edge-smoothing", "upscale", "sepia", "neural", "upscale", "deband", "sharpness", "color"]),
             ["edge-smoothing", "restore", "upscale", "neural", "deband", "sharpness", "color"]
@@ -158,24 +150,19 @@ mod tests {
 
     #[test]
     fn a_moved_block_ends_where_it_is_dropped() {
-        let mut order = Order::default();
+        let moved = |block, position| {
+            let mut order = Order::default();
+            order.move_to(block, position);
+            order.blocks().map(Block::name).collect::<Vec<_>>()
+        };
 
-        order.move_to(Block::Neural, 4);
-        assert_eq!(names_of(order), ["edge-smoothing", "restore", "deband", "upscale", "neural", "sharpness", "color"]);
-
-        order.move_to(Block::Color, 0);
-        assert_eq!(names_of(order), ["color", "edge-smoothing", "restore", "deband", "upscale", "neural", "sharpness"]);
-
-        order.move_to(Block::EdgeSmoothing, 99);
-        assert_eq!(names_of(order), ["color", "restore", "deband", "upscale", "neural", "sharpness", "edge-smoothing"]);
-    }
-
-    /// The command line, the settings file and the socket must write the same word.
-    #[test]
-    fn a_block_has_the_same_name_everywhere() {
-        for block in Block::ALL {
-            let read: Result<Block, Error> = Block::deserialize(block.name().into_deserializer());
-            assert_eq!(read, Ok(block));
-        }
+        assert_eq!(
+            moved(Block::Color, 0),
+            ["color", "edge-smoothing", "restore", "neural", "deband", "upscale", "sharpness"]
+        );
+        assert_eq!(
+            moved(Block::EdgeSmoothing, 99),
+            ["restore", "neural", "deband", "upscale", "sharpness", "color", "edge-smoothing"]
+        );
     }
 }

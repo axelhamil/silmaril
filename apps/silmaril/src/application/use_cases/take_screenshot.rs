@@ -5,7 +5,7 @@ use std::{
 
 use crate::application::{
     error::{AppError, AppResult},
-    ports::{Album, SessionControl},
+    ports::{album::Album, session_control::SessionControl},
 };
 
 /// Saves what the overlay shows, as it shows it.

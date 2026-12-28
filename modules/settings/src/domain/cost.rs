@@ -1,4 +1,4 @@
-use crate::{Network, Neural};
+use crate::domain::values::{Network, Neural};
 
 /// How much of the time of a frame something takes, before any measure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,11 +63,29 @@ fn neural_ms(neural: &Neural) -> f32 {
 
 #[cfg(test)]
 mod tests {
-    use crate::Settings;
-
     use super::*;
-    use crate::domain::catalog::step::Step;
-    use crate::domain::preset::BuiltIn;
+    use crate::domain::{catalog::step::Step, preset::BuiltIn, values::Settings};
+
+    #[test]
+    fn the_network_its_passes_and_its_work_scale_all_count_and_a_preset_costs_what_its_step_says() {
+        let cost =
+            |network, passes, work_scale| Cost::of_neural(&Neural { network, passes, work_scale, ..Neural::default() });
+        assert_eq!(cost(Network::Small, 1, 1.0), Cost::Medium);
+        assert_eq!(cost(Network::Small, 1, 0.5), Cost::Light);
+        assert_eq!(cost(Network::Small, 2, 1.0), Cost::Heavy);
+        assert_eq!(cost(Network::Full, 1, 1.0), Cost::Heavy);
+        assert_eq!(cost(Network::Full, 1, 0.67), Cost::Medium);
+
+        let heavy = Neural { network: Network::Full, passes: 4, ..Neural::default() };
+        let off = Neural { enabled: false, ..Neural::default() };
+
+        for neural in [Neural::default(), heavy, off] {
+            let current = Settings { neural, ..Settings::default() };
+            for preset in BuiltIn::ALL {
+                assert_eq!(preset.cost(), Step::Neural.cost(&preset.applied_to(&current)), "{preset:?}");
+            }
+        }
+    }
 
     #[test]
     fn the_estimate_follows_the_measured_times() {
@@ -82,31 +100,6 @@ mod tests {
         for (network, work_scale, ms) in measured {
             let estimate = neural_ms(&Neural { network, work_scale, ..Neural::default() });
             assert!((estimate - ms).abs() < 0.1 * ms, "{network:?} at {work_scale}: {estimate} for {ms}");
-        }
-    }
-
-    #[test]
-    fn network_passes_and_work_scale_all_count() {
-        let cost =
-            |network, passes, work_scale| Cost::of_neural(&Neural { network, passes, work_scale, ..Neural::default() });
-
-        assert_eq!(cost(Network::Small, 1, 1.0), Cost::Medium);
-        assert_eq!(cost(Network::Small, 1, 0.5), Cost::Light);
-        assert_eq!(cost(Network::Small, 2, 1.0), Cost::Heavy);
-        assert_eq!(cost(Network::Full, 1, 1.0), Cost::Heavy);
-        assert_eq!(cost(Network::Full, 1, 0.67), Cost::Medium);
-    }
-
-    #[test]
-    fn a_preset_costs_what_its_dlss_5_step_says_once_applied() {
-        let heavy = Neural { network: Network::Full, passes: 4, ..Neural::default() };
-        let off = Neural { enabled: false, ..Neural::default() };
-
-        for neural in [Neural::default(), heavy, off] {
-            let current = Settings { neural, ..Settings::default() };
-            for preset in BuiltIn::ALL {
-                assert_eq!(preset.cost(), Step::Neural.cost(&preset.applied_to(&current)), "{preset:?}");
-            }
         }
     }
 }

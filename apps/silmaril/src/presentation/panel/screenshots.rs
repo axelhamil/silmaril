@@ -5,7 +5,7 @@ use std::{env, path::PathBuf};
 
 use egui::{Key, Vec2, accesskit::Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use silmaril_settings::{Block, Network, Order, OutputSize, Settings, Upscaler};
+use silmaril_settings::{Block, History, Network, Order, OutputSize, PresetName, Settings, Step, Upscaler};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -14,11 +14,8 @@ use super::{
     theme, view,
 };
 use crate::domain::{
-    history::History,
     machine::{Machine, RtxVideoPackage},
-    preset::PresetName,
     session::{Phase, SessionStatus, StepTime, StepTimes},
-    step::Step,
 };
 
 const SIZES: [Vec2; 3] = [vec2(360.0, 800.0), vec2(708.0, 900.0), vec2(1100.0, 860.0)];

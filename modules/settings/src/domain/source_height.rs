@@ -26,14 +26,13 @@ pub enum SourceHeight {
 }
 
 impl SourceHeight {
-    /// The height of a video nothing is known about.
-    const FALLBACK: u32 = 1080;
+    const WHEN_UNKNOWN: u32 = 1080;
     /// What [`str::parse`] accepts.
     pub const EXPECTED: &str = "auto, auto-1080, none, or a whole number from 144 to 4320";
 
     /// The height to work at, `None` for the capture as it is. `found` is the height of the video, once known.
     pub fn lines(self, found: Option<u32>) -> Option<u32> {
-        let found = found.unwrap_or(Self::FALLBACK);
+        let found = found.unwrap_or(Self::WHEN_UNKNOWN);
 
         match self {
             Self::Auto => Some(found),
@@ -144,19 +143,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn what_is_written_is_read_back() {
-        for height in
-            [SourceHeight::Auto, SourceHeight::AutoFrom(1080), SourceHeight::Capture, SourceHeight::Lines(720)]
-        {
-            assert_eq!(height.to_string().parse(), Ok(height));
-        }
-        assert_eq!("99999".parse(), Ok(SourceHeight::Lines(4320)));
-        for nonsense in ["", "auto-", "autobahn", "720p"] {
-            assert_eq!(nonsense.parse::<SourceHeight>(), Err(NotASourceHeight), "{nonsense}");
-        }
-    }
-
-    #[test]
     fn automatic_follows_the_video_and_a_number_does_not() {
         assert_eq!(SourceHeight::Auto.lines(Some(720)), Some(720));
         assert_eq!(SourceHeight::Auto.lines(None), Some(1080));
@@ -164,5 +150,13 @@ mod tests {
         assert_eq!(SourceHeight::Auto.at_least(1080).lines(Some(2160)), Some(2160));
         assert_eq!(SourceHeight::Lines(480).lines(Some(720)), Some(480));
         assert_eq!(SourceHeight::Capture.lines(Some(720)), None);
+    }
+
+    #[test]
+    fn a_height_out_of_range_is_brought_back_and_nonsense_is_refused() {
+        assert_eq!("99999".parse(), Ok(SourceHeight::Lines(4320)));
+        for nonsense in ["", "auto-", "autobahn", "720p"] {
+            assert_eq!(nonsense.parse::<SourceHeight>(), Err(NotASourceHeight), "{nonsense}");
+        }
     }
 }

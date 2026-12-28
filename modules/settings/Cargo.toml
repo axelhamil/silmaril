@@ -11,8 +11,12 @@ description.workspace = true
 workspace = true
 
 [dependencies]
+anyhow.workspace = true
+log.workspace = true
 serde.workspace = true
+silmaril-kit.workspace = true
 thiserror.workspace = true
+toml = "1.2"
 
 [dev-dependencies]
-toml = "1.2"
+tempfile = "3"

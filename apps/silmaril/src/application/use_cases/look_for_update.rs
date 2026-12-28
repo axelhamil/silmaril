@@ -1,9 +1,11 @@
 use std::{sync::Arc, time::SystemTime};
 
+use silmaril_settings::SettingsRepository;
+
 use crate::{
     application::{
         error::AppResult,
-        ports::{ReleaseFeed, SettingsRepository, UpdateRecordRepository},
+        ports::{release_feed::ReleaseFeed, update_record_repository::UpdateRecordRepository},
     },
     domain::update::Version,
 };

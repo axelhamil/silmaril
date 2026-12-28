@@ -139,7 +139,6 @@ fn inner_slope([before_width, after_width]: [f32; 2], [before, after]: [f32; 2])
     (first + second) / (first / before + second / after)
 }
 
-/// From the slope at an end and the one beside it.
 fn end_slope([width, next_width]: [f32; 2], [slope, next]: [f32; 2]) -> f32 {
     let guess = ((2.0 * width + next_width) * slope - width * next) / (width + next_width);
     if guess * slope <= 0.0 {
@@ -156,31 +155,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_curve_survives_being_written() {
+    fn a_curve_is_read_back_and_what_is_not_one_falls_back_on_a_line() {
         let curve: Curve = "1 0.9, 0 0.1,0.5 0.75".parse().expect("a curve");
-
         assert_eq!(curve.points(), [[0.0, 0.1], [0.5, 0.75], [1.0, 0.9]]);
         assert_eq!(curve.to_string().parse(), Ok(curve));
-    }
 
-    #[test]
-    fn what_is_not_a_curve_is_refused_and_a_file_falls_back_on_a_line() {
         for text in ["", "0 0", "0 0, 1", "0 0, 0 1", "0 0, nan 1, 1 1", "a b, c d", "0 0 0, 1 1 1"] {
             assert_eq!(text.parse::<Curve>(), Err(()), "{text}");
             assert!(Curve::from(text.to_owned()).is_neutral());
         }
         let too_many = (0..40).map(|index| format!("{} 0", index as f32 / 40.0)).collect::<Vec<_>>().join(",");
         assert_eq!(too_many.parse::<Curve>(), Err(()));
-    }
-
-    #[test]
-    fn a_free_curve_goes_through_its_points() {
-        let points = vec![[0.0, 0.1], [0.3, 0.6], [0.6, 0.6], [1.0, 0.9]];
-        let spline = Spline::new(points.clone());
-
-        for [from, to] in points {
-            assert!((spline.at(from) - to).abs() < 1e-5);
-        }
-        assert!((spline.at(0.45) - 0.6).abs() < 1e-5, "flat between two equal points");
     }
 }

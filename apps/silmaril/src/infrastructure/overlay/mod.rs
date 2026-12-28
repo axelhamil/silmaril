@@ -28,7 +28,7 @@ use crate::{
     application::{
         error::{AppError, AppResult},
         live_session::LiveSession,
-        ports::OverlayLauncher,
+        ports::overlay_launcher::OverlayLauncher,
     },
     domain::session::{SessionStatus, WindowChoice},
 };

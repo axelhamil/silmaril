@@ -1,11 +1,13 @@
 use std::sync::Arc;
 
-use crate::{
-    application::ports::{
-        DesktopReport, GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage,
-        WindowCatalog,
-    },
-    domain::choice::Choice,
+use silmaril_settings::{Choice, PresetRepository, SettingsRepository};
+
+use crate::application::ports::{
+    gpu_probe::GpuProbe,
+    model_repository::ModelRepository,
+    session_control::SessionControl,
+    video_package::VideoPackage,
+    window_catalog::{DesktopReport, WindowCatalog},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

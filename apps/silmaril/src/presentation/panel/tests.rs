@@ -1,8 +1,13 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
 use egui::{Event, Key, Modifiers, OutputCommand, PointerButton, accesskit::Role};
-use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
-use silmaril_settings::{Block, Network, Order, Settings, Upscaler, VideoQuality};
+use egui_kittest::{
+    Harness,
+    kittest::{NodeT, Queryable},
+};
+use silmaril_settings::{
+    Block, History, Network, Order, PresetName, SettingKey, Settings, Step, Upscaler, VideoQuality,
+};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -12,12 +17,8 @@ use super::{
 use crate::{
     application::{package_offer::PackageOffer, signals::Signal},
     domain::{
-        history::History,
         machine::{Machine, RtxVideoPackage},
-        preset::PresetName,
         session::{Phase, SessionStatus},
-        setting_catalog::SettingKey,
-        step::Step,
         window::Window,
     },
 };

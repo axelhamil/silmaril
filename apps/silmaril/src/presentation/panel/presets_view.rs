@@ -1,4 +1,5 @@
 use egui::{Key, Label, Response, Ui, vec2};
+use silmaril_settings::{BuiltIn, Preset, PresetGroup, SettingKey, Step};
 
 use super::{
     kit::{
@@ -12,11 +13,6 @@ use super::{
     setting_help,
     state::{Intent, PanelState, PresetEdit},
     theme::{self, Weight, height},
-};
-use crate::domain::{
-    preset::{BuiltIn, Preset, PresetGroup},
-    setting_catalog::SettingKey,
-    step::Step,
 };
 
 /// Room for the two buttons beside a field.

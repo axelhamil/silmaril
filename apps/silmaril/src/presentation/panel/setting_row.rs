@@ -3,7 +3,9 @@
 use std::ops::RangeInclusive;
 
 use egui::{Label, Response, Ui};
-use silmaril_settings::{Curve, Settings, Shortcuts, SourceHeight, Spline};
+use silmaril_settings::{
+    Choice, Curve, Scale, SettingKey, Settings, Shortcuts, Slot, SourceHeight, Spline, Unit, file_name, found_words,
+};
 
 use super::{
     kit::{
@@ -21,13 +23,7 @@ use super::{
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
-use crate::domain::{
-    choice::Choice,
-    no_effect,
-    setting_catalog::SettingKey,
-    setting_key::{Scale, Slot, Unit, file_name},
-    step::found_words,
-};
+use crate::domain::no_effect;
 
 const PERCENT_WIDTH: f32 = 56.0;
 const UNIT_WIDTH: f32 = 72.0;
@@ -63,7 +59,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut 
                 Slot::Choice(value) => choice(ui, key, value, state),
                 Slot::Curve(value) => vec![curve(ui, key, value)],
                 Slot::Card(value) => card(ui, key, value, &state.machine.graphics_cards),
-                Slot::Keys(value) => vec![keys(ui, value, setting.label)],
+                Slot::Shortcut(value) => vec![keys(ui, value, setting.label)],
                 Slot::File(value) => file(ui, value, state, intents),
                 Slot::Order(_) => {
                     ui.label(theme::text(key.shown_value(&state.settings), theme::SM, Weight::Regular));

@@ -1,6 +1,7 @@
 //! The top of the panel: which window, on or off, what happens now, and what is looked at.
 
 use egui::{Align, Key, Layout, Modifiers, Ui};
+use silmaril_settings::{SettingKey, ViewMode};
 
 use super::{
     kit::{
@@ -17,7 +18,6 @@ use super::{
     theme::{self, Weight},
     update_row,
 };
-use crate::domain::{setting_catalog::SettingKey, view_mode::ViewMode};
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     title_row(ui, state, intents);
@@ -76,7 +76,7 @@ fn power_button(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) 
     if start.clicked() {
         // Whoever presses Start wants to see the effect.
         if ViewMode::of(&state.settings) == ViewMode::Original {
-            ViewMode::Enhanced.apply(&mut state.settings);
+            ViewMode::Result.apply(&mut state.settings);
         }
         intents.push(Intent::Start);
     }
@@ -135,7 +135,7 @@ fn view_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         }
     });
 
-    if ViewMode::of(&state.settings) == ViewMode::Split {
+    if ViewMode::of(&state.settings) == ViewMode::BeforeAndAfter {
         setting_row::show(ui, SettingKey::ComparePosition, state, intents);
     }
 }

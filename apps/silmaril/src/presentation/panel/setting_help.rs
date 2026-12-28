@@ -1,11 +1,9 @@
 //! The tooltips, built from the words of the catalog: none is written here for one setting alone.
 
-use silmaril_settings::Settings;
+use silmaril_settings::{ChoiceOption, Cost, SettingKey, Settings, Slot, Step};
 
 use super::{kit::tooltip::Help, state::PanelState};
-use crate::domain::{
-    choice::ChoiceOption, cost::Cost, session::StepTime, setting_catalog::SettingKey, setting_key::Slot, step::Step,
-};
+use crate::domain::session::StepTime;
 
 pub fn of_setting(key: SettingKey, state: &PanelState) -> Help {
     let setting = key.definition();

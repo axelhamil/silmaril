@@ -1,6 +1,6 @@
 use crate::{
-    application::{error::AppResult, services::live_settings::LiveSettings},
-    domain::setting_catalog::SettingKey,
+    application::{error::SettingsResult, services::live_settings::LiveSettings},
+    domain::catalog::SettingKey,
 };
 
 pub struct UpdateSetting {
@@ -18,7 +18,7 @@ impl UpdateSetting {
         Self { settings }
     }
 
-    pub fn execute(&self, key: &str, value: &str) -> AppResult<UpdatedSetting> {
+    pub fn execute(&self, key: &str, value: &str) -> SettingsResult<UpdatedSetting> {
         let key = SettingKey::parse(key)?;
         let mut settings = self.settings.current()?;
 

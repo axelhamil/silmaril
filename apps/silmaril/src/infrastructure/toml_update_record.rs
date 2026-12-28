@@ -10,7 +10,7 @@ use silmaril_kit::atomic_file;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        ports::UpdateRecordRepository,
+        ports::update_record_repository::UpdateRecordRepository,
     },
     domain::update::UpdateRecord,
 };
