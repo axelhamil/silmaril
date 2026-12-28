@@ -52,7 +52,7 @@ A window at least 860 px wide shows 2 columns, the steps on the right. A narrowe
 2. Press **Start**. That is the only on and off: **Stop** gives the original back.
 3. Under **Presets**, pick the one that matches the video. Each says what it is best for and what it costs.
 
-The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. Its **RTX Video** line says whether NVIDIA's package is installed, installs it once you agree to the licence, and names the reason when FSR 1 stands in. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**. **Save a picture** keeps what you see, comparison and figures included.
+The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. Its **RTX Video** line says whether NVIDIA's package is installed, installs it once you agree to the licence, and names the reason when FSR 1 stands in. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Compare** and **Original** choose what you look at; **Compare** adds the **Split position**. **Save a picture** keeps what you see, comparison and figures included.
 
 **Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, edge smoothing, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
@@ -153,7 +153,7 @@ At 0 or `off`, a pass does not run.
 
 Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` and `color.shadows` (lifts or crushes them) from -1 to 1, `color.saturation` and `color.vibrance` (dull colours only) from -1 to 2. `color.brightness` is a gamma: black and white stay where they are.
 
-The settings below are finer, and all neutral by default. They work after the ones above, in this order: light, colours, look.
+The settings below are finer, and all neutral by default. They work after the ones above, in this order: light, colours, LUT (`.cube` file).
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
@@ -166,8 +166,8 @@ The settings below are finer, and all neutral by default. They work after the on
 | `mixer.<colour>-hue`, `-saturation`, `-light` | -1 to 1 | 0 | One colour alone: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
 | `wheels.<part>-hue`, `-saturation`, `-light` | 0 to 360, 0 to 1, -1 to 1 | 0 | A colour and a light for the `shadows`, the `midtones`, the `highlights` or everything (`global`) |
 | `primaries.<primary>-hue`, `-saturation` | -1 to 1 | 0 | What `red`, `green` and `blue` are, in the whole picture. |
-| `lut.file` | `none`, a full path | `none` | Look of a `.cube` file, 3D, up to 129 steps a side. A file that is not one is left out, and the panel says why |
-| `lut.strength` | 0 to 1 | 1 | How much of the look is mixed in |
+| `lut.file` | `none`, a full path | `none` | 3D LUT from a `.cube` file, up to 129 steps a side. A file that is not one is left out, and the panel says why |
+| `lut.strength` | 0 to 1 | 1 | How much of the LUT is mixed in |
 | `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | How the file expects the picture: as on a screen, as a film scan, or in HDR |
 
 A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.

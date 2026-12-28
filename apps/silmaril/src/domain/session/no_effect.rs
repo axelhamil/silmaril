@@ -25,7 +25,7 @@ fn waits_for(key: SettingKey, settings: &Settings) -> Option<&'static str> {
     }
 
     match key {
-        Key::ComparePosition => tells(!settings.compare.enabled, "Before and after is off."),
+        Key::ComparePosition => tells(!settings.compare.enabled, "Compare is off."),
         Key::EdgeThreshold => tells(detail.edge_smoothing == 0.0, "Edge smoothing is at 0%."),
         Key::DebandRange => tells(detail.deband == 0.0, "Deband is at 0%."),
         Key::GrainSize | Key::GrainColor => tells(detail.grain == 0.0, "Film grain is at 0%."),
@@ -38,7 +38,7 @@ fn waits_for(key: SettingKey, settings: &Settings) -> Option<&'static str> {
             tells(neural.passes == 1, "there is only 1 pass.")
                 .or(tells(!repeat.custom, "Settings of their own is off."))
         }
-        Key::LutStrength | Key::LutInput => tells(settings.lut.file.is_empty(), "no look file is chosen."),
+        Key::LutStrength | Key::LutInput => tells(settings.lut.file.is_empty(), "no LUT file is chosen."),
         Key::WheelShadowsHue => tells(wheels.shadows_saturation == 0.0, "the strength of the shadows is at 0%."),
         Key::WheelMidtonesHue => tells(wheels.midtones_saturation == 0.0, "the strength of the mid tones is at 0%."),
         Key::WheelHighlightsHue => {

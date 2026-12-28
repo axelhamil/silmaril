@@ -91,7 +91,7 @@ fn graded() -> PanelState {
     settings.curves.luma = "0 0, 0.25 0.18, 0.75 0.84, 1 1".parse().expect("a curve");
     settings.wheels.shadows_hue = 210.0;
     settings.wheels.shadows_saturation = 0.3;
-    settings.lut.file = "/home/someone/looks/Evening film.cube".to_owned();
+    settings.lut.file = "/home/someone/luts/Evening film.cube".to_owned();
     state
 }
 
@@ -214,7 +214,7 @@ fn shots() -> Vec<Shot> {
             name: "25-color",
             state: graded(),
             act: |panel| {
-                for fold in ["Look from a file", "Color wheels", "Curves"] {
+                for fold in ["LUT from a file", "Color wheels", "Curves"] {
                     scroll_to(panel, fold);
                     panel.get_by_role_and_label(Role::Button, fold).click();
                     panel.run_steps(20);

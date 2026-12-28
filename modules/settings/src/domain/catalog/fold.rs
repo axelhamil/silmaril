@@ -49,7 +49,7 @@ impl Fold {
             Self::MixerLights => "Light of each color",
             Self::Wheels => "Color wheels",
             Self::Primaries => "Primary colors",
-            Self::Lut => "Look from a file",
+            Self::Lut => "LUT from a file",
             Self::GrainParts => "Shape of the grain",
         }
     }

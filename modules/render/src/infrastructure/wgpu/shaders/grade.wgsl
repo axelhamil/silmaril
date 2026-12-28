@@ -1,4 +1,4 @@
-// The color step in one pass: a matrix on linear colors, a curve for each channel, the hues, the saturation, a look.
+// The color step in one pass: a matrix on linear colors, a curve for each channel, the hues, the saturation, a LUT.
 //
 // `to_hsy`, `from_hsy` and `turn_hues` are ports of the video style of RGB_TO_HSY and GradingHueCurve of OpenColorIO:
 // https://github.com/AcademySoftwareFoundation/OpenColorIO/tree/592a122b37467c3376f2387fbbdbe7b571fad39f
@@ -12,14 +12,14 @@ struct Grade {
   // Rows of the matrix of the light, on linear colors, then of the turn of the hues, on colors as they are written.
   light: array<vec4f, 3>,
   turn: array<vec4f, 3>,
-  // Of the look, from what comes in to its place in the table.
+  // Of the LUT, from what comes in to its place in the table.
   lut_low: vec4f,
   lut_scale: vec4f,
   saturation: f32,
   vibrance: f32,
   has_hues: u32,
   lut_strength: f32,
-  // Along each side of its table. 0 without a look.
+  // Along each side of its table. 0 without a LUT.
   lut_size: u32,
   lut_input: u32,
   unused_1: u32,

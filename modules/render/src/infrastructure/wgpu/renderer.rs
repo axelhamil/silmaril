@@ -130,16 +130,16 @@ impl Renderer {
         }
     }
 
-    /// Where the look of the file stands. The picture goes without it until it runs. `None` when none is asked for.
-    pub fn look_state(&self) -> Option<EngineState> {
-        self.grading.as_ref()?.look_state()
+    /// Where the LUT of the file stands. The picture goes without it until it runs. `None` when none is asked for.
+    pub fn lut_state(&self) -> Option<EngineState> {
+        self.grading.as_ref()?.lut_state()
     }
 
     /// Whether something the settings ask for is still loading: the same frame will look different once it is there.
     pub fn is_loading(&self) -> bool {
         let restore = self.restore.as_ref().map(Loader::state);
 
-        [self.neural_state(), Some(self.upscaler_state()), restore, self.look_state()]
+        [self.neural_state(), Some(self.upscaler_state()), restore, self.lut_state()]
             .contains(&Some(EngineState::Loading))
     }
 

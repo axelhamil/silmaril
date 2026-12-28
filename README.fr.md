@@ -41,7 +41,7 @@
 - **Anime4K**, facultatif, un agrandisseur pour les dessins animés qui sait aussi raffermir les traits flous, sur toute carte graphique.
 - **La vraie hauteur de la vidéo**, trouvée toute seule : elle suit la qualité choisie dans le lecteur.
 - **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
-- **Dégradés en bandes, grain et couleurs**, jusqu'aux courbes, au mélangeur de couleurs, aux roues chromatiques et aux rendus `.cube`, et une vue partagée pour comparer avec l'original.
+- **Dégradés en bandes, grain et couleurs**, jusqu'aux courbes, au mélangeur de couleurs, aux roues chromatiques et aux LUTs `.cube`, et une vue partagée pour comparer avec l'original.
 
 Il est fait pour la vidéo, pas pour les jeux. Pour les jeux sous Windows, voyez [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), un projet distinct : les deux se complètent.
 

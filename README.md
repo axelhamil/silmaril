@@ -41,7 +41,7 @@
 - **Anime4K**, optional, an upscaler for cartoons and anime that can also firm up soft lines, on any graphics card.
 - **The real height of the video**, found by itself: it follows the quality you pick in the player.
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
-- **Banding, grain and colours**, down to curves, a colour mixer, colour wheels and `.cube` looks, and a split view to compare with the original.
+- **Banding, grain and colours**, down to curves, a colour mixer, colour wheels and `.cube` LUTs, and a split view to compare with the original.
 
 It is made for video, not for games. For games on Windows, see [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), a separate project: the two complement each other.
 

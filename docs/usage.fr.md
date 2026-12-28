@@ -52,7 +52,7 @@ Une fenêtre d'au moins 860 px de large montre 2 colonnes, les étapes à droite
 2. Cliquez sur **Start**. C'est le seul marche et arrêt : **Stop** rend l'original.
 3. Sous **Presets**, prenez celui qui correspond à la vidéo. Chacun dit à quoi il sert et ce qu'il coûte.
 
-La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarrage), **On** (actif) ou **Waiting** (la vidéo est couverte ou hors de l'écran). Sa ligne **DLSS 5** dit pourquoi le réseau ne tourne pas et propose le remède : **Import**, **Turn on** ou **Try again**. Sa ligne **RTX Video** dit si le paquet de NVIDIA est installé, l'installe une fois la licence acceptée, et donne la raison quand FSR 1 prend sa place. Pendant que l'effet tourne, la carte montre le temps d'une image face au temps permis, à votre limite d'images, ou sinon à 60 images par seconde. Au-delà, des images sont sautées. **Result**, **Before and after** et **Original** choisissent ce que vous regardez ; **Before and after** ajoute **Split position**. **Save a picture** garde ce que vous voyez, comparaison et chiffres compris.
+La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarrage), **On** (actif) ou **Waiting** (la vidéo est couverte ou hors de l'écran). Sa ligne **DLSS 5** dit pourquoi le réseau ne tourne pas et propose le remède : **Import**, **Turn on** ou **Try again**. Sa ligne **RTX Video** dit si le paquet de NVIDIA est installé, l'installe une fois la licence acceptée, et donne la raison quand FSR 1 prend sa place. Pendant que l'effet tourne, la carte montre le temps d'une image face au temps permis, à votre limite d'images, ou sinon à 60 images par seconde. Au-delà, des images sont sautées. **Result**, **Compare** et **Original** choisissent ce que vous regardez ; **Compare** ajoute **Split position**. **Save a picture** garde ce que vous voyez, comparaison et chiffres compris.
 
 **Fine tuning** est facultatif. Ses 9 étapes suivent l'image, de haut en bas : source, lissage des bords, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Chacune dit ce qu'elle coûte et combien de réglages vous avez changés ; **Open all** et **Close all** les déplient. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
 
@@ -153,7 +153,7 @@ Ce que le réseau a changé, son image moins la source, peut être façonné ava
 
 Neutres à 0. `color.brightness` (luminosité) et `color.warmth` (chaleur) vont de -2 à 2, `color.contrast` (contraste) et `color.shadows` (éclaircit les ombres ou les bouche) de -1 à 1, `color.saturation` (saturation) et `color.vibrance` (vibrance, couleurs ternes seulement) de -1 à 2. `color.brightness` est un gamma : le noir et le blanc restent à leur place.
 
-Les réglages ci-dessous sont plus fins, et tous neutres par défaut. Ils agissent après les précédents, dans cet ordre : lumière, couleurs, rendu.
+Les réglages ci-dessous sont plus fins, et tous neutres par défaut. Ils agissent après les précédents, dans cet ordre : lumière, couleurs, LUT (fichier `.cube`).
 
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
@@ -166,8 +166,8 @@ Les réglages ci-dessous sont plus fins, et tous neutres par défaut. Ils agisse
 | `mixer.<couleur>-hue`, `-saturation`, `-light` | -1 à 1 | 0 | Une seule couleur : `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
 | `wheels.<partie>-hue`, `-saturation`, `-light` | 0 à 360, 0 à 1, -1 à 1 | 0 | Une couleur et une lumière pour les ombres (`shadows`), les tons moyens (`midtones`), les hautes lumières (`highlights`) ou toute l'image (`global`) |
 | `primaries.<primaire>-hue`, `-saturation` | -1 à 1 | 0 | Ce que sont le rouge, le vert et le bleu (`red`, `green`, `blue`) dans toute l'image. |
-| `lut.file` | `none`, un chemin complet | `none` | Rendu d'un fichier `.cube`, en 3D, jusqu'à 129 pas par côté. Un fichier qui n'en est pas un est ignoré, et le panneau dit pourquoi |
-| `lut.strength` | 0 à 1 | 1 | Part du rendu mélangée à l'image |
+| `lut.file` | `none`, un chemin complet | `none` | LUT 3D d'un fichier `.cube`, jusqu'à 129 pas par côté. Un fichier qui n'en est pas un est ignoré, et le panneau dit pourquoi |
+| `lut.strength` | 0 à 1 | 1 | Part de la LUT mélangée à l'image |
 | `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | Ce que le fichier attend : une image d'écran, de film numérisé ou HDR |
 
 Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.

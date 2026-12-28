@@ -85,8 +85,8 @@ pub enum Intent {
     },
     DeletePreset(String),
     ImportModel,
-    /// Opens the window that chooses a look.
-    ChooseLook,
+    /// Opens the window that chooses a LUT.
+    ChooseLut,
     /// The user agreed to the licence of NVIDIA.
     InstallRtxVideo,
     FinishGuide,
@@ -115,9 +115,9 @@ impl PanelState {
         self.session.as_ref()?.upscaler_problem(self.settings.upscaler)
     }
 
-    /// Why the chosen look is not applied, when it is not.
-    pub fn look_problem(&self) -> Option<&str> {
-        self.session.as_ref()?.look_off.as_deref()
+    /// Why the chosen LUT is not applied, when it is not.
+    pub fn lut_problem(&self) -> Option<&str> {
+        self.session.as_ref()?.lut_off.as_deref()
     }
 
     /// Takes settings that come from elsewhere, as a change of its own.
@@ -182,7 +182,7 @@ impl PanelState {
             Signal::UpdateFound(version) => self.update = Some(version),
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
             Signal::NoOpticalFlow => self.machine.lacks_optical_flow = true,
-            Signal::SettingsChanged | Signal::PresetsChanged | Signal::LookChosen(_) => {}
+            Signal::SettingsChanged | Signal::PresetsChanged | Signal::LutChosen(_) => {}
         }
     }
 

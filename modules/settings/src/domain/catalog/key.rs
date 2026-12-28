@@ -321,7 +321,7 @@ mod tests {
         assert_eq!(SettingKey::CurveLuma.shown_value(&settings), "3 points");
         assert!(SettingKey::CurveLuma.write_text(&mut settings, "0 0").is_err());
 
-        SettingKey::LutFile.write_text(&mut settings, "/looks/warm.cube").expect("a full path");
+        SettingKey::LutFile.write_text(&mut settings, "/luts/warm.cube").expect("a full path");
         assert_eq!(SettingKey::LutFile.shown_value(&settings), "warm.cube");
         assert!(SettingKey::LutFile.write_text(&mut settings, "warm.cube").is_err());
 

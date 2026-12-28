@@ -135,7 +135,7 @@ fn view_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         }
     });
 
-    if ViewMode::of(&state.settings) == ViewMode::BeforeAndAfter {
+    if ViewMode::of(&state.settings) == ViewMode::Compare {
         setting_row::show(ui, SettingKey::ComparePosition, state, intents);
     }
 }

@@ -1,4 +1,4 @@
-//! Reads the look of a `.cube` file, the format of Adobe and Resolve. The file comes from anywhere: nothing in it is
+//! Reads the LUT of a `.cube` file, the format of Adobe and Resolve. The file comes from anywhere: nothing in it is
 //! trusted, and no size is allocated before it is checked.
 
 use std::fs::File;
@@ -30,7 +30,7 @@ impl Cube {
         let about = std::fs::metadata(path).context("the file cannot be read")?;
         // A pipe or a device would never end.
         ensure!(about.is_file(), "this is not a file");
-        ensure!(about.len() <= LARGEST_FILE, "the file is too large for a look");
+        ensure!(about.len() <= LARGEST_FILE, "the file is too large for a LUT");
 
         let mut text = String::new();
         let file = File::open(path).context("the file cannot be read")?;
@@ -47,7 +47,7 @@ impl Cube {
             let (word, rest) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
             match word {
                 "TITLE" => {}
-                "LUT_1D_SIZE" => bail!("this look has a single curve per color, and only 3D looks are read"),
+                "LUT_1D_SIZE" => bail!("this LUT has a single curve per color, and only 3D LUTs are read"),
                 "LUT_3D_SIZE" => {
                     let steps: usize = rest.trim().parse().context("its size is not a number")?;
                     ensure!(SIZES.contains(&steps), "its size is not from {} to {}", SIZES.start(), SIZES.end());
@@ -108,12 +108,12 @@ mod tests {
     }
 
     #[test]
-    fn a_look_is_read_with_red_first() {
-        let look = Cube::parse(&cube(3)).expect("a look");
+    fn a_lut_is_read_with_red_first() {
+        let lut = Cube::parse(&cube(3)).expect("a LUT");
 
-        assert_eq!((look.size, look.levels.len()), (3, 27));
-        assert_eq!(look.levels[1], [0.5, 0.0, 0.0, 1.0]);
-        assert_eq!(look.levels[9], [0.0, 0.0, 0.5, 1.0]);
+        assert_eq!((lut.size, lut.levels.len()), (3, 27));
+        assert_eq!(lut.levels[1], [0.5, 0.0, 0.0, 1.0]);
+        assert_eq!(lut.levels[9], [0.0, 0.0, 0.5, 1.0]);
     }
 
     #[test]
@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn only_a_regular_file_with_its_full_path_is_opened() {
-        for path in ["look.cube", "/dev/zero", "/tmp", "/nowhere/look.cube"] {
+        for path in ["lut.cube", "/dev/zero", "/tmp", "/nowhere/lut.cube"] {
             assert!(Cube::read(Path::new(path)).is_err(), "{path}");
         }
     }

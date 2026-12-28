@@ -4,17 +4,17 @@ use crate::domain::settings::Settings;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewMode {
     Result,
-    BeforeAndAfter,
+    Compare,
     Original,
 }
 
 impl ViewMode {
-    pub const ALL: [Self; 3] = [Self::Result, Self::BeforeAndAfter, Self::Original];
+    pub const ALL: [Self; 3] = [Self::Result, Self::Compare, Self::Original];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Result => "Result",
-            Self::BeforeAndAfter => "Before and after",
+            Self::Compare => "Compare",
             Self::Original => "Original",
         }
     }
@@ -22,9 +22,7 @@ impl ViewMode {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Result => "Shows the enhanced video.",
-            Self::BeforeAndAfter => {
-                "Shows the original on the left and the result on the right, with a line you can move."
-            }
+            Self::Compare => "Shows the original on the left and the result on the right, with a line you can move.",
             Self::Original => "Shows the video untouched, without stopping. Handy for a quick look.",
         }
     }
@@ -32,13 +30,13 @@ impl ViewMode {
     pub fn of(settings: &Settings) -> Self {
         match (settings.enabled, settings.compare.enabled) {
             (false, _) => Self::Original,
-            (true, true) => Self::BeforeAndAfter,
+            (true, true) => Self::Compare,
             (true, false) => Self::Result,
         }
     }
 
     pub fn apply(self, settings: &mut Settings) {
         settings.enabled = self != Self::Original;
-        settings.compare.enabled = self == Self::BeforeAndAfter;
+        settings.compare.enabled = self == Self::Compare;
     }
 }

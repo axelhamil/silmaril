@@ -58,7 +58,7 @@ fn proof(key: SettingKey) -> Proof {
     const REPEATED: &[(SettingKey, &str)] = &[NEURAL, TWICE, APART];
     const FREE_COLORS: (SettingKey, &str) = (SettingKey::KeepColors, "0");
     const GRAINY: &[(SettingKey, &str)] = &[(SettingKey::Grain, "1")];
-    const LOOK: &[(SettingKey, &str)] = &[(SettingKey::LutFile, "a file")];
+    const LUT: &[(SettingKey, &str)] = &[(SettingKey::LutFile, "a file")];
 
     let (to, under, shows): (_, &'static [_], _) = match key {
         Key::Enabled => ("off", &[COLORED], Picture),
@@ -150,8 +150,8 @@ fn proof(key: SettingKey) -> Proof {
         | Key::PrimaryBlueHue
         | Key::PrimaryBlueSaturation => ("0.3", &[], Picture),
         Key::LutFile => ("a file", &[], Picture),
-        Key::LutStrength => ("0.5", LOOK, Picture),
-        Key::LutInput => ("cineon", LOOK, Picture),
+        Key::LutStrength => ("0.5", LUT, Picture),
+        Key::LutInput => ("cineon", LUT, Picture),
         Key::Grain => ("0.2", &[], FirstFrame),
         Key::GrainSize => ("3", GRAINY, FirstFrame),
         Key::GrainColor => ("1", GRAINY, FirstFrame),
@@ -182,20 +182,20 @@ fn untouched() -> Settings {
     settings
 }
 
-fn write(settings: &mut Settings, key: SettingKey, text: &str, look: &str) {
-    let text = if key == SettingKey::LutFile { look } else { text };
+fn write(settings: &mut Settings, key: SettingKey, text: &str, lut: &str) {
+    let text = if key == SettingKey::LutFile { lut } else { text };
     key.write_text(settings, text).unwrap_or_else(|error| panic!("{error}"));
 }
 
 /// Without and with the setting moved.
-fn pair(key: SettingKey, look: &str) -> (Settings, Settings) {
+fn pair(key: SettingKey, lut: &str) -> (Settings, Settings) {
     let Proof { to, under, .. } = proof(key);
     let mut before = untouched();
     for (other, value) in under {
-        write(&mut before, *other, value, look);
+        write(&mut before, *other, value, lut);
     }
     let mut after = before.clone();
-    write(&mut after, key, to, look);
+    write(&mut after, key, to, lut);
 
     (before, after)
 }
@@ -218,7 +218,7 @@ fn a_setting_that_waits_for_another_says_so() {
     };
 
     for key in SettingKey::ALL.iter().copied() {
-        let (before, after) = pair(key, "/looks/warm.cube");
+        let (before, after) = pair(key, "/luts/warm.cube");
         assert_eq!(why(key, &after), None, "{} is proven where it has an effect", key.name());
 
         let is_told = |setting: &(SettingKey, &str)| {
@@ -243,7 +243,7 @@ fn a_moved_setting_is_kept_by_files_and_presets() {
     let file = TomlSettings::new(folder.path().join("settings.toml"));
 
     for key in SettingKey::ALL.iter().copied() {
-        let (before, after) = pair(key, "/looks/warm.cube");
+        let (before, after) = pair(key, "/luts/warm.cube");
         assert_ne!(key.value_text(&before), key.value_text(&after), "{}", key.name());
 
         file.save(&after).expect("saved");
@@ -371,7 +371,7 @@ fn difference(one: &[u8], other: &[u8]) -> (f64, u8) {
     (total as f64 / steps.len() as f64, steps.into_iter().max().unwrap_or(0))
 }
 
-fn looks_file(folder: &tempfile::TempDir) -> String {
+fn lut_file(folder: &tempfile::TempDir) -> String {
     let path = folder.path().join("warm.cube");
     let mut file = std::fs::File::create(&path).expect("created");
     writeln!(file, "LUT_3D_SIZE 2").expect("written");
@@ -396,13 +396,13 @@ fn every_setting_changes_the_picture_while_it_runs() -> anyhow::Result<()> {
         return Ok(());
     };
     let folder = tempfile::tempdir()?;
-    let look = looks_file(&folder);
+    let lut = lut_file(&folder);
     let mut bench = Bench::new(gpu)?;
     let (mut idle, mut skipped) = (Vec::new(), Vec::new());
 
     for key in SettingKey::ALL.iter().copied() {
         let shows = proof(key).shows;
-        let (before, after) = pair(key, &look);
+        let (before, after) = pair(key, &lut);
         if [Shows::Rate, Shows::Elsewhere].contains(&shows) {
             continue;
         }

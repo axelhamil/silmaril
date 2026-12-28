@@ -19,7 +19,7 @@ const STEPS: usize = 1024;
 /// And the circle of the hues.
 const HUES: usize = 360;
 
-/// Whether the settings ask for something. A look that cannot be read is only known later.
+/// Whether the settings ask for something. A LUT that cannot be read is only known later.
 pub(crate) fn has_grade(settings: &Settings) -> bool {
     let Settings { color, tone, curves, mixer, wheels, primaries, lut, .. } = settings;
 
@@ -57,13 +57,13 @@ struct Uniform {
 pub(crate) struct Grading {
     pass: DrawPass,
     layout: wgpu::BindGroupLayout,
-    look: Look,
+    file: LutFile,
     bound: Option<(Settings, wgpu::BindGroup)>,
 }
 
 /// The file of the settings, read on a thread of its own.
-struct Look {
-    file: String,
+struct LutFile {
+    path: String,
     load: Option<BackgroundLoad<Cube>>,
     state: EngineState,
     /// Without its levels, once they are in `buffer`.
@@ -75,31 +75,31 @@ impl Grading {
     pub fn new(device: &wgpu::Device, passes: &Passes) -> Self {
         let layout = buffers_layout(device, wgpu::ShaderStages::FRAGMENT, &[true, true]);
         let pass = passes.create_draw(device, "color", shader!("grade"), WORKING_FORMAT, &[&layout]);
-        Self { pass, layout, look: Look::none(), bound: None }
+        Self { pass, layout, file: LutFile::none(), bound: None }
     }
 
-    /// Where the look of the file stands. `None` when the settings ask for none.
-    pub fn look_state(&self) -> Option<EngineState> {
-        (!self.look.file.is_empty()).then(|| self.look.state.clone())
+    /// Where the LUT of the file stands. `None` when the settings ask for none.
+    pub fn lut_state(&self) -> Option<EngineState> {
+        (!self.file.path.is_empty()).then(|| self.file.state.clone())
     }
 
     /// Follows the settings. Nothing is worked out again while they stay the same.
     pub fn follow(&mut self, device: &wgpu::Device, settings: &Settings) {
-        let has_new_look = self.look.follow(device, &settings.lut);
+        let has_new_lut = self.file.follow(device, &settings.lut);
         let is_bound = self.bound.as_ref().is_some_and(|(bound, _)| is_same_grade(bound, settings));
-        if is_bound && !has_new_look {
+        if is_bound && !has_new_lut {
             return;
         }
 
-        let uniform = uniform(settings, self.look.cube.as_ref());
+        let uniform = uniform(settings, self.file.cube.as_ref());
         let curves = bake_channels(settings);
         let hues = bake_hues(&settings.mixer);
         let mut bytes = bytemuck::bytes_of(&uniform).to_vec();
         bytes.extend_from_slice(bytemuck::cast_slice(&curves));
         bytes.extend_from_slice(bytemuck::cast_slice(&hues));
         let params = buffer(device, "grade", &bytes);
-        let none = buffer(device, "no look", &[0; 16]);
-        let levels = self.look.buffer.as_ref().unwrap_or(&none);
+        let none = buffer(device, "no LUT", &[0; 16]);
+        let levels = self.file.buffer.as_ref().unwrap_or(&none);
         self.bound = Some((settings.clone(), bind_buffers(device, &self.layout, &[&params, levels])));
     }
 
@@ -111,16 +111,16 @@ impl Grading {
     }
 }
 
-impl Look {
+impl LutFile {
     fn none() -> Self {
-        Self { file: String::new(), load: None, state: EngineState::Running, cube: None, buffer: None }
+        Self { path: String::new(), load: None, state: EngineState::Running, cube: None, buffer: None }
     }
 
-    /// Whether another look is there, or gone.
+    /// Whether another LUT is there, or gone.
     fn follow(&mut self, device: &wgpu::Device, lut: &Lut) -> bool {
         let is_busy = self.load.as_ref().is_some_and(BackgroundLoad::is_busy);
         // A load is never dropped before it is over: the frame would wait for it.
-        if self.file != lut.file && !is_busy {
+        if self.path != lut.file && !is_busy {
             *self = Self::open(&lut.file);
             return true;
         }
@@ -132,15 +132,15 @@ impl Look {
     }
 
     fn open(file: &str) -> Self {
-        let look = Self { file: file.to_owned(), ..Self::none() };
+        let opened = Self { path: file.to_owned(), ..Self::none() };
         if file.is_empty() {
-            return look;
+            return opened;
         }
 
         let path = file.to_owned();
-        match BackgroundLoad::start("look", move || Cube::read(Path::new(&path))) {
-            Ok(load) => Self { load: Some(load), state: EngineState::Loading, ..look },
-            Err(error) => Self { state: EngineState::Unavailable(error.to_string()), ..look },
+        match BackgroundLoad::start("lut", move || Cube::read(Path::new(&path))) {
+            Ok(load) => Self { load: Some(load), state: EngineState::Loading, ..opened },
+            Err(error) => Self { state: EngineState::Unavailable(error.to_string()), ..opened },
         }
     }
 
@@ -148,12 +148,12 @@ impl Look {
         match loaded {
             Ok(mut cube) => {
                 let levels = std::mem::take(&mut cube.levels);
-                self.buffer = Some(buffer(device, "look", bytemuck::cast_slice(&levels)));
+                self.buffer = Some(buffer(device, "lut", bytemuck::cast_slice(&levels)));
                 self.cube = Some(cube);
                 self.state = EngineState::Running;
             }
             Err(error) => {
-                log::warn!("the look {} is left out: {error:#}", self.file);
+                log::warn!("the LUT {} is left out: {error:#}", self.path);
                 self.state = EngineState::Unavailable(error.to_string());
             }
         }

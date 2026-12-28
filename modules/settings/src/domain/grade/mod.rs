@@ -114,7 +114,7 @@ pub enum LutInput {
     Pq,
 }
 
-/// A look from a `.cube` file.
+/// A LUT from a `.cube` file.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Lut {

@@ -301,7 +301,7 @@ impl<'a> FrameLoop<'a> {
             is_neural_loading: neural == Some(EngineState::Loading),
             neural_off: neural_off(neural),
             upscaler_off: upscaler_off(self.renderer.upscaler_state()),
-            look_off: self.renderer.look_state().and_then(look_off),
+            lut_off: self.renderer.lut_state().and_then(lut_off),
             times: step_times(&self.renderer),
         });
     }
@@ -344,8 +344,8 @@ fn upscaler_off(state: EngineState) -> Option<String> {
     }
 }
 
-/// Why the look the settings ask for is not applied.
-fn look_off(state: EngineState) -> Option<String> {
+/// Why the LUT the settings ask for is not applied.
+fn lut_off(state: EngineState) -> Option<String> {
     match state {
         EngineState::Running | EngineState::Loading => None,
         EngineState::Unavailable(reason) => Some(reason),

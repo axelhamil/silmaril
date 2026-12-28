@@ -125,7 +125,7 @@ impl PanelController {
             match signal {
                 Signal::SettingsChanged if self.unsaved_since.is_none() => self.read_settings(),
                 Signal::PresetsChanged => self.read_presets(),
-                Signal::LookChosen(path) => {
+                Signal::LutChosen(path) => {
                     self.state.settings.lut.file = path;
                     self.on_settings_changed();
                 }
@@ -277,7 +277,7 @@ impl PanelController {
                 self.change_presets(|use_cases| use_cases.delete_preset.execute(&name));
             }
             Intent::ImportModel => self.import_model(),
-            Intent::ChooseLook => self.choose_look(),
+            Intent::ChooseLut => self.choose_lut(),
             Intent::InstallRtxVideo => self.install_rtx_video(),
             Intent::FinishGuide => self.finish_guide(),
             Intent::TakeScreenshot => self.take_screenshot(),
@@ -371,15 +371,15 @@ impl PanelController {
         });
     }
 
-    fn choose_look(&self) {
+    fn choose_lut(&self) {
         let choice =
-            rfd::AsyncFileDialog::new().set_title("Choose a look").add_filter("Look", &["cube", "CUBE"]).pick_file();
+            rfd::AsyncFileDialog::new().set_title("Choose a LUT").add_filter("LUT", &["cube", "CUBE"]).pick_file();
         let emit = self.emit.clone();
 
         thread::spawn(move || {
             let Some(file) = pollster::block_on(choice) else { return };
             emit(match file.path().to_str() {
-                Some(path) => Signal::LookChosen(path.to_owned()),
+                Some(path) => Signal::LutChosen(path.to_owned()),
                 None => Signal::Failed("the name of this file cannot be written in the settings".to_owned()),
             });
         });

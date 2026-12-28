@@ -101,9 +101,9 @@ fn black_white_and_grey_survive_a_grade_of_the_hues() -> anyhow::Result<()> {
 }
 
 #[test]
-fn a_look_is_applied_and_a_broken_one_is_left_out() -> anyhow::Result<()> {
+fn a_lut_is_applied_and_a_broken_one_is_left_out() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
-    let folder = std::env::temp_dir().join(format!("silmaril-look-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("silmaril-lut-{}", std::process::id()));
     std::fs::create_dir_all(&folder)?;
     let corners = (0..8).map(|index| format!("{} {} {}\n", 1 - index % 2, 1 - index / 2 % 2, 1 - index / 4));
     let inverse = format!("LUT_3D_SIZE 2\n{}", corners.collect::<String>());
@@ -119,12 +119,12 @@ fn a_look_is_applied_and_a_broken_one_is_left_out() -> anyhow::Result<()> {
         let uploaded = upload(&gpu, &frame);
         let started = Instant::now();
         renderer.render(&gpu, &uploaded, &target)?;
-        while renderer.look_state() == Some(EngineState::Loading) {
-            assert!(started.elapsed() < Duration::from_secs(20), "the look never comes");
+        while renderer.lut_state() == Some(EngineState::Loading) {
+            assert!(started.elapsed() < Duration::from_secs(20), "the LUT never comes");
             std::thread::sleep(Duration::from_millis(5));
             renderer.render(&gpu, &uploaded, &target)?;
         }
-        anyhow::Ok((download(&gpu, &target)?, renderer.look_state()))
+        anyhow::Ok((download(&gpu, &target)?, renderer.lut_state()))
     };
     let (inverted, state) = draw(&good, LutInput::Srgb, 1.0)?;
     let (untouched, refused) = draw(&broken, LutInput::Srgb, 1.0)?;

@@ -97,7 +97,7 @@ fn curve(ui: &mut Ui, key: SettingKey, value: &mut Curve) -> Response {
 fn file(ui: &mut Ui, value: &mut String, state: &PanelState, intents: &mut Vec<Intent>) -> Vec<Response> {
     if !value.is_empty() {
         ui.add(Label::new(theme::text(file_name(value), theme::SM, Weight::Medium)).truncate());
-        if let Some(problem) = state.look_problem() {
+        if let Some(problem) = state.lut_problem() {
             ui.add(Label::new(theme::text(format!("Left out: {problem}."), theme::XS, Weight::Medium)).wrap());
         }
     }
@@ -105,7 +105,7 @@ fn file(ui: &mut Ui, value: &mut String, state: &PanelState, intents: &mut Vec<I
     ui.horizontal(|ui| {
         let choose = Button::new("Choose a file", Variant::Outline).small().show(ui);
         if choose.clicked() {
-            intents.push(Intent::ChooseLook);
+            intents.push(Intent::ChooseLut);
         }
         if !value.is_empty() && Button::new("Remove", Variant::Ghost).small().show(ui).clicked() {
             value.clear();

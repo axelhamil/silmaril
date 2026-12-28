@@ -146,9 +146,9 @@ pub fn with_long_messages() -> Vec<(&'static str, PanelState)> {
     upscaler.machine.rtx_video = RtxVideoPackage::Installed;
     let mut download = offered();
     download.receive(Signal::RtxVideoFailed(LONG_REASON.to_owned()));
-    let mut look = running(SessionStatus { look_off: reason(), ..status() });
-    look.settings.lut.file = format!("{LONG_REASON}.cube");
-    look.open_sections = [Section::Color].into();
+    let mut lut = running(SessionStatus { lut_off: reason(), ..status() });
+    lut.settings.lut.file = format!("{LONG_REASON}.cube");
+    lut.open_sections = [Section::Color].into();
     let mut unsupported = ready();
     unsupported.machine.neural_obstacle = reason();
     let mut title = ready();
@@ -160,7 +160,7 @@ pub fn with_long_messages() -> Vec<(&'static str, PanelState)> {
         ("neural", neural),
         ("upscaler", upscaler),
         ("download", download),
-        ("look", look),
+        ("lut", lut),
         ("unsupported", unsupported),
         ("title", title),
     ]
