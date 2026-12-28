@@ -2,8 +2,8 @@
 //!
 //! `cargo run --release -p silmaril-render --example render -- in.png out.png 3840x2160 --settings '{"detail":{"deband":0.5}}'`
 
-#[path = "../tests/support/mod.rs"]
-mod support;
+#[path = "../tests/support/transfer.rs"]
+mod transfer;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -17,7 +17,7 @@ use silmaril_neural::model;
 use silmaril_render::{EngineState, Gpu, Renderer};
 use silmaril_settings::Settings;
 
-use support::{FORMAT, Picture, create_target, download, upload};
+use transfer::{FORMAT, Picture, create_target, download, upload};
 
 #[derive(Parser)]
 struct Arguments {

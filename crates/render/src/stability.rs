@@ -74,14 +74,15 @@ impl Stability {
         let recalling = [&motion.vectors_layout, &recalled_layout];
         let remembering = [passes.readable_field(), &history_layout];
         let resolving = [&past_layout, passes.readable_field(), &motion.vectors_layout];
-        let network = shader!("network_history");
+        let taa = concat!(include_str!("shaders/motion_vectors.wgsl"), shader!("taa"));
+        let network = concat!(include_str!("shaders/motion_vectors.wgsl"), shader!("network_history"));
 
         Self {
             cut: CutDetector::new(device, passes),
             recall: passes.create_compute(device, "recall", network, &recalling),
             remember: passes.create_draw(device, "remember", network, WORKING_FORMAT, &remembering),
             difference: passes.create_draw(device, "difference", network, WORKING_FORMAT, &[]),
-            taa: passes.create_draw(device, "taa", shader!("taa"), WORKING_FORMAT, &resolving),
+            taa: passes.create_draw(device, "taa", taa, WORKING_FORMAT, &resolving),
             keep: passes.create_draw(device, "to_work", shader!("scale"), KEPT_FORMAT, &[]),
             motion,
             recalled_layout,
@@ -93,13 +94,13 @@ impl Stability {
     }
 
     /// Prepares the history of the next frame, and returns how much of it the antialiasing may keep: 0 when it has no
-    /// past.
-    pub fn follow(&mut self, gpu: &Gpu, settings: &Settings, key: Key) -> f32 {
+    /// past. `running` is the network of that frame: without one, what comes later does not follow what was seen before.
+    pub fn follow(&mut self, gpu: &Gpu, settings: &Settings, running: Option<Key>) -> f32 {
         let neural = &settings.neural;
-        if !is_wanted(neural) {
-            self.forget();
+        let Some(key) = running.filter(|_| is_wanted(neural)) else {
+            self.history = None;
             return 0.0;
-        }
+        };
 
         let recipe = Recipe {
             key,
@@ -121,13 +122,7 @@ impl Stability {
         if has_past { neural.stability * LONGEST_MEMORY } else { 0.0 }
     }
 
-    /// To call when the network does not run: what comes later does not follow what was seen before.
-    pub fn forget(&mut self) {
-        self.history = None;
-    }
-
-    /// Records what the search of the motion and of a cut read. The caller then waits for it and calls
-    /// [`Self::start`].
+    /// Records what the search of the motion and of a cut read, for [`Self::start`].
     pub fn show(&self, recorder: &mut Recorder<'_>, picture: &wgpu::TextureView) {
         let Some(history) = &self.history else { return };
 
@@ -140,11 +135,15 @@ impl Stability {
 
     /// Starts the search of the motion, to be called before the network runs: they work at the same time. A network
     /// that follows its own past waits for it, to be given its previous result where things are now.
-    pub fn start(&mut self, recorder: &mut Recorder<'_>, engine: &mut Engine) -> anyhow::Result<()> {
+    ///
+    /// # Safety
+    /// The GPU must be done with the commands of [`Self::show`].
+    pub unsafe fn start(&mut self, recorder: &mut Recorder<'_>, engine: &mut Engine) -> anyhow::Result<()> {
         let Some(history) = &mut self.history else {
             return engine.forget(recorder);
         };
-        history.motion.start()?;
+        // SAFETY: the same contract.
+        unsafe { history.motion.start() }?;
         if history.age > 0 && self.cut.is_cut(recorder.device())? {
             history.empty(recorder.device());
         }

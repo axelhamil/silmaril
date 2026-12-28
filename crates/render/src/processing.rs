@@ -144,7 +144,8 @@ impl Processing<'_> {
             recorder.submit_and_wait()?;
 
             if is_first {
-                self.stability.start(recorder, engine)?;
+                // SAFETY: `submit_and_wait` just waited for what `show` recorded.
+                unsafe { self.stability.start(recorder, engine) }?;
             }
             let run = engine.run(if is_first { &first } else { &others }, self.stability.seed())?;
             recorder.add_engine_time("network", run);

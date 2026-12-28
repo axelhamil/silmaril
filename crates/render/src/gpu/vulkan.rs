@@ -214,10 +214,19 @@ fn import_buffer(
         mapped_at_creation: false,
     };
 
-    // SAFETY: the engine owns the buffer and frees it after the wgpu one is dropped, hence the empty callback.
-    let hal = unsafe { wgpu_hal::vulkan::Buffer::from_raw_externally_owned(raw, Box::new(|| {})) };
-    // SAFETY: the buffer comes from this device, is that large, and was created with these usages.
-    Ok(unsafe { device.create_buffer_from_hal::<Vulkan>(hal, &descriptor) })
+    // SAFETY: the engine made the buffer on this device, that large and with these usages, and frees it after the wgpu
+    // one is dropped.
+    Ok(unsafe { wrap_buffer(device, raw, &descriptor) })
+}
+
+/// # Safety
+/// `raw` must come from `device`, be as large as `descriptor` says, with its usages, and outlive what is returned.
+unsafe fn wrap_buffer(device: &wgpu::Device, raw: vk::Buffer, descriptor: &wgpu::BufferDescriptor<'_>) -> wgpu::Buffer {
+    // SAFETY: the same contract. The owner of the buffer frees it, hence the empty callback.
+    unsafe {
+        let hal = wgpu_hal::vulkan::Buffer::from_raw_externally_owned(raw, Box::new(|| {}));
+        device.create_buffer_from_hal::<Vulkan>(hal, descriptor)
+    }
 }
 
 /// A barrier to submit before the commands that read what the engine wrote on its queue. The engine waited on a fence,
@@ -273,8 +282,7 @@ pub(crate) fn import_picture(device: &wgpu::Device, picture: &PictureBuffer) -> 
         mapped_at_creation: false,
     };
 
-    // SAFETY: its owner frees the buffer after the wgpu one is dropped, hence the empty callback.
-    let hal = unsafe { wgpu_hal::vulkan::Buffer::from_raw_externally_owned(picture.buffer, Box::new(|| {})) };
-    // SAFETY: the buffer comes from this device, is that large, and was created for transfers both ways.
-    Ok(unsafe { device.create_buffer_from_hal::<Vulkan>(hal, &descriptor) })
+    // SAFETY: the buffer was made on this device, that large and for transfers both ways, and its owner frees it after
+    // the wgpu one is dropped.
+    Ok(unsafe { wrap_buffer(device, picture.buffer, &descriptor) })
 }

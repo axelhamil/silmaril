@@ -20,7 +20,7 @@ pub enum Stage {
     #[default]
     Source,
     Block(Block),
-    /// The final draw, with the blocks of [`Renderer::blocks_in_output`](crate::Renderer::blocks_in_output).
+    /// The final draw, which may sharpen: see [`Renderer::sharpens_in_output`](crate::Renderer::sharpens_in_output).
     Output,
 }
 

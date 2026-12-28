@@ -59,7 +59,7 @@ impl Motion {
         Ok(Self { search: Some(search), vectors, device: device.clone() })
     }
 
-    /// Records what gives a picture to the hardware. It must be over before [`Self::start`].
+    /// Records what gives a picture to the hardware, for [`Self::start`].
     pub fn show(&self, recorder: &mut Recorder<'_>, passes: &MotionPasses, pictures: &wgpu::BindGroup, size: Size) {
         if let Some(search) = &self.search {
             recorder.compute(&passes.show, &[pictures, &search.input], size);
@@ -67,9 +67,12 @@ impl Motion {
     }
 
     /// Starts the search, which runs beside the network and slows nothing down.
-    pub fn start(&mut self) -> anyhow::Result<()> {
+    ///
+    /// # Safety
+    /// The GPU must be done with the commands of [`Self::show`].
+    pub unsafe fn start(&mut self) -> anyhow::Result<()> {
         let Some(search) = &mut self.search else { return Ok(()) };
-        // SAFETY: the caller waited for the pass of `show`.
+        // SAFETY: `show` is what fills the input, and the caller vouches that it is over.
         unsafe { search.flow.start() }.context("the optical flow did not start")
     }
 

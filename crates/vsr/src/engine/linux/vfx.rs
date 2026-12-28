@@ -167,8 +167,9 @@ pub struct SuperResolution {
 unsafe impl Send for SuperResolution {}
 
 impl SuperResolution {
+    /// # Safety
     /// The context must be current, and both buffers must outlive the effect.
-    pub fn new(
+    pub unsafe fn new(
         vfx: &'static Vfx,
         context: Arc<Context>,
         input: &SharedBuffer,
@@ -183,7 +184,8 @@ impl SuperResolution {
         vfx.check("start", unsafe { (vfx.create)(c"VideoSuperRes".as_ptr(), &mut raw) })?;
         let effect = Self { vfx, raw, _images: images, context };
 
-        // SAFETY: the handle is live, the names are terminated, and what the pointers lead to lives in `effect`.
+        // SAFETY: the handle is live, the names are terminated, the images live in `effect`, and the caller vouches for
+        // the buffers they describe.
         unsafe {
             vfx.check("set the encoding", (vfx.set_u32)(raw, c"ImageEncodingMode".as_ptr(), 0))?;
             vfx.check("set the input", (vfx.set_image)(raw, c"SrcImage0".as_ptr(), input))?;
@@ -199,7 +201,7 @@ impl SuperResolution {
     /// Returns once the output is written.
     pub fn run(&mut self) -> anyhow::Result<()> {
         self.context.make_current()?;
-        // SAFETY: the effect is loaded, and its buffers are alive.
+        // SAFETY: the effect is loaded, and its buffers outlive it by the contract of `new`.
         self.vfx.check("enlarge the picture", unsafe { (self.vfx.run)(self.raw, WAIT) })?;
         self.context.wait()
     }

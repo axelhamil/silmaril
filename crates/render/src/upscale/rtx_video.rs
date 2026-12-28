@@ -180,7 +180,7 @@ fn access(device: &wgpu::Device, package: Option<&Package>) -> Result<(VulkanDev
     if !silmaril_vsr::SUPPORTED {
         return Err("RTX Video only runs on Linux with an NVIDIA RTX card".to_owned());
     }
-    let package = package.ok_or("RTX Video is not installed. Run: silmaril rtx-video install")?;
+    let package = package.ok_or("its package is not installed")?;
     let vulkan = interop::vulkan_device(device).ok_or("the GPU cannot share its memory with RTX Video")?;
 
     Ok((vulkan, package.clone()))
