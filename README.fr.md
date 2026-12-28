@@ -7,7 +7,12 @@
 
 <h3 align="center">Une vidéo plus nette dans n'importe quelle fenêtre, en direct.</h3>
 
-<p align="center">Une application libre et gratuite pour Linux et macOS qui affine et agrandit la vidéo en cours de lecture, avec FSR 1 sur toute carte graphique, RTX Video et DLSS 5 sur une NVIDIA RTX sous Linux.</p>
+<p align="center">Une application libre et gratuite qui affine et agrandit la vidéo en cours de lecture sur votre écran.</p>
+
+<p align="center">
+  <b>Linux</b> : DLSS 5 et RTX Video sur une NVIDIA RTX, FSR 1 et Anime4K sur toute carte graphique.<br>
+  <b>macOS</b> : FSR 1 et Anime4K seulement. Ni DLSS 5, ni RTX Video.
+</p>
 
 <p align="center"><a href="README.md">English</a></p>
 
@@ -31,8 +36,8 @@
 
 - **N'importe quelle fenêtre.** YouTube ou Twitch dans votre navigateur, un lecteur vidéo : le résultat s'affiche juste au-dessus, et les clics et les touches passent au travers.
 - **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Rien d'autre à installer.
-- **RTX Video**, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. C'est le choix par défaut une fois installé par [une commande](docs/rtx-video.fr.md) ; sans lui, FSR 1 le remplace.
-- **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un fichier que vous fournissez](#le-modèle-dlss-5).
+- **RTX Video** (Linux seulement), l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX. C'est le choix par défaut une fois installé par [une commande](docs/rtx-video.fr.md) ; sans lui, FSR 1 le remplace.
+- **DLSS 5** (Linux seulement), facultatif, sur une NVIDIA RTX 40 ou plus récente, avec [un fichier que vous fournissez](#le-modèle-dlss-5).
 - **Anime4K**, facultatif, un agrandisseur pour les dessins animés qui sait aussi raffermir les traits flous, sur toute carte graphique.
 - **La vraie hauteur de la vidéo**, trouvée toute seule : elle suit la qualité choisie dans le lecteur.
 - **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
@@ -140,6 +145,8 @@ C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille a
 <sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work scale 67 %, Sharpness 100 %, agrandi par FSR 1. Le préréglage **Old CGI** s'en approche le plus : il utilise RTX Video une fois installé, et stabilise le détail. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
 ## Le modèle DLSS 5
+
+Sous Linux seulement, sur une NVIDIA RTX 40 ou plus récente. Il n'y a pas de DLSS 5 sous macOS.
 
 Le réseau garde la taille de l'image : il retravaille la lumière et le détail, et la méthode choisie l'agrandit. Il a été entraîné pour les jeux, donc sur une vidéo il peut modifier les visages et les couleurs ; l'intensité et la conservation des couleurs servent à le retenir.
 

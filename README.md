@@ -7,7 +7,12 @@
 
 <h3 align="center">Sharper video in any window, live.</h3>
 
-<p align="center">A free, open source app for Linux and macOS that sharpens and upscales what is playing, with FSR 1 on any graphics card, RTX Video and DLSS 5 on an NVIDIA RTX under Linux.</p>
+<p align="center">A free, open source app that sharpens and upscales the video playing on your screen.</p>
+
+<p align="center">
+  <b>Linux</b>: DLSS 5 and RTX Video on an NVIDIA RTX, FSR 1 and Anime4K on any graphics card.<br>
+  <b>macOS</b>: FSR 1 and Anime4K only. No DLSS 5, no RTX Video.
+</p>
 
 <p align="center"><a href="README.fr.md">Français</a></p>
 
@@ -31,8 +36,8 @@
 
 - **Any window.** YouTube or Twitch in your browser, a video player: the result shows right above it, and clicks and keys go through.
 - **FSR 1 and sharpening**, on any Vulkan GPU and on macOS. Nothing else to install.
-- **RTX Video**, NVIDIA's upscaler for compressed video, on an RTX card under Linux. It is the default once [one command](docs/rtx-video.md) has installed it; FSR 1 stands in without it.
-- **DLSS 5**, optional, on an NVIDIA RTX 40 or newer under Linux, with [a file you supply](#the-dlss-5-model).
+- **RTX Video** (Linux only), NVIDIA's upscaler for compressed video, on an RTX card. It is the default once [one command](docs/rtx-video.md) has installed it; FSR 1 stands in without it.
+- **DLSS 5** (Linux only), optional, on an NVIDIA RTX 40 or newer, with [a file you supply](#the-dlss-5-model).
 - **Anime4K**, optional, an upscaler for cartoons and anime that can also firm up soft lines, on any graphics card.
 - **The real height of the video**, found by itself: it follows the quality you pick in the player.
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
@@ -140,6 +145,8 @@ It is a matter of taste, and everything can be set in the app. DLSS 5 also rewor
 <sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work scale 67 %, Sharpness 100 %, enlarged by FSR 1. The **Old CGI** preset comes closest: it uses RTX Video once installed, and steadies the detail. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
 
 ## The DLSS 5 model
+
+Linux only, on an NVIDIA RTX 40 or newer. There is no DLSS 5 on macOS.
 
 The network keeps the size of the picture: it reworks light and detail, and the upscaler enlarges it. It was trained for games, so on video it can alter faces and colours; the intensity and the colour preservation are there to hold it back.
 
