@@ -360,7 +360,7 @@ mod tests {
         SettingKey::Order.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
         assert_eq!(
             SettingKey::Order.value_text(&settings),
-            "edges, restore, upscale, sharpness, color, neural, deband"
+            "edges, restore, upscale, neural, deband, sharpness, color"
         );
         assert!(!SettingKey::Order.is_default(&settings));
         assert!(SettingKey::Order.write_text(&mut settings, "denoise,uspcale").is_err());

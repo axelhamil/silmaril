@@ -25,7 +25,7 @@
 
 - The look is shadcn/ui, "nova" style, neutral dark theme. Its values come from the shadcn/ui source and live in `panel/theme.rs`: no color, radius or text size in a widget.
 - `panel/kit` holds the components and knows nothing about Silmaril: a view passes texts and values in, and reads back what was clicked.
-- A new setting takes its field in `silmaril-settings` and one entry in `domain/setting_catalog.rs`: the command line, its step, the search, the reset, the tooltip and the tests follow. What few people need gets a `fold` (`domain/fold.rs`): it is hidden under a title, and the search still finds it. A new filter takes its entry in `domain/choice.rs`. No word about a setting in a view.
+- A new setting takes its field in `silmaril-settings` and one entry in `domain/setting_catalog.rs`: the command line, its step, the search, the reset, the tooltip and the tests follow. It also takes its proof in `infrastructure/overlay/setting_proofs.rs`, without which nothing compiles: run it with `SILMARIL_MODELS` and `SILMARIL_RTX_VIDEO`. What makes it idle while another setting or the video stands so goes in `domain/no_effect.rs`. What few people need gets a `fold` (`domain/fold.rs`): it is hidden under a title, and the search still finds it. A new filter takes its entry in `domain/choice.rs`. No word about a setting in a view.
 - `domain/step.rs` holds the steps. Those with a `Block` can be moved: their order is the `order` setting, never a list of the panel. A new block takes its step there, and its warning, if any, in `domain/chain_advice.rs`.
 - A step card is drawn under an id of its own, not of its place: the focus and the animations must follow a step that moves.
 - Every control ends with `.tooltip(...)`, which also sets its accessible description: the test `every_control_has_a_tooltip` reads that. What a control needs before it works comes from `domain/machine.rs`, shown first in the tooltip.
@@ -39,6 +39,10 @@
 - `lucide-subset.ttf` only holds the icons listed in `kit/icon.rs`, under their Lucide codes. A new icon needs a new subset, made without the `GSUB` table, which `pyftsubset` fails on.
 - The label, summary, cost and recommended mark of an option live in `domain/choice.rs`. The command line and the panel both read them.
 - `domain/cost.rs` holds the one cost rule of DLSS 5. An option or a preset whose cost depends on other settings asks it, and writes no cost of its own.
+
+## Files
+
+- `settings_table.rs` writes `format` in each file and preset. When the meaning of a value changes, raise it and convert there: a file without it is of the first format.
 
 ## What packaging depends on
 

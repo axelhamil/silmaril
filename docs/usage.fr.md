@@ -57,7 +57,7 @@ La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarr
 **Fine tuning** est facultatif. Ses 9 étapes suivent l'image, de haut en bas : source, bords, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Chacune dit ce qu'elle coûte et combien de réglages vous avez changés ; **Open all** et **Close all** les déplient. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
 
 - Glissez une étape par sa poignée pour changer le moment où elle passe. Les flèches haut et bas font de même quand la poignée a le focus, tout comme les 2 boutons fléchés d'une étape ouverte. La source reste première et la sortie dernière. Une ligne sous une étape prévient d'un ordre moins beau ou plus coûteux ; **Reset order** revient à l'ordre par défaut.
-- Survolez un élément, ou atteignez-le avec Tab, pour lire ce qu'il fait, ce que donnent plus et moins, son coût, sa valeur par défaut et celle conseillée. Un contrôle désactivé dit pourquoi.
+- Survolez un élément, ou atteignez-le avec Tab, pour lire ce qu'il fait, ce que donnent plus et moins, son coût, sa valeur par défaut et celle conseillée. Un contrôle désactivé dit pourquoi. Un réglage qui ne changerait rien maintenant, parce qu'un autre est à 0 ou à cause de la taille de la vidéo, le dit sous sa ligne.
 - Une barre à gauche marque un réglage qui n'est pas à sa valeur par défaut. La flèche à côté le remet, et chaque étape a sa propre remise à zéro.
 - `Ctrl Z` ou la flèche du haut annule le dernier changement. `Ctrl F` va à la recherche. Sous macOS, c'est `Cmd`.
 - Quand vous modifiez un préréglage, le panneau nomme ce qui a changé. **Go back** abandonne les changements. **Update** les enregistre dans un préréglage à vous.
@@ -65,7 +65,9 @@ La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarr
 
 ## Réglages
 
-Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche. Dans le fichier, les mots sont entre guillemets, `source-height = "none"`, et `on` et `off` s'écrivent `true` et `false`.
+Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche. Dans le fichier, les mots sont entre guillemets, `source-height = "none"`, et `on` et `off` s'écrivent `true` et `false`. Un nom qui n'est pas un réglage est laissé de côté, avec un avertissement qui le nomme.
+
+Le fichier contient `format = 2`, comme les réglages de chaque préréglage. Gardez cette ligne, et écrivez-la dans un fichier fait à la main : sans elle, `detail.sharpness` est lu sur son ancienne échelle, où 0.6 est le 0.35 d'aujourd'hui, et converti.
 
 ### Vidéo
 
@@ -77,7 +79,7 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `anime4k` est fait pour l'animation et le texte, sur toute carte graphique ; `fsr` le remplace quand la vidéo grandit de 1,2 fois ou moins. `bilinear` sert à comparer |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Réseau de RTX Video. `auto` prend [`high`, ou `medium` pour nettoyer une vidéo 4K sur un écran 4K](rtx-video.fr.md#qualité) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
-| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order edges,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
+| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order edges,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après tous ceux qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
 | `graphics-card` | `none`, un nom | `none` | Carte graphique qui travaille, par son nom ou une partie. `none` prend la plus rapide. Elle est lue au démarrage de la surcouche ; le panneau la relance pour vous. Essayé seulement sur un ordinateur à une carte |
 
@@ -127,7 +129,7 @@ Ce que le réseau a changé, son image moins la source, peut être façonné ava
 
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
-| `detail.sharpness` | 0 à 2 | 0.6 | Accentue la netteté de l'image (RCAS) |
+| `detail.sharpness` | 0 à 2 | 0.35 | Accentue la netteté de l'image (RCAS), autant sur chaque partie de l'échelle |
 | `detail.edge-smoothing` | 0 à 1 | 0 | Lisse les marches d'escalier des lignes penchées, comme dans les jeux (FXAA) |
 | `detail.edge-threshold` | 0.02 à 0.3 | 0.12 | Contraste à partir duquel une ligne est lissée |
 | `detail.restore` | `on`, `off` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |

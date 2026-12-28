@@ -135,7 +135,7 @@ For my taste, DLSS 5 adds far more than it takes away. The art direction is resp
 
 **[See many more comparisons in the gallery](https://github.com/axelhamil/silmaril-gallery)**, film by film.
 
-It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
+It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Relighting** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
 <sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work scale 67 %, Sharpness 100 %, enlarged by FSR 1. The **Old CGI** preset comes closest: it uses RTX Video once installed, and steadies the detail. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
 

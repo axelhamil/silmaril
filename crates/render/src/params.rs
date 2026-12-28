@@ -67,7 +67,7 @@ impl Params {
             output_size: as_floats(context.plan.output),
             rect_origin: as_floats(context.rect.origin),
             rect_size: as_floats(context.rect.size),
-            sharpness: detail.sharpness,
+            sharpness: detail.sharpness_strength(),
             deband: detail.deband,
             grain: detail.grain,
             intensity: neural.intensity,

@@ -212,7 +212,7 @@ pub struct Repeat {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Detail {
-    /// RCAS strength, 0..=2. 0 skips the pass.
+    /// 0..=2, each part of it as visible as the others. 0 skips the pass. See [`Self::sharpness_strength`].
     pub sharpness: f32,
     /// Smooths the stairs of slanted edges, 0..=1.
     pub edge_smoothing: f32,
@@ -323,7 +323,7 @@ impl Default for Repeat {
 impl Default for Detail {
     fn default() -> Self {
         Self {
-            sharpness: 0.6,
+            sharpness: 0.35,
             edge_smoothing: 0.0,
             edge_threshold: 0.12,
             deband_range: 1.0,
@@ -355,6 +355,21 @@ impl Neural {
 }
 
 impl Detail {
+    /// How much less RCAS shows at half its strength than half of what it shows at full strength: its result is
+    /// `strength / (1 - BEND * strength)`, measured on films and streams enlarged from 1080 to 2160 lines.
+    const BEND: f32 = 2.0 / 3.0;
+
+    /// The strength RCAS is given. Its own scale hardly shows anything on its first half.
+    pub fn sharpness_strength(&self) -> f32 {
+        let shown = self.sharpness;
+        if shown >= 1.0 { shown } else { shown / (1.0 - Self::BEND + Self::BEND * shown) }
+    }
+
+    /// The sharpness that gives the picture of this strength of RCAS, which is what the files once held.
+    pub fn sharpness_of_strength(strength: f32) -> f32 {
+        if strength >= 1.0 { strength } else { strength * (1.0 - Self::BEND) / (1.0 - Self::BEND * strength) }
+    }
+
     /// Of every amount.
     pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
     pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;

@@ -57,7 +57,7 @@ The status card says what happens now: **Off**, **Starting**, **On** or **Waitin
 **Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, smooth edges, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
 - Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
-- Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
+- Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why. A setting that would change nothing now, because another is at 0 or because of the size of the video, says so under its line.
 - A bar on the left marks a setting that is not at its default. The arrow beside it resets it, and each step has its own reset.
 - `Ctrl Z` or the arrow at the top takes the last change back. `Ctrl F` goes to the search. On macOS, it is `Cmd`.
 - When you change a preset, the panel names what changed. **Go back** drops the changes. **Update** saves them in a preset of yours.
@@ -65,7 +65,9 @@ The status card says what happens now: **Off**, **Starting**, **On** or **Waitin
 
 ## Settings
 
-Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`.
+Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`. A name that is no setting is left out, with a warning that names it.
+
+The file holds `format = 2`, and so do the settings of each preset. Keep that line, and write it in a file made by hand: without it, `detail.sharpness` is read on its older scale, where 0.6 is the 0.35 of today, and converted.
 
 ### Video
 
@@ -77,7 +79,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
-| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
+| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after all those it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 | `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
 
@@ -127,7 +129,7 @@ At 0 or `off`, a pass does not run.
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `detail.sharpness` | 0 to 2 | 0.6 | Sharpens the picture (RCAS) |
+| `detail.sharpness` | 0 to 2 | 0.35 | Sharpens the picture (RCAS), as much on each part of the scale |
 | `detail.edge-smoothing` | 0 to 1 | 0 | Smooths the stairs of slanted lines, as in games (FXAA) |
 | `detail.edge-threshold` | 0.02 to 0.3 | 0.12 | How contrasted a line must be to be smoothed |
 | `detail.restore` | `on`, `off` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |

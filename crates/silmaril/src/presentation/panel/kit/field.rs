@@ -30,6 +30,8 @@ pub struct Field<'a> {
     pub is_changed: bool,
     pub help: Help,
     pub room: Room,
+    /// Why it changes nothing now, under the explanation.
+    pub note: Option<String>,
 }
 
 impl Field<'_> {
@@ -104,6 +106,9 @@ impl Field<'_> {
             })
             .inner;
         let hint = ui.label(theme::muted(self.hint));
+        if let Some(note) = &self.note {
+            ui.label(theme::text(note, theme::XS, Weight::Medium));
+        }
 
         (wants_reset, vec![label, hint])
     }

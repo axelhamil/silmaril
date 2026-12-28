@@ -33,7 +33,11 @@ impl ApplyPreset {
 
     fn apply(&self, name: &PresetName) -> AppResult<Settings> {
         let current = self.settings.current()?;
-        let settings = self.presets.load()?.apply(name, &current)?;
+        // A built-in preset needs no file, not even a readable one.
+        let settings = match BuiltIn::named(name.as_str()) {
+            Some(preset) => preset.applied_to(&current),
+            None => self.presets.load()?.apply(name, &current)?,
+        };
 
         self.settings.replace(settings)
     }

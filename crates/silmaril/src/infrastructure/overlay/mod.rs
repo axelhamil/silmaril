@@ -8,6 +8,8 @@ mod held_frame;
 #[cfg(target_os = "linux")]
 mod open_files;
 mod screen;
+#[cfg(test)]
+mod setting_proofs;
 mod snapshot;
 
 use std::{any::Any, sync::Arc};

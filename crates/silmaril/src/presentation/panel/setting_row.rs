@@ -23,6 +23,7 @@ use super::{
 };
 use crate::domain::{
     choice::Choice,
+    no_effect,
     setting_catalog::SettingKey,
     setting_key::{Scale, Slot, Unit, file_name},
     step::found_words,
@@ -35,6 +36,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut 
     let mut settings = state.settings.clone();
     let setting = key.definition();
     let slot = key.slot(&mut settings);
+    let is_usable = state.machine.blocks(key, &state.settings).is_none();
     let field = Field {
         label: setting.label,
         hint: setting.hint,
@@ -45,9 +47,9 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut 
             Slot::Choice(_) | Slot::Order(_) | Slot::Curve(_) | Slot::File(_) | Slot::Card(_) => Room::Full,
             _ => Room::Half,
         },
+        note: no_effect::reason(key, &state.settings, state.session.as_ref()).filter(|_| is_usable),
     };
     let found = state.found_height();
-    let is_usable = state.machine.blocks(key, &state.settings).is_none();
 
     let wants_reset = ui
         .add_enabled_ui(is_usable, |ui| {

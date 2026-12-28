@@ -57,8 +57,8 @@ impl Default for Order {
 }
 
 impl Order {
-    /// Keeps the order of `blocks`. A repeated one counts once, and a missing one goes back after the block it follows
-    /// by default: a list written before a block existed still loads.
+    /// Keeps the order of `blocks`. A repeated one counts once, and a missing one goes back after all those it follows
+    /// by default: a list written before a block existed still loads, and sharpness never slips before DLSS 5.
     pub fn repaired(blocks: impl IntoIterator<Item = Block>) -> Self {
         let mut order: Vec<Block> = Vec::with_capacity(Block::ALL.len());
         for block in blocks {
@@ -67,13 +67,12 @@ impl Order {
             }
         }
 
-        let mut place = 0;
-        for block in Block::ALL {
-            let found = order.iter().position(|other| *other == block);
-            if found.is_none() {
-                order.insert(place, block);
+        for (index, block) in Block::ALL.into_iter().enumerate() {
+            if order.contains(&block) {
+                continue;
             }
-            place = found.unwrap_or(place) + 1;
+            let last_before = order.iter().rposition(|other| Block::ALL[..index].contains(other));
+            order.insert(last_before.map_or(0, |last| last + 1), block);
         }
 
         order.try_into().map(Self).unwrap_or_default()
@@ -145,7 +144,11 @@ mod tests {
         assert_eq!(read(&[]), names_of(Order::default()));
         assert_eq!(
             read(&["upscale", "neural", "color"]),
-            ["edges", "restore", "upscale", "sharpness", "neural", "deband", "color"]
+            ["edges", "restore", "upscale", "neural", "deband", "sharpness", "color"]
+        );
+        assert_eq!(
+            read(&["edges", "deband", "upscale", "neural"]),
+            ["edges", "restore", "deband", "upscale", "neural", "sharpness", "color"]
         );
     }
 

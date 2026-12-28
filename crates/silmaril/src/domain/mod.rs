@@ -7,6 +7,7 @@ pub mod fold;
 pub mod frame_budget;
 pub mod history;
 pub mod machine;
+pub mod no_effect;
 pub mod preset;
 pub mod preset_book;
 pub mod session;
