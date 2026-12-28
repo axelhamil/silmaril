@@ -9,6 +9,7 @@ use std::{
 use anyhow::{Context, bail, ensure};
 use sha2::{Digest, Sha256};
 use silmaril_vsr::{Package, RELEASE, Release};
+use tempfile::TempDir;
 use ureq::{
     Agent,
     config::ConfigBuilder,
@@ -45,27 +46,52 @@ impl RtxVideoFolder {
 
     /// Unpacks `archive` beside the folder, and puts it in place only once it is known to be the release.
     fn unpack(&self, archive: impl Read, release: &Release, on_progress: &mut dyn FnMut(u64)) -> anyhow::Result<()> {
-        let staging = Staging::create(self.staging())?;
+        self.sweep();
+        let staging = Staging::beside(&self.path)?;
         let mut file = File::options()
             .read(true)
             .write(true)
             .create_new(true)
-            .open(staging.0.join("package.whl"))
+            .open(staging.path().join("package.whl"))
             .context("cannot store the package")?;
         copy_verified(archive, &mut file, release, on_progress)?;
 
-        let unpacked = staging.0.join("unpacked");
+        let unpacked = staging.path().join("unpacked");
         file.rewind()?;
         zip::ZipArchive::new(file)
             .and_then(|mut archive| archive.extract(&unpacked))
             .context("cannot unpack the package")?;
 
-        remove_folder(&self.path)?;
-        fs::rename(&unpacked, &self.path).with_context(|| format!("cannot create {}", self.path.display()))
+        self.replace_with(&unpacked, &staging.path().join("previous"))
     }
 
-    fn staging(&self) -> PathBuf {
-        self.path.with_extension("part")
+    /// The package that was there goes with the staging folder, once the new one has its place.
+    fn replace_with(&self, unpacked: &Path, previous: &Path) -> anyhow::Result<()> {
+        let problem = || format!("cannot create {}", self.path.display());
+        match fs::rename(&self.path, previous) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error).with_context(problem),
+            _ => {}
+        }
+
+        match fs::rename(unpacked, &self.path) {
+            Ok(()) => Ok(()),
+            // Another installation was faster, and its package is the same release.
+            Err(_) if self.is_installed() => Ok(()),
+            Err(error) => {
+                // The first error is the one worth reporting.
+                let _ = fs::rename(previous, &self.path);
+                Err(error).with_context(problem)
+            }
+        }
+    }
+
+    /// Removes what the installations that were killed left behind.
+    fn sweep(&self) {
+        for folder in Staging::abandoned(&self.path) {
+            if let Err(error) = remove_folder(&folder) {
+                log::warn!("{error:#}");
+            }
+        }
     }
 }
 
@@ -98,29 +124,64 @@ impl VideoPackage for RtxVideoFolder {
 
     fn remove(&self) -> AppResult<bool> {
         let was_there = self.path.exists();
-        remove_folder(&self.path).and_then(|()| remove_folder(&self.staging())).map_err(AppError::Package)?;
+        remove_folder(&self.path).map_err(AppError::Package)?;
+        self.sweep();
 
         Ok(was_there)
     }
 }
 
-/// Half of an installation, gone when dropped. An installation that was killed leaves one, which the next replaces.
-struct Staging(PathBuf);
-
-impl Staging {
-    fn create(path: PathBuf) -> anyhow::Result<Self> {
-        remove_folder(&path)?;
-        fs::create_dir_all(&path).with_context(|| format!("cannot create {}", path.display()))?;
-
-        Ok(Self(path))
-    }
+/// Half of an installation, gone when dropped. Each has a folder of its own, locked for as long as it runs: two of them
+/// do not meet, and what a killed one leaves can be told from what is in use.
+struct Staging {
+    folder: TempDir,
+    _lock: File,
 }
 
-impl Drop for Staging {
-    fn drop(&mut self) {
-        if let Err(error) = remove_folder(&self.0) {
-            log::warn!("{error:#}");
-        }
+impl Staging {
+    const SUFFIX: &str = ".part";
+
+    fn beside(destination: &Path) -> anyhow::Result<Self> {
+        let parent = destination.parent().context("the package has no folder")?;
+        let problem = || format!("cannot write in {}", parent.display());
+
+        fs::create_dir_all(parent).with_context(problem)?;
+        let folder = tempfile::Builder::new()
+            .prefix(&Self::prefix(destination))
+            .suffix(Self::SUFFIX)
+            .tempdir_in(parent)
+            .with_context(problem)?;
+        let lock = File::open(folder.path()).with_context(problem)?;
+        lock.lock().with_context(problem)?;
+
+        Ok(Self { folder, _lock: lock })
+    }
+
+    fn path(&self) -> &Path {
+        self.folder.path()
+    }
+
+    fn abandoned(destination: &Path) -> Vec<PathBuf> {
+        let prefix = Self::prefix(destination);
+        let is_staging = |path: &PathBuf| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with(&prefix) && name.ends_with(Self::SUFFIX))
+        };
+        let is_free = |path: &PathBuf| File::open(path).is_ok_and(|folder| folder.try_lock().is_ok());
+        let siblings = destination.parent().and_then(|parent| fs::read_dir(parent).ok());
+
+        siblings
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| is_staging(path) && is_free(path))
+            .collect()
+    }
+
+    fn prefix(destination: &Path) -> String {
+        format!("{}.", destination.file_name().unwrap_or_default().to_string_lossy())
     }
 }
 
@@ -252,6 +313,39 @@ mod tests {
         }
 
         assert_eq!(fs::read_dir(data.path()).expect("readable").count(), 0);
+    }
+
+    #[test]
+    fn two_installations_at_once_both_end_with_the_package() {
+        let data = tempfile::tempdir().expect("a folder");
+        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let archive = wheel();
+        let release = release_of(&archive);
+        let entries = || fs::read_dir(data.path()).expect("readable").count();
+        let mut second = None;
+
+        let first = folder.unpack(archive.as_slice(), &release, &mut |_| {
+            second = Some(folder.unpack(archive.as_slice(), &release, &mut |_| ()));
+            assert_eq!(entries(), 2, "the package of the second, and what the first has so far");
+        });
+
+        first.expect("not disturbed by the second");
+        second.expect("it ran").expect("not disturbed by the first");
+        assert!(folder.is_installed());
+        assert_eq!(entries(), 1);
+    }
+
+    #[test]
+    fn what_a_killed_installation_left_goes_with_the_next() {
+        let data = tempfile::tempdir().expect("a folder");
+        let folder = RtxVideoFolder::new(data.path().join("rtx-video"));
+        let left = data.path().join("rtx-video.killed.part");
+        fs::create_dir_all(left.join("unpacked")).expect("a folder");
+        let archive = wheel();
+
+        folder.unpack(archive.as_slice(), &release_of(&archive), &mut |_| ()).expect("the right package");
+
+        assert!(folder.is_installed() && !left.exists());
     }
 
     /// Answers one request with `answer`, then says nothing more. Gives its address.
