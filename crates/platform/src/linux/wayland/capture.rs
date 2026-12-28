@@ -13,10 +13,11 @@ use wayland_protocols::ext::image_copy_capture::v1::client::{
     ext_image_copy_capture_session_v1::ExtImageCopyCaptureSessionV1,
 };
 
-use super::dmabuf::{DmabufImage, Transfer, is_same_card, transfer};
-use super::duplicates::Comparison;
 use super::shm::ShmImage;
-use super::wayland::{Constraints, FrameState, Serial, SessionState, Wayland};
+use super::{Constraints, FrameState, Link, Serial, SessionState, Wayland};
+use crate::linux::dmabuf::{DmabufImage, Transfer, is_same_card, transfer};
+use crate::linux::duplicates::Comparison;
+use crate::linux::ports::{Capture, Found, Source};
 
 /// One held for the comparison, one just captured, one waiting for the next image.
 const SLOTS: usize = 3;
@@ -26,9 +27,20 @@ const RETRY: Duration = Duration::from_millis(500);
 const MAX_FAILURES: u32 = 3;
 const REPORT_EVERY: Duration = Duration::from_secs(5);
 
-pub struct Capture<'a> {
-    device: &'a wgpu::Device,
-    queue: &'a wgpu::Queue,
+/// A window of ext-foreign-toplevel-list, captured with ext-image-copy-capture.
+pub struct ToplevelSource {
+    wayland: Link,
+    target: ExtForeignToplevelHandleV1,
+}
+
+struct ToplevelCapture {
+    wayland: Link,
+    capture: Copies,
+}
+
+struct Copies {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
     target: ExtForeignToplevelHandleV1,
     comparison: Comparison,
     session: Option<ExtImageCopyCaptureSessionV1>,
@@ -60,11 +72,50 @@ struct Report {
     delay: Duration,
 }
 
-impl<'a> Capture<'a> {
-    pub fn new(target: ExtForeignToplevelHandleV1, device: &'a wgpu::Device, queue: &'a wgpu::Queue) -> Self {
+impl ToplevelSource {
+    pub fn new(wayland: &Link, window: &Found) -> anyhow::Result<Self> {
+        let state = &wayland.borrow().state;
+        let toplevel = state.toplevels.iter().find(|toplevel| toplevel.identifier == window.id);
+        let target = toplevel.context("this window cannot be captured")?.handle.clone();
+
+        Ok(Self { wayland: wayland.clone(), target })
+    }
+}
+
+impl Source for ToplevelSource {
+    fn start(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> anyhow::Result<Box<dyn Capture>> {
+        let capture = Copies::new(self.target.clone(), device, queue);
+        Ok(Box::new(ToplevelCapture { wayland: self.wayland.clone(), capture }))
+    }
+
+    fn is_closed(&self) -> bool {
+        !self.wayland.borrow().state.toplevels.iter().any(|toplevel| toplevel.handle == self.target)
+    }
+}
+
+impl Capture for ToplevelCapture {
+    fn request(&mut self) -> anyhow::Result<()> {
+        self.capture.request(&mut self.wayland.borrow_mut())
+    }
+
+    fn take(&mut self) -> anyhow::Result<Option<wgpu::Texture>> {
+        self.capture.take(&mut self.wayland.borrow_mut())
+    }
+
+    fn pause(&mut self) {
+        self.capture.pause();
+    }
+
+    fn redeliver(&mut self) {
+        self.capture.redeliver();
+    }
+}
+
+impl Copies {
+    fn new(target: ExtForeignToplevelHandleV1, device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         Self {
-            device,
-            queue,
+            device: device.clone(),
+            queue: queue.clone(),
             target,
             comparison: Comparison::new(device),
             session: None,
@@ -84,7 +135,7 @@ impl<'a> Capture<'a> {
     }
 
     /// Asks for the next image, unless one is already on its way.
-    pub fn request(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
+    fn request(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
         if Instant::now() < self.retry_at {
             return Ok(());
         }
@@ -112,7 +163,7 @@ impl<'a> Capture<'a> {
     }
 
     /// The new image, when there is one and it differs from the previous one.
-    pub fn take(&mut self, wayland: &mut Wayland) -> anyhow::Result<Option<wgpu::Texture>> {
+    fn take(&mut self, wayland: &mut Wayland) -> anyhow::Result<Option<wgpu::Texture>> {
         let deliver_held = std::mem::take(&mut self.deliver_held);
         let Some(outcome) = wayland.state.frame.outcome.take() else {
             let held = self.held.filter(|_| deliver_held);
@@ -135,7 +186,7 @@ impl<'a> Capture<'a> {
     }
 
     /// Stops asking for images; the next one is delivered whatever it contains.
-    pub fn pause(&mut self) {
+    fn pause(&mut self) {
         if let Some((frame, _)) = self.pending.take() {
             frame.destroy();
         }
@@ -143,7 +194,7 @@ impl<'a> Capture<'a> {
     }
 
     /// Delivers the last image again, without waiting for the window to change.
-    pub fn redeliver(&mut self) {
+    fn redeliver(&mut self) {
         self.deliver_held = true;
     }
 
@@ -156,9 +207,9 @@ impl<'a> Capture<'a> {
         match current {
             Slot::Dmabuf(image) => {
                 image.wait_for_writes()?;
-                commands.push(transfer(self.device, &image.texture, Transfer::FromCompositor)?);
+                commands.push(transfer(&self.device, &image.texture, Transfer::FromCompositor)?);
             }
-            Slot::Shm(image, texture) => image.upload(self.queue, texture),
+            Slot::Shm(image, texture) => image.upload(&self.queue, texture),
         }
 
         let Some(previous) = previous.map(|previous| &self.slots[previous]) else {
@@ -167,14 +218,14 @@ impl<'a> Capture<'a> {
             return Ok(true);
         };
 
-        commands.push(self.comparison.encode(self.device, previous.texture(), current.texture()));
+        commands.push(self.comparison.encode(&self.device, previous.texture(), current.texture()));
         if let Slot::Dmabuf(image) = previous {
             commands.push(self.settle(&image.texture));
-            commands.push(transfer(self.device, &image.texture, Transfer::ToCompositor)?);
+            commands.push(transfer(&self.device, &image.texture, Transfer::ToCompositor)?);
         }
 
         let submission = self.queue.submit(commands).context("the device refused the comparison of two images")?;
-        let differs = self.comparison.differs(self.device, submission)?;
+        let differs = self.comparison.differs(&self.device, submission)?;
 
         // Only now is the device done with the previous image. Asking before the caller works on this one leaves the
         // compositor a whole refresh to answer.
@@ -269,7 +320,7 @@ impl<'a> Capture<'a> {
     }
 
     fn fill_with_dmabufs(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
-        if self.constraints.card.is_some_and(|card| !is_same_card(self.device, card)) {
+        if self.constraints.card.is_some_and(|card| !is_same_card(&self.device, card)) {
             bail!("the compositor runs on another graphics card");
         }
 
@@ -281,8 +332,8 @@ impl<'a> Capture<'a> {
 
         let mut commands = Vec::new();
         for _ in 0..SLOTS {
-            let image = DmabufImage::new(wayland, self.device, &descriptor, fourcc, &modifiers)?;
-            commands.push(transfer(self.device, &image.texture, Transfer::Initial)?);
+            let image = DmabufImage::new(wayland, &self.device, &descriptor, fourcc, &modifiers)?;
+            commands.push(transfer(&self.device, &image.texture, Transfer::Initial)?);
             self.slots.push(Slot::Dmabuf(image));
         }
 
@@ -349,7 +400,7 @@ impl<'a> Capture<'a> {
     }
 }
 
-impl Drop for Capture<'_> {
+impl Drop for Copies {
     fn drop(&mut self) {
         self.discard_slots();
         if let Some(session) = self.session.take() {

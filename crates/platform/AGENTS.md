@@ -4,7 +4,9 @@ The overlay must be transparent while hidden, and let every input through.
 
 `Event::Idle` only comes after 50 ms of silence: callers read their commands on every event.
 
-## Linux (Wayland)
+## Linux
+
+`linux/ports.rs` holds what a session needs from a desktop: `Compositor` (which windows, and where), `Source` and `Capture` (their images), `Screen` (where the result shows), `Display` (the connection). One adapter per mechanism, chosen by what the desktop offers, never by its name.
 
 - Under an opaque overlay, Hyprland 0.57.2 keeps the window playing and leaves the overlay out of its capture: no alpha trick needed.
 - The compositor copies the window at every screen refresh, changed or not, and presenting the overlay causes one more. Identical frames must be dropped before `Event::Frame`, or a paused video is processed for ever.

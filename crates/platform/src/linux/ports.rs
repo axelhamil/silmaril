@@ -1,0 +1,107 @@
+//! What the session needs from a desktop, each with one adapter per mechanism.
+
+use std::os::fd::BorrowedFd;
+use std::time::Duration;
+
+use wgpu::wgt::WgpuHasDisplayHandle;
+
+/// A window the desktop knows.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Found {
+    /// What the compositor and the capture both call it.
+    pub id: String,
+    pub app: String,
+    pub title: String,
+}
+
+/// Logical pixels, from the top left corner of the screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Placement {
+    pub output: String,
+    /// `None` covers the whole screen.
+    pub window: Option<Rect>,
+}
+
+pub struct View {
+    pub visible: bool,
+    /// `None` leaves the overlay where it is.
+    pub placement: Option<Placement>,
+    /// Whether a window moved without an event could change this answer.
+    pub can_change_silently: bool,
+}
+
+impl View {
+    pub const HIDDEN: Self = Self { visible: false, placement: None, can_change_silently: false };
+}
+
+/// Finds the windows, and says where one is and whether something covers it.
+pub trait Compositor {
+    fn windows(&self) -> anyhow::Result<Vec<Found>>;
+
+    fn focused(&self) -> anyhow::Result<Option<Found>>;
+
+    fn process(&self, window: &Found) -> Option<u32>;
+
+    /// Becomes readable when something changed, unless that comes through the [`Display`].
+    fn events(&self) -> Option<BorrowedFd<'_>>;
+
+    /// Empties the events and tells whether [`Self::view`] may answer something else.
+    fn drain(&mut self) -> bool;
+
+    fn view(&self, window: &Found) -> anyhow::Result<View>;
+}
+
+/// What can be captured, before the graphics device exists.
+pub trait Source {
+    fn start(&self, device: &wgpu::Device, queue: &wgpu::Queue) -> anyhow::Result<Box<dyn Capture>>;
+
+    /// The window is gone.
+    fn is_closed(&self) -> bool;
+}
+
+/// Images of the window. At most one is held: nothing is ever queued.
+pub trait Capture {
+    /// Asks for the next image, unless one is already on its way.
+    fn request(&mut self) -> anyhow::Result<()>;
+
+    /// The new image, when there is one and it differs from the previous one.
+    fn take(&mut self) -> anyhow::Result<Option<wgpu::Texture>>;
+
+    /// Stops asking for images; the next one is delivered whatever it contains.
+    fn pause(&mut self);
+
+    /// Delivers the last image again, without waiting for the window to change.
+    fn redeliver(&mut self);
+}
+
+/// Where the result is shown.
+pub trait Screen {
+    /// The session must outlive the surface.
+    fn surface(&self, instance: &wgpu::Instance) -> anyhow::Result<wgpu::Surface<'static>>;
+
+    /// In physical pixels.
+    fn size(&self) -> (u32, u32);
+
+    /// Follows the window; tells whether the image was lost on the way.
+    fn place(&mut self, placement: Option<Placement>) -> anyhow::Result<bool>;
+
+    /// Applies what the desktop asked for; returns the new size in physical pixels when it changed.
+    fn update(&mut self) -> Option<(u32, u32)>;
+}
+
+/// The connection to the display server.
+pub trait Display {
+    /// To create the [`wgpu::Instance`] with.
+    fn handle(&self) -> Box<dyn WgpuHasDisplayHandle>;
+
+    /// Handles what is pending, or waits for something from the display server or from `others`.
+    fn wait(&self, others: &[BorrowedFd<'_>], timeout: Duration) -> anyhow::Result<()>;
+}
