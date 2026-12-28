@@ -2,22 +2,48 @@
 
 mod support;
 
+use std::ops::Deref;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
-use silmaril_render::{EngineState, Gpu, Renderer};
+use silmaril_render::{Download, EngineState, Gpu, Renderer, graphics_cards};
 use silmaril_settings::{
-    Block, Color, Compare, Detail, Neural, Order, OutputSize, Settings, SourceHeight, StabilityMethod, Style, Upscaler,
+    Block, Change, Color, Compare, Curve, Curves, Detail, Lut, LutInput, Mixer, MotionSearch, Neural, Order,
+    OutputSize, Primaries, Repeat, Settings, SourceHeight, SourceRange, StabilityMethod, Style, Upscaler,
 };
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 
-fn open_gpu() -> Option<Gpu> {
-    Gpu::new(None).inspect_err(|error| eprintln!("skipped, no GPU: {error:#}")).ok()
+/// The driver of NVIDIA blocks for ever when one device builds a network while another one of the same process opens or
+/// builds a pipeline. The tests with a network run alone.
+static NETWORK: RwLock<()> = RwLock::new(());
+
+/// The GPU of a test without a network. The fields drop in this order.
+struct SharedGpu {
+    gpu: Gpu,
+    _turn: RwLockReadGuard<'static, ()>,
+}
+
+impl Deref for SharedGpu {
+    type Target = Gpu;
+
+    fn deref(&self) -> &Gpu {
+        &self.gpu
+    }
+}
+
+fn open_gpu() -> Option<SharedGpu> {
+    let turn = NETWORK.read().unwrap_or_else(PoisonError::into_inner);
+
+    Some(SharedGpu { gpu: new_gpu()?, _turn: turn })
+}
+
+fn new_gpu() -> Option<Gpu> {
+    Gpu::new().inspect_err(|error| eprintln!("skipped, no GPU: {error:#}")).ok()
 }
 
 /// Every pixel differs from its neighbours, so a shift of one pixel shows.
@@ -36,7 +62,7 @@ fn neutral() -> Settings {
     Settings {
         source_height: SourceHeight::Capture,
         neural: Neural { enabled: false, ..Default::default() },
-        detail: Detail { sharpness: 0.0, ..Default::default() },
+        detail: Detail { sharpness: 0.0, restore: false, ..Default::default() },
         ..Default::default()
     }
 }
@@ -72,7 +98,14 @@ fn turned_off_everything_else_is_ignored() -> anyhow::Result<()> {
     let settings = Settings {
         enabled: false,
         source_height: SourceHeight::Lines(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0, restore: true },
+        detail: Detail {
+            sharpness: 1.0,
+            edge_smoothing: 1.0,
+            deband: 1.0,
+            grain: 1.0,
+            restore: true,
+            ..Default::default()
+        },
         color: gray(),
         compare: Compare { enabled: true, position: 0.5 },
         ..Default::default()
@@ -117,7 +150,7 @@ fn no_filter_shifts_the_level_of_a_flat_picture() -> anyhow::Result<()> {
     let color = [90, 140, 200, 255];
     let settings = Settings {
         source_height: SourceHeight::Lines(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, ..Default::default() },
+        detail: Detail { sharpness: 1.0, edge_smoothing: 1.0, deband: 1.0, ..neutral().detail },
         ..neutral()
     };
 
@@ -148,7 +181,7 @@ fn every_filter() -> Settings {
     Settings {
         source_height: SourceHeight::Lines(144),
         upscaler: Upscaler::Fsr,
-        detail: Detail { sharpness: 0.7, denoise: 0.6, deband: 0.6, grain: 0.2, ..Default::default() },
+        detail: Detail { sharpness: 0.7, edge_smoothing: 0.6, deband: 0.6, grain: 0.2, ..neutral().detail },
         color: Color { warmth: 0.3, contrast: 0.1, vibrance: 0.2, brightness: -0.1, ..Default::default() },
         ..neutral()
     }
@@ -163,10 +196,10 @@ fn largest_difference(one: &Picture, other: &Picture) -> u8 {
     levels.map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0)
 }
 
-/// The picture was made before the order could change. `SILMARIL_REDRAW` makes it again, after a filter changed on
+/// `SILMARIL_REDRAW` makes it again, after a filter changed on
 /// purpose. Another graphics card may round otherwise, hence the level of tolerance.
 #[test]
-fn the_default_order_draws_what_the_fixed_one_did() -> anyhow::Result<()> {
+fn every_filter_draws_what_it_did() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/pictures/default-order.png");
 
@@ -183,18 +216,17 @@ fn the_default_order_draws_what_the_fixed_one_did() -> anyhow::Result<()> {
 }
 
 #[test]
-fn a_block_does_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Result<()> {
+fn sharpness_is_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let frame = pattern(160, 90);
-    let settings = Settings { detail: every_filter().detail, color: every_filter().color, ..neutral() };
-    let settings = Settings { detail: Detail { denoise: 0.0, deband: 0.0, ..settings.detail }, ..settings };
+    let settings = Settings { detail: Detail { sharpness: 0.7, ..neutral().detail }, ..neutral() };
 
     let in_final_draw = render(&gpu, settings.clone(), &frame, (160, 90))?;
-    // Nothing to enlarge, so only the passes change.
-    let order = order(&[Block::Sharpness, Block::Color, Block::Upscale]);
-    let in_own_passes = render(&gpu, Settings { order, ..settings }, &frame, (160, 90))?;
+    // Nothing to enlarge and nothing to color, so only the passes change.
+    let order = order(&[Block::Sharpness, Block::Upscale]);
+    let in_its_own_pass = render(&gpu, Settings { order, ..settings }, &frame, (160, 90))?;
 
-    let step = largest_difference(&in_final_draw, &in_own_passes);
+    let step = largest_difference(&in_final_draw, &in_its_own_pass);
     assert!(step <= 1, "{step} levels");
     Ok(())
 }
@@ -219,7 +251,7 @@ fn blocks_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
     }
 
     let labels: Vec<_> = renderer.timings().iter().map(|timing| timing.label).collect();
-    assert_eq!(labels, ["to_source", "color", "sharpness", "easu", "deband", "denoise", "present"]);
+    assert_eq!(labels, ["to_source", "color", "sharpness", "easu", "deband", "smooth_edges", "present"]);
     Ok(())
 }
 
@@ -239,15 +271,12 @@ fn a_smaller_output_is_stretched_to_the_screen() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Two instances of Vulkan cannot run a network at the same time in one process.
-static NETWORK: Mutex<()> = Mutex::new(());
-
 /// For the tests that need a network: `SILMARIL_MODELS` is the directory holding the imported ones.
-fn open_network() -> Option<(MutexGuard<'static, ()>, Gpu, Vec<Model>)> {
+fn open_network() -> Option<(RwLockWriteGuard<'static, ()>, Gpu, Vec<Model>)> {
     let root = std::env::var_os("SILMARIL_MODELS").map(PathBuf::from)?;
-    let turn = NETWORK.lock().unwrap_or_else(PoisonError::into_inner);
+    let turn = NETWORK.write().unwrap_or_else(PoisonError::into_inner);
 
-    Some((turn, open_gpu()?, model::find_all(&root)))
+    Some((turn, new_gpu()?, model::find_all(&root)))
 }
 
 #[test]
@@ -612,6 +641,56 @@ fn stability_follows_a_moving_picture() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The search feeds the average: without one, a moving wall keeps its shimmer.
+#[test]
+fn the_motion_search_is_what_calms_a_moving_picture() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let wall = |x: u32, y: u32| {
+        let (x, y) = (x as f32, y as f32);
+        let shape = (x / 9.0).sin() * (y / 7.0).cos() + (x / 31.0 + y / 23.0).sin();
+        [(120.0 + 45.0 * shape) as u8; 3]
+    };
+    let pan: Vec<_> = (0..12).map(|index| picture_of(|x, y| wall(x + index * PAN, y))).collect();
+    let shimmer = |motion| {
+        let neural = Neural { stability: 1.0, motion, ..Default::default() };
+        let outputs = enhance_with(&gpu, &models, neural, &pan)?;
+        anyhow::Ok(difference_along_the_pan(&outputs[10], &outputs[11]))
+    };
+
+    let off = shimmer(MotionSearch::Off)?;
+    for search in [MotionSearch::Fast, MotionSearch::Balanced, MotionSearch::Precise] {
+        let searched = shimmer(search)?;
+        assert!(searched < off * 0.8, "{search:?}: {searched} against {off}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_graphics_card_is_opened_by_a_part_of_its_name() -> anyhow::Result<()> {
+    let _turn = NETWORK.read().unwrap_or_else(PoisonError::into_inner);
+    let Some(name) = graphics_cards().pop() else { return Ok(()) };
+
+    let named = Gpu::open(None, &name.to_uppercase()[1..])?;
+    let missing = Gpu::open(None, "a card nobody has")?;
+
+    assert_eq!(named.adapter.get_info().name, name);
+    assert_eq!(missing.adapter.get_info().name, Gpu::new()?.adapter.get_info().name);
+    Ok(())
+}
+
+#[test]
+fn a_picture_comes_back_whole_from_the_gpu() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    // A width whose rows are padded on their way back.
+    let picture = pattern(33, 5);
+
+    let back = Download::start(&gpu, &upload(&gpu, &picture))?.wait(&gpu.device)?;
+
+    let expected: Vec<u8> = picture.pixels.iter().flat_map(|[red, green, blue, _]| [*red, *green, *blue]).collect();
+    assert_eq!(back, expected);
+    Ok(())
+}
+
 /// In pixels per frame, to the left. More than the reach of a search around the pixel itself.
 const PAN: u32 = 11;
 
@@ -673,4 +752,354 @@ fn uncovered(steady: &Picture, raw: &Picture, index: usize) -> f32 {
         Picture { width: strips[index].len() as u32, height: 120, pixels }
     };
     if strips[index].is_empty() { 0.0 } else { mean_difference(&strip(steady), &strip(raw)) }
+}
+
+#[test]
+fn above_one_the_change_of_the_network_is_multiplied() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = square_at(100);
+    let changed = |intensity| {
+        let neural = Neural { intensity, keep_colors: 0.0, stability: 0.0, ..Default::default() };
+        let output = render_with_network(&gpu, &models, neural, &frame)?;
+        anyhow::Ok(mean_difference(&output, &frame))
+    };
+
+    let (once, double, quadruple) = (changed(1.0)?, changed(2.0)?, changed(4.0)?);
+
+    assert!(double > once * 1.7, "{once} then {double}");
+    assert!(quadruple > double * 1.7, "{double} then {quadruple}");
+    Ok(())
+}
+
+fn render_with_network(gpu: &Gpu, models: &[Model], neural: Neural, frame: &Picture) -> anyhow::Result<Picture> {
+    render_settings_with_network(gpu, models, Settings { neural, ..neutral() }, frame)
+}
+
+fn render_settings_with_network(
+    gpu: &Gpu,
+    models: &[Model],
+    settings: Settings,
+    frame: &Picture,
+) -> anyhow::Result<Picture> {
+    let mut renderer = Renderer::new(gpu, models.to_vec(), settings, FORMAT)?;
+    let target = create_target(gpu, frame.width, frame.height);
+    let frame = upload(gpu, frame);
+    run_until_ready(&mut renderer, gpu, &frame, &target)?;
+    download(gpu, &target)
+}
+
+#[test]
+fn sharpness_keeps_growing_above_one() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = square_at(100);
+    let changed = |sharpness| {
+        let settings = Settings { detail: Detail { sharpness, ..neutral().detail }, ..neutral() };
+        let output = render(&gpu, settings, &frame, (frame.width, frame.height))?;
+        anyhow::Ok(mean_difference(&output, &frame))
+    };
+
+    let (most_of_the_filter, multiplied) = (changed(1.0)?, changed(2.0)?);
+
+    assert!(multiplied > most_of_the_filter * 1.5, "{most_of_the_filter} then {multiplied}");
+    Ok(())
+}
+
+/// Every tone and every hue, with edges, between a dark side and a bright one.
+fn colorful() -> Picture {
+    picture_of(|x, y| {
+        let light = x as f32 / CLIP.0 as f32;
+        let turn = y as f32 / CLIP.1 as f32 * std::f32::consts::TAU;
+        let relief = if (x / 24 + y / 24) % 2 == 0 { 0.4 } else { 1.0 };
+        let texture = ((x * 13 + y * 29) % 17) as f32;
+        let color = if y < 60 { 0.0 } else { 45.0 };
+        [0.0, 2.1, 4.2].map(|phase| (light * relief * (190.0 + color * (turn + phase).cos()) + texture) as u8)
+    })
+}
+
+/// A change of the network at full strength in light and colors, to be shaped by the settings.
+fn strong(change: Change) -> Settings {
+    let neural = Neural { intensity: 4.0, keep_colors: 0.0, stability: 0.0, ..Default::default() };
+    Settings { neural, change, ..neutral() }
+}
+
+#[test]
+fn every_setting_of_the_change_is_seen() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    type Set = fn(&mut Change);
+    let settings: [(&str, Set); 3] = [
+        ("lighten", |change| change.lighten = 0.0),
+        ("darken", |change| change.darken = 0.0),
+        ("chroma", |change| change.chroma = 0.0),
+    ];
+    let frame = colorful();
+    let target = create_target(&gpu, frame.width, frame.height);
+    let uploaded = upload(&gpu, &frame);
+    let mut renderer = Renderer::new(&gpu, models, strong(Change::default()), FORMAT)?;
+    run_until_ready(&mut renderer, &gpu, &uploaded, &target)?;
+    let mut draw = |settings| {
+        renderer.set_settings(settings);
+        renderer.render(&gpu, &uploaded, &target)?;
+        download(&gpu, &target)
+    };
+    let untouched = draw(strong(Change::default()))?;
+
+    for (name, set) in settings {
+        let mut change = Change::default();
+        set(&mut change);
+
+        let difference = largest_difference(&draw(strong(change))?, &untouched);
+
+        assert!(difference > 4, "{name} changes the picture by {difference} levels at most");
+    }
+    let again = draw(strong(Change::default()))?;
+    assert_eq!(mean_difference(&again, &untouched), 0.0);
+
+    Ok(())
+}
+
+#[test]
+fn a_change_held_back_entirely_leaves_the_source() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = colorful();
+    let nothing = Change { lighten: 0.0, darken: 0.0, chroma: 0.0 };
+
+    let output = render_settings_with_network(&gpu, &models, strong(nothing), &frame)?;
+
+    assert!(mean_difference(&output, &frame) < 0.2);
+    Ok(())
+}
+
+#[test]
+fn later_passes_follow_their_own_settings() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = colorful();
+    let draw = |passes, custom| {
+        let repeat = Repeat { custom, pass_light: -1.0, ..Default::default() };
+        let settings = strong(Change::default());
+        let neural = Neural { passes, ..settings.neural };
+        render_settings_with_network(&gpu, &models, Settings { neural, repeat, ..settings }, &frame)
+    };
+
+    assert_eq!(mean_difference(&draw(1, false)?, &draw(1, true)?), 0.0);
+    assert!(mean_difference(&draw(2, false)?, &draw(2, true)?) > 0.1);
+    Ok(())
+}
+
+/// Slanted, so that its edge is a staircase of whole pixels.
+fn slanted() -> Picture {
+    picture_of(|x, y| if x > 60 + y / 5 { [220; 3] } else { [30; 3] })
+}
+
+#[test]
+fn every_setting_of_the_picture_is_seen() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    type Set = fn(&mut Settings);
+    let curve = |text: &str| text.parse::<Curve>().expect("a curve");
+    let none: Set = |_| {};
+    let debanded: Set = |settings| settings.detail.deband = 2.0;
+    let grainy: Set = |settings| settings.detail.grain = 2.0;
+    let settings: [(&str, Set, Set); 23] = [
+        ("source-range", none, |settings| settings.source_range = SourceRange::Limited),
+        ("deband-range", debanded, |settings| settings.detail.deband_range = 4.0),
+        ("grain-size", grainy, |settings| settings.detail.grain_size = 4.0),
+        ("grain-color", grainy, |settings| settings.detail.grain_color = 1.0),
+        ("vignette", none, |settings| settings.detail.vignette = 1.0),
+        ("light corners", none, |settings| settings.detail.vignette = -1.0),
+        ("exposure", none, |settings| settings.tone.exposure = 1.0),
+        ("highlights", none, |settings| settings.tone.highlights = -1.0),
+        ("whites", none, |settings| settings.tone.whites = -1.0),
+        ("blacks", none, |settings| settings.tone.blacks = 1.0),
+        ("black-point", none, |settings| settings.tone.black_point = 0.1),
+        ("white-point", none, |settings| settings.tone.white_point = 0.1),
+        ("tint", none, |settings| settings.tone.tint = 1.0),
+        ("hue", none, |settings| settings.tone.hue = 90.0),
+        ("mixer hue", none, |settings| settings.mixer.red_hue = 1.0),
+        ("mixer saturation", none, |settings| settings.mixer.blue_saturation = -1.0),
+        ("mixer light", none, |settings| settings.mixer.green_light = 1.0),
+        ("shadows", none, |settings| settings.wheels.shadows_light = 1.0),
+        ("midtones", none, |settings| settings.wheels.midtones_light = 1.0),
+        ("highlights wheel", none, |settings| settings.wheels.highlights_light = -1.0),
+        ("global", none, |settings| settings.wheels.global_saturation = 1.0),
+        ("red-hue", none, |settings| settings.primaries.red_hue = 1.0),
+        ("blue-saturation", none, |settings| settings.primaries.blue_saturation = 1.0),
+    ];
+    let frame = colorful();
+    let draw = |settings| render(&gpu, settings, &frame, (frame.width, frame.height));
+
+    for (name, base, set) in settings {
+        let mut before = neutral();
+        base(&mut before);
+        let mut after = before.clone();
+        set(&mut after);
+
+        let difference = largest_difference(&draw(after)?, &draw(before)?);
+
+        assert!(difference > 4, "{name} changes the picture by {difference} levels at most");
+    }
+
+    let curved: [(&str, Curves); 5] = [
+        ("all", Curves { all: curve("0 0, 0.5 0.7, 1 1"), ..Default::default() }),
+        ("luma", Curves { luma: curve("0 0.2, 1 1"), ..Default::default() }),
+        ("red", Curves { red: curve("0 0, 1 0.5"), ..Default::default() }),
+        ("green", Curves { green: curve("0 0, 1 0.5"), ..Default::default() }),
+        ("blue", Curves { blue: curve("0 0, 1 0.5"), ..Default::default() }),
+    ];
+    for (name, curves) in curved {
+        let difference = largest_difference(&draw(Settings { curves, ..neutral() })?, &frame);
+
+        assert!(difference > 20, "the curve of {name} changes the picture by {difference} levels at most");
+    }
+    Ok(())
+}
+
+/// The expected colors come from the hue curves of OpenColorIO, written by `tooling/references/grade.py`.
+#[test]
+fn the_mixer_turns_hues_as_opencolorio_does() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+
+    for line in include_str!("references/hues.txt").lines() {
+        let numbers = |text: &str| text.split_whitespace().map(str::parse).collect::<Result<Vec<f32>, _>>();
+        let [amounts, colors, results] = line.split(" : ").collect::<Vec<_>>()[..] else { panic!("3 parts") };
+        let amounts = numbers(amounts)?;
+        let picture = |levels: Vec<f32>| {
+            let pixel = |color: &[f32; 3]| {
+                let [red, green, blue] = color.map(|level| (level * 255.0).round() as u8);
+                [red, green, blue, 255]
+            };
+            Picture { width: 64, height: 1, pixels: levels.as_chunks::<3>().0.iter().map(pixel).collect() }
+        };
+        let settings = Settings { mixer: mixer(&amounts), ..neutral() };
+
+        let output = render(&gpu, settings, &picture(numbers(colors)?), (64, 1))?;
+
+        // Between two ranges, the splines of OpenColorIO are not the one the amounts go through.
+        let expected = picture(numbers(results)?);
+        let is_far = |(one, other): (&[u8; 4], &[u8; 4])| (0..3).any(|index| one[index].abs_diff(other[index]) > 2);
+        let far = output.pixels.iter().zip(&expected.pixels).filter(|pair| is_far(*pair)).count();
+        let largest = largest_difference(&output, &expected);
+        assert!(far <= 6 && largest <= 20, "{amounts:?}: {far} colors of 64, up to {largest}");
+    }
+    Ok(())
+}
+
+/// Hues, saturations then lights, each from red to magenta.
+fn mixer(amounts: &[f32]) -> Mixer {
+    Mixer {
+        red_hue: amounts[0],
+        orange_hue: amounts[1],
+        yellow_hue: amounts[2],
+        green_hue: amounts[3],
+        aqua_hue: amounts[4],
+        blue_hue: amounts[5],
+        purple_hue: amounts[6],
+        magenta_hue: amounts[7],
+        red_saturation: amounts[8],
+        orange_saturation: amounts[9],
+        yellow_saturation: amounts[10],
+        green_saturation: amounts[11],
+        aqua_saturation: amounts[12],
+        blue_saturation: amounts[13],
+        purple_saturation: amounts[14],
+        magenta_saturation: amounts[15],
+        red_light: amounts[16],
+        orange_light: amounts[17],
+        yellow_light: amounts[18],
+        green_light: amounts[19],
+        aqua_light: amounts[20],
+        blue_light: amounts[21],
+        purple_light: amounts[22],
+        magenta_light: amounts[23],
+    }
+}
+
+/// A setting that asks for almost nothing goes through the pass: the pass itself must not move the picture.
+#[test]
+fn the_pass_of_the_grade_adds_nothing_of_its_own() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = colorful();
+    let settings = Settings { mixer: Mixer { red_hue: 1e-4, ..Default::default() }, ..neutral() };
+
+    let output = render(&gpu, settings, &frame, (frame.width, frame.height))?;
+
+    assert!(largest_difference(&output, &frame) <= 2);
+    Ok(())
+}
+
+#[test]
+fn black_white_and_grey_survive_a_grade_of_the_hues() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let settings = Settings {
+        mixer: Mixer { red_hue: 1.0, blue_saturation: 1.0, green_light: -1.0, ..Default::default() },
+        primaries: Primaries { red_hue: 1.0, blue_saturation: 1.0, ..Default::default() },
+        ..neutral()
+    };
+
+    for level in [0, 128, 255] {
+        let frame = flat(64, 36, [level, level, level, 255]);
+        let output = render(&gpu, settings.clone(), &frame, (64, 36))?;
+        assert!(largest_difference(&output, &frame) <= 1, "{level}");
+    }
+    Ok(())
+}
+
+#[test]
+fn edge_smoothing_softens_stairs_and_leaves_straight_edges() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let smooth = |frame: &Picture, edge_threshold| {
+        let detail = Detail { edge_smoothing: 1.0, edge_threshold, ..neutral().detail };
+        render(&gpu, Settings { detail, ..neutral() }, frame, (frame.width, frame.height))
+    };
+    let straight = picture_of(|x, _| if x > 60 { [220; 3] } else { [30; 3] });
+    let faint = picture_of(|x, y| if x > 60 + y / 5 { [130; 3] } else { [110; 3] });
+
+    assert!(largest_difference(&smooth(&slanted(), 0.12)?, &slanted()) > 40);
+    let softened = largest_difference(&smooth(&straight, 0.12)?, &straight);
+    assert!(softened < 20, "{softened} levels on straight edges");
+    let kept = largest_difference(&smooth(&faint, 0.3)?, &faint);
+    assert!(kept <= 1, "{kept} levels on a faint edge");
+    assert!(largest_difference(&smooth(&faint, 0.02)?, &faint) > 3);
+    Ok(())
+}
+
+#[test]
+fn a_look_is_applied_and_a_broken_one_is_left_out() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let folder = std::env::temp_dir().join(format!("silmaril-look-{}", std::process::id()));
+    std::fs::create_dir_all(&folder)?;
+    let corners = (0..8).map(|index| format!("{} {} {}\n", 1 - index % 2, 1 - index / 2 % 2, 1 - index / 4));
+    let inverse = format!("LUT_3D_SIZE 2\n{}", corners.collect::<String>());
+    let (good, broken) = (folder.join("good.cube"), folder.join("broken.cube"));
+    std::fs::write(&good, &inverse)?;
+    std::fs::write(&broken, inverse.replace("LUT_3D_SIZE 2", "LUT_3D_SIZE 3"))?;
+
+    let frame = colorful();
+    let draw = |file: &std::path::Path, input, strength| {
+        let lut = Lut { file: file.display().to_string(), strength, input };
+        let mut renderer = Renderer::new(&gpu, Vec::new(), Settings { lut, ..neutral() }, FORMAT)?;
+        let target = create_target(&gpu, frame.width, frame.height);
+        let uploaded = upload(&gpu, &frame);
+        let started = Instant::now();
+        renderer.render(&gpu, &uploaded, &target)?;
+        while renderer.look_state() == Some(EngineState::Loading) {
+            assert!(started.elapsed() < Duration::from_secs(20), "the look never comes");
+            std::thread::sleep(Duration::from_millis(5));
+            renderer.render(&gpu, &uploaded, &target)?;
+        }
+        anyhow::Ok((download(&gpu, &target)?, renderer.look_state()))
+    };
+    let (inverted, state) = draw(&good, LutInput::Srgb, 1.0)?;
+    let (untouched, refused) = draw(&broken, LutInput::Srgb, 1.0)?;
+    let half = draw(&good, LutInput::Srgb, 0.5)?.0;
+    let others = [draw(&good, LutInput::Cineon, 1.0)?.0, draw(&good, LutInput::Pq, 1.0)?.0];
+    std::fs::remove_dir_all(&folder)?;
+
+    assert!(untouched == frame);
+    let inverted_pixel = |[one, two, three, alpha]: &[u8; 4]| [255 - one, 255 - two, 255 - three, *alpha];
+    let expected = Picture { pixels: frame.pixels.iter().map(inverted_pixel).collect(), ..frame };
+    assert_eq!(state, Some(EngineState::Running));
+    assert!(largest_difference(&inverted, &expected) <= 1);
+    assert!(half.pixels.iter().all(|pixel| pixel[0].abs_diff(128) <= 2));
+    assert!(others.iter().all(|other| mean_difference(other, &inverted) > 10.0));
+    assert!(matches!(refused, Some(EngineState::Unavailable(_))), "{refused:?}");
+    Ok(())
 }

@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use crate::{
     application::ports::{
-        GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
+        DesktopReport, GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage,
+        WindowCatalog,
     },
     domain::choice::Choice,
 };
@@ -35,7 +36,7 @@ pub struct Diagnose {
 
 impl Diagnose {
     pub fn execute(&self) -> Vec<Check> {
-        let mut checks = vec![self.windows()];
+        let mut checks = vec![self.desktop(), self.windows()];
         checks.extend(self.gpu());
         checks.push(self.model());
         checks.push(self.rtx_video());
@@ -43,6 +44,16 @@ impl Diagnose {
         checks.push(self.session());
 
         checks
+    }
+
+    fn desktop(&self) -> Check {
+        match self.windows.desktop() {
+            Ok(DesktopReport { name, limit: None }) => {
+                works("Desktop", format!("{name}, the effect follows the window"))
+            }
+            Ok(DesktopReport { name, limit: Some(limit) }) => optional("Desktop", format!("{name}. {limit}")),
+            Err(error) => blocks("Desktop", error),
+        }
     }
 
     fn windows(&self) -> Check {
@@ -53,7 +64,7 @@ impl Diagnose {
     }
 
     fn gpu(&self) -> Vec<Check> {
-        let report = match self.gpu.probe() {
+        let report = match self.gpu.probe(&self.card()) {
             Ok(report) => report,
             Err(error) => return vec![blocks("GPU", error)],
         };
@@ -64,6 +75,11 @@ impl Diagnose {
         };
 
         vec![works("GPU", report.name), neural]
+    }
+
+    /// Settings that cannot be read are told by `files`.
+    fn card(&self) -> String {
+        self.settings.load().map(|settings| settings.graphics_card).unwrap_or_default()
     }
 
     fn model(&self) -> Check {

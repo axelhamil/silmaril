@@ -8,7 +8,7 @@ use rustix::mm::{MapFlags, ProtFlags, mmap, munmap};
 use wayland_client::WEnum;
 use wayland_client::protocol::{wl_buffer::WlBuffer, wl_shm::WlShm};
 
-use super::wayland::Wayland;
+use super::Wayland;
 
 pub struct ShmImage {
     pub buffer: WlBuffer,

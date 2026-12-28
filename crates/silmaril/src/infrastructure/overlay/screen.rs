@@ -35,13 +35,18 @@ impl Screen {
         self.config.format
     }
 
+    /// Of the pictures now, which can differ from the one asked for last.
+    pub fn size(&self) -> (u32, u32) {
+        (self.config.width, self.config.height)
+    }
+
     /// From the next picture on, or from the first one that may configure the surface.
     pub fn resize(&mut self, width: u32, height: u32) {
         self.wanted = (width.max(1), height.max(1));
     }
 
     pub fn is_resizing(&self) -> bool {
-        (self.config.width, self.config.height) != self.wanted
+        self.size() != self.wanted
     }
 
     /// Hands the next image to `draw`, which submits its work, and shows it. Whether there was an image to draw on.
@@ -107,7 +112,7 @@ fn alpha_mode(offered: &[CompositeAlphaMode]) -> CompositeAlphaMode {
         return CompositeAlphaMode::PreMultiplied;
     }
 
-    log::warn!("the screen offers no transparency: a hidden overlay may stay black");
+    log::debug!("the screen offers no transparency");
     CompositeAlphaMode::Auto
 }
 

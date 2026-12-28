@@ -5,6 +5,8 @@ use super::{choice::Choice, session::SessionStatus, setting_catalog::SettingKey,
 /// What this computer brings to the steps that need NVIDIA.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Machine {
+    /// By name.
+    pub graphics_cards: Vec<String>,
     /// Why DLSS 5 can never run here.
     pub neural_obstacle: Option<String>,
     /// Whether the graphics card lacks the optical flow, without which nothing is steadied.
@@ -111,7 +113,10 @@ impl Machine {
     fn blocks_stability(&self, key: SettingKey, settings: &Settings) -> Option<&'static str> {
         let method = settings.neural.stability_method;
         match key {
-            SettingKey::StabilityMethod | SettingKey::Stability | SettingKey::StabilityTolerance
+            SettingKey::StabilityMethod
+            | SettingKey::Stability
+            | SettingKey::StabilityTolerance
+            | SettingKey::MotionSearch
                 if self.lacks_optical_flow =>
             {
                 Some("This graphics card or its driver has no optical flow, which finds the motion of the video.")
@@ -164,7 +169,7 @@ impl RtxVideoPackage {
             Self::Installed => None,
             Self::Missing => Some(OptionObstacle {
                 short: "Not installed yet",
-                detail: "RTX Video needs a package from NVIDIA. Install it from the top of this step.",
+                detail: "RTX Video needs a package from NVIDIA. Install it from the status card, at the top of the panel.",
             }),
             Self::Unsupported => Some(OptionObstacle {
                 short: "Not on this computer",

@@ -27,8 +27,9 @@ toml = "1.2"
 tempfile = "3"
 notify = "8"
 ctrlc = { version = "3", features = ["termination"] }
-eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "wayland"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "wayland", "x11"] }
 egui = "0.38"
+png = "0.18"
 pollster = "0.4"
 rfd = "0.18"
 thiserror.workspace = true

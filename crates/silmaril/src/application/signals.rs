@@ -17,10 +17,16 @@ pub enum Signal {
     PresetsChanged,
     ImportCancelled,
     Imported(Vec<Network>),
+    /// The full path of a look.
+    LookChosen(String),
     /// How many bytes of the RTX Video package have arrived.
     RtxVideoProgress(u64),
     RtxVideoInstalled,
     RtxVideoFailed(String),
+    /// The full path of a picture just written.
+    PictureSaved(String),
+    /// The names of those that can be chosen.
+    GraphicsCards(Vec<String>),
     /// DLSS 5 can never run on this computer, and why.
     NeuralUnsupported(String),
     /// DLSS 5 runs, but nothing can steady it.

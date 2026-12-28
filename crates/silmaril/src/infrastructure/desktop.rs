@@ -3,7 +3,7 @@ use silmaril_render::Gpu;
 use crate::{
     application::{
         error::{AppError, AppResult},
-        ports::{GpuProbe, GpuReport, WindowCatalog},
+        ports::{DesktopReport, GpuProbe, GpuReport, WindowCatalog},
     },
     domain::window::Window,
 };
@@ -20,11 +20,21 @@ impl WindowCatalog for Desktop {
             .map(|window| Window { app: window.app, title: window.title, focused: window.focused })
             .collect())
     }
+
+    fn desktop(&self) -> AppResult<DesktopReport> {
+        let mechanism = silmaril_platform::mechanism().map_err(AppError::Windows)?;
+
+        Ok(DesktopReport { name: mechanism.name.to_owned(), limit: mechanism.limit })
+    }
 }
 
 impl GpuProbe for Desktop {
-    fn probe(&self) -> AppResult<GpuReport> {
-        let gpu = Gpu::new(None).map_err(AppError::Gpu)?;
+    fn cards(&self) -> Vec<String> {
+        silmaril_render::graphics_cards()
+    }
+
+    fn probe(&self, card: &str) -> AppResult<GpuReport> {
+        let gpu = Gpu::open(None, card).map_err(AppError::Gpu)?;
         let neural_unavailable = if silmaril_neural::SUPPORTED {
             gpu.neural_unavailable
         } else {

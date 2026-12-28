@@ -129,7 +129,7 @@ mod tests {
         let settings = TomlSettings::new(path).load().expect("loaded");
 
         let mut expected = Settings::default();
-        expected.detail.sharpness = 1.0;
+        expected.detail.sharpness = 2.0;
         assert_eq!(settings, expected);
     }
 

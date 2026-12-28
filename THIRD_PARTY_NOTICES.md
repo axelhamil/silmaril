@@ -16,6 +16,11 @@ Silmaril is not affiliated with, endorsed by, or supported by NVIDIA Corporation
 | [PySceneDetect](https://github.com/Breakthrough/PySceneDetect), Copyright (C) 2014, Brandon Castellano: the score that tells a cut | `crates/render/src/shaders/cut.wgsl`, ported to WGSL | BSD 3-Clause, text below |
 | [TAA](https://github.com/GameTechDev/TAA), Copyright (c) 2019-2020, Intel Corporation, with parts of MiniEngine, Copyright (c) 2013-2015 Microsoft: temporal antialiasing | `crates/render/src/shaders/taa.wgsl`, ported to WGSL | MIT, text below |
 | [fast_blind_video_consistency](https://github.com/phoenix104104/fast_blind_video_consistency), Copyright (c) 2018 UC Merced Vision and Learning Lab: the visibility mask | `crates/render/src/shaders/taa.wgsl`, ported to WGSL | MIT, text below |
+| [FXAA of three.js](https://github.com/mrdoob/three.js), Copyright © 2010-2026 three.js authors, by Jasper Flick and Dave Hoskins: edge smoothing | `crates/render/src/shaders/edges.wgsl`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
+| [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), Copyright Contributors to the OpenColorIO Project: tone, wheels and hues | `crates/render/src/grade` and `src/shaders/grade.wgsl`, ported to Rust and WGSL | BSD-3-Clause, text in `crates/render/THIRD_PARTY_NOTICES.md` |
+| [SweetFX](https://github.com/CeeJayDK/SweetFX), Copyright (c) 2014 CeeJayDK: vibrance and vignette | `crates/render/src/shaders`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
+| [Deband of ReShade](https://github.com/crosire/reshade-shaders/tree/slim), Copyright (c) 2015 Niklas Haas, modified by JPulowski | `crates/render/src/shaders/deband.wgsl`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
+| [webgl-noise](https://github.com/stegu/webgl-noise), Copyright (C) 2011 Ashima Arts, 2011-2016 Stefan Gustavson: the field of the grain | `crates/render/src/shaders/noise.wgsl`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
 | [Maxine VFX SDK](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK), Copyright (c) 2020-2021 NVIDIA Corporation: the C interface of its MIT headers | `crates/vsr/src/engine/linux/vfx.rs`, declared again in Rust | MIT, text below |
 
 ### FidelityFX Super Resolution 1
@@ -95,6 +100,35 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Wayland protocol
+
+`crates/platform/protocols/cosmic-toplevel-info-unstable-v1.xml`, from [cosmic-protocols](https://github.com/pop-os/cosmic-protocols), without its descriptions:
+
+Copyright © 2018 Ilia Bozhinov  
+Copyright © 2020 Isaac Freund  
+Copyright © 2024 Victoria Brekenfeld  
+Permission to use, copy, modify, distribute, and sell this  
+software and its documentation for any purpose is hereby granted  
+without fee, provided that the above copyright notice appear in  
+all copies and that both that copyright notice and this permission  
+notice appear in supporting documentation, and that the name of  
+the copyright holders not be used in advertising or publicity  
+pertaining to distribution of the software without specific,  
+written prior permission.  The copyright holders make no  
+representations about the suitability of this software for any  
+purpose.  It is provided "as is" without express or implied  
+warranty.  
+THE COPYRIGHT HOLDERS DISCLAIM ALL WARRANTIES WITH REGARD TO THIS  
+SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND  
+FITNESS, IN NO EVENT SHALL THE COPYRIGHT HOLDERS BE LIABLE FOR ANY  
+SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES  
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN  
+AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,  
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF  
+THIS SOFTWARE.
+
+
 
 ## Wordmark
 

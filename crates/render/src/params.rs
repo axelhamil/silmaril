@@ -1,5 +1,5 @@
 use bytemuck::{Pod, Zeroable};
-use silmaril_settings::{Block, Settings};
+use silmaril_settings::{Settings, SourceRange};
 
 use crate::layout::{Rect, Size};
 use crate::plan::Plan;
@@ -15,20 +15,12 @@ pub(crate) struct Params {
     rect_origin: [f32; 2],
     rect_size: [f32; 2],
     sharpness: f32,
-    denoise: f32,
     deband: f32,
     grain: f32,
     intensity: f32,
     keep_colors: f32,
     split: f32,
-    brightness: f32,
-    contrast: f32,
-    saturation: f32,
-    vibrance: f32,
-    warmth: f32,
-    shadows: f32,
     sharpened: u32,
-    graded: u32,
     seed: u32,
     divider: f32,
     linear_target: u32,
@@ -38,7 +30,16 @@ pub(crate) struct Params {
     stability: f32,
     blend_scale: f32,
     stability_tolerance: f32,
-    _padding: [u32; 2],
+    lighten: f32,
+    darken: f32,
+    chroma: f32,
+    limited: u32,
+    edge_smoothing: f32,
+    edge_threshold: f32,
+    deband_range: f32,
+    grain_size: f32,
+    grain_color: f32,
+    vignette: f32,
     text: Glyphs,
 }
 
@@ -58,7 +59,7 @@ pub(crate) struct FrameContext<'a> {
 
 impl Params {
     pub fn new(settings: &Settings, context: &FrameContext<'_>) -> Self {
-        let Settings { neural, detail, color, compare, .. } = settings;
+        let Settings { neural, change, detail, compare, .. } = settings;
         let width = context.rect.size.0 as f32;
         let is_comparing = settings.enabled && compare.enabled;
 
@@ -68,8 +69,7 @@ impl Params {
             output_size: as_floats(context.plan.output),
             rect_origin: as_floats(context.rect.origin),
             rect_size: as_floats(context.rect.size),
-            sharpness: detail.sharpness,
-            denoise: detail.denoise,
+            sharpness: detail.sharpness_strength(),
             deband: detail.deband,
             grain: detail.grain,
             intensity: neural.intensity,
@@ -79,14 +79,7 @@ impl Params {
                 (true, true) => (width * compare.position).round(),
                 (true, false) => 0.0,
             },
-            brightness: color.brightness,
-            contrast: color.contrast,
-            saturation: color.saturation,
-            vibrance: color.vibrance,
-            warmth: color.warmth,
-            shadows: color.shadows,
-            sharpened: u32::from(context.plan.is_in_present(Block::Sharpness)),
-            graded: u32::from(context.plan.is_in_present(Block::Color)),
+            sharpened: u32::from(context.plan.sharpens_in_present),
             seed: context.seed,
             divider: if is_comparing { (width / 1920.0).max(1.0) } else { 0.0 },
             linear_target: u32::from(context.linear_target),
@@ -96,7 +89,16 @@ impl Params {
             stability: context.stability,
             blend_scale: context.blend_scale,
             stability_tolerance: clipping(neural.stability_tolerance),
-            _padding: [0; 2],
+            lighten: change.lighten,
+            darken: change.darken,
+            chroma: change.chroma,
+            limited: u32::from(settings.source_range == SourceRange::Limited),
+            edge_smoothing: detail.edge_smoothing,
+            edge_threshold: detail.edge_threshold,
+            deband_range: detail.deband_range,
+            grain_size: detail.grain_size,
+            grain_color: detail.grain_color,
+            vignette: detail.vignette,
             text: Glyphs::zeroed(),
         }
     }

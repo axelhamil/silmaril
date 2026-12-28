@@ -1,7 +1,7 @@
 //! Ports in memory.
 
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 
@@ -13,8 +13,8 @@ use crate::{
         error::{AppError, AppResult},
         package_offer::PackageOffer,
         ports::{
-            GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, SessionControl,
-            SettingsRepository, VideoPackage, WindowCatalog,
+            Album, DesktopReport, GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository,
+            SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
         },
         services::live_settings::LiveSettings,
     },
@@ -33,8 +33,10 @@ pub struct World {
     pub models: Mutex<Vec<Network>>,
     pub has_rtx_video: Mutex<bool>,
     pub overlay: Mutex<Option<Overlay>>,
+    pub pictures: Mutex<Vec<PathBuf>>,
     pub windows: Vec<Window>,
     pub gpu_error: Option<&'static str>,
+    pub desktop_limit: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -67,6 +69,10 @@ impl World {
 
     pub fn overlay(&self) -> Option<Overlay> {
         lock(&self.overlay).clone()
+    }
+
+    pub fn pictures(&self) -> Vec<PathBuf> {
+        lock(&self.pictures).clone()
     }
 
     pub fn live_settings(self: &Arc<Self>) -> LiveSettings {
@@ -159,6 +165,11 @@ impl SessionControl for World {
         Ok(())
     }
 
+    fn save_picture(&self, path: &Path) -> AppResult<()> {
+        lock(&self.pictures).push(path.to_owned());
+        Ok(())
+    }
+
     fn stop(&self) -> AppResult<bool> {
         Ok(lock(&self.overlay).take().is_some())
     }
@@ -181,10 +192,24 @@ impl WindowCatalog for World {
     fn windows(&self) -> AppResult<Vec<Window>> {
         Ok(self.windows.clone())
     }
+
+    fn desktop(&self) -> AppResult<DesktopReport> {
+        Ok(DesktopReport { name: "Test desktop".to_owned(), limit: self.desktop_limit.map(str::to_owned) })
+    }
+}
+
+impl Album for World {
+    fn next_place(&self) -> AppResult<PathBuf> {
+        Ok(PathBuf::from("/album/next.png"))
+    }
 }
 
 impl GpuProbe for World {
-    fn probe(&self) -> AppResult<GpuReport> {
+    fn cards(&self) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn probe(&self, _card: &str) -> AppResult<GpuReport> {
         match self.gpu_error {
             Some(error) => Err(AppError::Gpu(anyhow::anyhow!(error))),
             None => Ok(GpuReport {

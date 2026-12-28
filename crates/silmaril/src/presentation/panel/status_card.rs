@@ -1,6 +1,8 @@
-//! What happens right now: the state in one sentence, DLSS 5, and the time of a frame against what it may take.
+//! What happens right now: the state in one sentence, the parts that come from NVIDIA, and the time of a frame against what it may take.
 
 use egui::{Align, CornerRadius, CursorIcon, Frame, Label, Layout, Margin, Sense, Stroke, Ui};
+
+use silmaril_settings::Upscaler;
 
 use super::{
     chain_view::import_button,
@@ -10,13 +12,14 @@ use super::{
         meter::meter,
         tooltip::{Help, WithTooltip, explained},
     },
-    state::{Intent, PanelState},
+    rtx_video_view,
+    state::{Installation, Intent, PanelState},
     theme::{self, Weight, color, height, radius},
 };
 use crate::domain::{
     choice::Choice,
     frame_budget::{FrameBudget, Pace},
-    machine::NeuralStanding,
+    machine::{NeuralStanding, RtxVideoPackage},
     session::{Phase, SessionStatus},
     setting_catalog::SettingKey,
     view_mode::ViewMode,
@@ -26,6 +29,9 @@ use crate::domain::{
 const ONE_LINE: f32 = 460.0;
 const NEURAL_HELP: &str = "The neural network from NVIDIA that rebuilds detail and light. It is the strongest step, \
                            and the others work without it.";
+
+const RTX_VIDEO_HELP: &str = "The upscaler from NVIDIA, that also cleans the marks of compression. Without it, FSR 1 \
+                              takes its place.";
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let frame = Frame::new()
@@ -37,7 +43,11 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     frame.show(ui, |ui| {
         ui.set_width(ui.available_width());
         headline(ui, state, intents);
-        neural_row(ui, state, intents);
+        ui.spacing_mut().item_spacing.y = 2.0;
+        component_row(ui, neural(state), state, intents);
+        component_row(ui, rtx_video(state), state, intents);
+        ui.spacing_mut().item_spacing.y = theme::GAP;
+        rtx_video_view::show(ui, state, intents);
         if state.is_active() {
             budget(ui, state);
         }
@@ -75,6 +85,7 @@ fn message(state: &PanelState) -> String {
     let Some(session) = &state.session else {
         let text = match (state.is_launching, state.window.is_some()) {
             (true, _) => "Preparing the effect. It takes a few seconds.",
+            (false, true) if let Some(limit) = &state.desktop_limit => limit,
             (false, true) => "Press Start to enhance this window. You can change everything while it runs.",
             (false, false) => "No video window found. Open a video in your browser, then come back here.",
         };
@@ -96,15 +107,24 @@ fn message(state: &PanelState) -> String {
     }
 }
 
+#[derive(Debug, PartialEq)]
 enum Action {
     None,
     Import,
     TurnOn,
     Use(silmaril_settings::Network),
     TryAgain,
+    AskForRtxVideo(&'static str),
 }
 
-fn neural_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
+/// A part that does not come with Silmaril, and where it stands.
+struct Component {
+    help: Help,
+    text: String,
+    action: Action,
+}
+
+fn neural(state: &PanelState) -> Component {
     let (text, action) = match state.standing() {
         NeuralStanding::Unsupported(_) => ("Not on this computer. The other steps work.".to_owned(), Action::None),
         NeuralStanding::NoModel => ("Needs a file from NVIDIA. Optional.".to_owned(), Action::Import),
@@ -125,9 +145,41 @@ fn neural_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
         facts: Vec::new(),
     };
 
+    Component { help, text, action }
+}
+
+/// `Ready` says that it is installed, never that it is at work: another method may be chosen.
+fn rtx_video(state: &PanelState) -> Component {
+    let problem = state.upscaler_problem().filter(|_| state.settings.upscaler == Upscaler::RtxVideo);
+    let (text, action) = match (state.machine.rtx_video, &state.rtx_video_install) {
+        (RtxVideoPackage::Unsupported, _) => ("Not on this computer. The other methods work.".to_owned(), Action::None),
+        (RtxVideoPackage::Installed, _) => {
+            (problem.map_or("Ready.".to_owned(), |reason| format!("FSR 1 stands in: {reason}.")), Action::None)
+        }
+        (RtxVideoPackage::Missing, Installation::Idle) => {
+            ("Needs a package from NVIDIA. Optional.".to_owned(), Action::AskForRtxVideo("Install"))
+        }
+        (RtxVideoPackage::Missing, Installation::Asking) => ("Its licence comes first.".to_owned(), Action::None),
+        (RtxVideoPackage::Missing, Installation::Downloading(received)) => {
+            (rtx_video_view::progress(state.rtx_video_offer.as_ref(), *received), Action::None)
+        }
+        (RtxVideoPackage::Missing, Installation::Failed(reason)) => {
+            (format!("Not installed: {reason}."), Action::AskForRtxVideo("Try again"))
+        }
+    };
+    let help =
+        Help { title: "RTX Video".to_owned(), text: RTX_VIDEO_HELP.to_owned(), obstacle: None, facts: Vec::new() };
+
+    Component { help, text, action }
+}
+
+fn component_row(ui: &mut Ui, component: Component, state: &mut PanelState, intents: &mut Vec<Intent>) {
+    let Component { help, text, action } = component;
+    let name = theme::text(help.title.clone(), theme::XS, Weight::Semibold);
+
     ui.horizontal(|ui| {
         ui.set_min_height(height::SM);
-        explained(ui, theme::text("DLSS 5", theme::XS, Weight::Semibold), help);
+        explained(ui, name, help);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             action_button(ui, action, state, intents);
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -154,6 +206,11 @@ fn action_button(ui: &mut Ui, action: Action, state: &mut PanelState, intents: &
             let label = format!("Use {}", network.selected().label);
             if button(ui, &label, "Takes the network your model holds.") {
                 state.settings.neural.network = network;
+            }
+        }
+        Action::AskForRtxVideo(label) => {
+            if button(ui, label, "Shows the licence of NVIDIA first. Nothing is downloaded before you agree to it.") {
+                state.rtx_video_install = Installation::Asking;
             }
         }
         Action::TryAgain => {
@@ -235,4 +292,47 @@ fn rate_help() -> Help {
 
 fn size((width, height): (u32, u32)) -> String {
     format!("{width} × {height}")
+}
+
+#[cfg(test)]
+mod tests {
+    use silmaril_settings::Settings;
+
+    use super::*;
+
+    fn line(package: RtxVideoPackage, install: Installation) -> (String, Action) {
+        let mut state = PanelState { rtx_video_install: install, ..PanelState::default() };
+        state.machine.rtx_video = package;
+        let Component { text, action, .. } = rtx_video(&state);
+
+        (text, action)
+    }
+
+    #[test]
+    fn rtx_video_says_what_it_needs_and_offers_it() {
+        use Installation::{Asking, Downloading, Failed, Idle};
+        use RtxVideoPackage::{Installed, Missing, Unsupported};
+
+        assert_eq!(line(Installed, Idle), ("Ready.".to_owned(), Action::None));
+        assert_eq!(line(Missing, Idle).1, Action::AskForRtxVideo("Install"));
+        assert_eq!(line(Missing, Asking).1, Action::None);
+        assert_eq!(line(Missing, Downloading(1)).1, Action::None);
+        assert_eq!(
+            line(Missing, Failed("the download was cut".to_owned())),
+            ("Not installed: the download was cut.".to_owned(), Action::AskForRtxVideo("Try again"))
+        );
+        assert_eq!(line(Unsupported, Idle).1, Action::None);
+    }
+
+    #[test]
+    fn rtx_video_is_not_ready_while_fsr_1_stands_in_for_it() {
+        let upscaler_off = Some("this GPU cannot run it".to_owned());
+        let session = SessionStatus { upscaler_off, ..SessionStatus::default() };
+        let mut state = PanelState { session: Some(session), ..PanelState::default() };
+        state.machine.rtx_video = RtxVideoPackage::Installed;
+        assert_eq!(rtx_video(&state).text, "FSR 1 stands in: this GPU cannot run it.");
+
+        state.settings = Settings { upscaler: Upscaler::Anime4k, ..Settings::default() };
+        assert_eq!(rtx_video(&state).text, "Ready.", "the problem is that of Anime4K");
+    }
 }

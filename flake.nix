@@ -44,7 +44,12 @@
           env = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
             LD_LIBRARY_PATH = lib.makeLibraryPath [
               pkgs.libGL
+              pkgs.libx11
+              pkgs.libxcb
+              pkgs.libxcursor
+              pkgs.libxi
               pkgs.libxkbcommon
+              pkgs.pipewire
               pkgs.vulkan-loader
               pkgs.wayland
             ];

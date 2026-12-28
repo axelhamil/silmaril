@@ -35,6 +35,7 @@ tooling/ci/check-forbidden-files.sh
 - A port is faithful: source URL, commit and licence at the top of the file, notice in `THIRD_PARTY_NOTICES.md`, and a comparison with the output of the original wherever it can run.
 - We only write the plumbing (formats, copies, standard resizing, mixing 2 pictures by a factor) and textbook formulas as published, with their reference.
 - Nothing recognised does the job: the setting does not exist, even if another app has it.
+- The user always has the choice: when several recognised methods do a job and look different, offer them all, with off and one recommended. A method is left out only if it cannot run, its licence forbids it, or it looks the same as another; say which in the PR.
 - Every setting is wired, with a test that proves its effect, has one plain name everywhere, and a tooltip that says what it does, which way to move it and the best choice.
 - The workspace builds on Linux and macOS: the neural engine and RTX Video are Linux only, behind stubs, so callers need no `cfg`.
 - Docs follow the code in the same PR, in English and French where the page has both.

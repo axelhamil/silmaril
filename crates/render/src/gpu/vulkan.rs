@@ -5,6 +5,7 @@ use std::ffi::CStr;
 use anyhow::{Context, bail};
 use ash::{ext, khr, vk};
 use silmaril_neural::{DeviceFeatures, FlowHandles, NeuralPass, OpticalFlow, VulkanHandles};
+use silmaril_settings::MotionSearch;
 use silmaril_vsr::{PictureBuffer, VulkanDevice};
 use wgpu_hal::api::Vulkan;
 
@@ -162,7 +163,12 @@ pub(crate) fn has_flow(device: &wgpu::Device) -> bool {
 }
 
 /// Only succeeds on a device opened with the neural extensions, on a GPU with the hardware for it.
-pub(crate) fn open_flow(device: &wgpu::Device, (width, height): (u32, u32)) -> anyhow::Result<OpticalFlow> {
+pub(crate) fn open_flow(device: &wgpu::Device, size: (u32, u32), search: MotionSearch) -> anyhow::Result<OpticalFlow> {
+    let level = match search {
+        MotionSearch::Off | MotionSearch::Fast => vk::OpticalFlowPerformanceLevelNV::FAST,
+        MotionSearch::Balanced => vk::OpticalFlowPerformanceLevelNV::MEDIUM,
+        MotionSearch::Precise => vk::OpticalFlowPerformanceLevelNV::SLOW,
+    };
     // SAFETY: only handles are copied out; whoever uses them keeps the device alive.
     let hal = unsafe { device.as_hal::<Vulkan>() }.context("the device is not a Vulkan one")?;
     if !hal.enabled_device_extensions().contains(&OpticalFlow::EXTENSION) {
@@ -176,7 +182,7 @@ pub(crate) fn open_flow(device: &wgpu::Device, (width, height): (u32, u32)) -> a
     let device = hal.raw_device().clone();
     let handles = FlowHandles { instance, physical_device, device, queue_family, caller_family: QUEUE_FAMILY };
     // SAFETY: the device was opened with the extension, its feature and this queue, which only the renderer uses.
-    unsafe { OpticalFlow::new(handles, width, height) }
+    unsafe { OpticalFlow::new(handles, size, level) }
 }
 
 /// The input and the output of `flow` as wgpu buffers. They must be dropped before it.

@@ -1,16 +1,18 @@
 //! Stability over time, or the detail the network adds would shimmer: either the network follows its own past, or what
-//! it changes goes through temporal antialiasing, along the motion of the picture. Everything works at the size of the network, wherever the
-//! picture comes from.
+//! it changes goes through temporal antialiasing, along the motion of the picture. Everything works at the size of the
+//! network, wherever the picture comes from.
 
 use silmaril_neural::Conditioning;
-use silmaril_settings::{Neural, StabilityMethod};
+use silmaril_settings::{MotionSearch, Neural, Settings, StabilityMethod};
 
 use crate::cut::CutDetector;
 use crate::gpu::Gpu;
 use crate::layout::Size;
 use crate::motion::{Motion, MotionPasses};
-use crate::neural::{Engine, Key, conditioning};
-use crate::passes::{ComputePass, DrawPass, PICTURE, Passes, bind_buffers, buffers_layout, shader};
+use crate::neural::{Engine, Key, conditionings};
+use crate::passes::{
+    ComputePass, DrawPass, Passes, bind_buffers, bind_picture, buffers_layout, picture_layout, shader,
+};
 use crate::recorder::Recorder;
 use crate::targets::{WORKING_FORMAT, create_view};
 
@@ -32,7 +34,7 @@ pub(crate) struct Stability {
     past_layout: wgpu::BindGroupLayout,
     history: Option<History>,
     /// The size at which the GPU could not find the motion, not to try again at every frame.
-    refused: Option<Size>,
+    refused: Option<(Size, MotionSearch)>,
 }
 
 /// What the network was asked for. Its results only mix with those made alike.
@@ -40,8 +42,10 @@ pub(crate) struct Stability {
 struct Recipe {
     key: Key,
     passes: u32,
-    conditioning: Conditioning,
     method: StabilityMethod,
+    search: MotionSearch,
+    /// Of the first pass, then of the others.
+    conditionings: [Conditioning; 2],
 }
 
 struct History {
@@ -64,7 +68,7 @@ enum Past {
 impl Stability {
     pub fn new(device: &wgpu::Device, passes: &Passes) -> Self {
         let motion = MotionPasses::new(device, passes);
-        let past_layout = past_layout(device);
+        let past_layout = picture_layout(device);
         let recalled_layout = buffers_layout(device, wgpu::ShaderStages::COMPUTE, &[false]);
         let history_layout = buffers_layout(device, wgpu::ShaderStages::FRAGMENT, &[true]);
         let recalling = [&motion.vectors_layout, &recalled_layout];
@@ -88,18 +92,25 @@ impl Stability {
         }
     }
 
-    /// Prepares the history of the next frame, and returns how much of it the antialiasing may keep: 0 when it has no past.
-    pub fn follow(&mut self, gpu: &Gpu, neural: &Neural, key: Key) -> f32 {
+    /// Prepares the history of the next frame, and returns how much of it the antialiasing may keep: 0 when it has no
+    /// past.
+    pub fn follow(&mut self, gpu: &Gpu, settings: &Settings, key: Key) -> f32 {
+        let neural = &settings.neural;
         if !is_wanted(neural) {
             self.forget();
             return 0.0;
         }
 
-        let method = neural.stability_method;
-        let recipe = Recipe { key, passes: neural.passes, conditioning: conditioning(neural), method };
+        let recipe = Recipe {
+            key,
+            passes: neural.passes,
+            method: neural.stability_method,
+            search: neural.motion,
+            conditionings: conditionings(settings),
+        };
         match &mut self.history {
             Some(history) if history.recipe == recipe => {}
-            Some(history) if history.recipe.key.size == key.size && history.recipe.method == method => {
+            Some(history) if history.recipe.shares_textures(&recipe) => {
                 history.recipe = recipe;
                 history.age = 0;
             }
@@ -180,7 +191,7 @@ impl Stability {
             }
             Past::Taa { last, next } => {
                 history.motion.wait(recorder)?;
-                let before = bind_past(device, &self.past_layout, last);
+                let before = bind_picture(device, &self.past_layout, last);
                 let groups = [&before, &engine.readable, &history.motion.vectors];
                 recorder.draw(&self.taa, picture, &history.kept, next, &groups);
                 std::mem::swap(last, next);
@@ -195,12 +206,13 @@ impl Stability {
     /// Without the motion there is no history, and the picture is shown as the network made it.
     fn open(&mut self, gpu: &Gpu, recipe: Recipe) -> Option<History> {
         let size = recipe.key.size;
-        if self.refused == Some(size) {
+        let wanted = (size, recipe.search);
+        if self.refused == Some(wanted) {
             return None;
         }
 
-        let motion = Motion::new(gpu, &self.motion, size);
-        self.refused = motion.is_err().then_some(size);
+        let motion = Motion::new(gpu, &self.motion, size, recipe.search);
+        self.refused = motion.is_err().then_some(wanted);
         motion
             .inspect_err(|error| log::warn!("no stability at {size:?}: {error:#}"))
             .ok()
@@ -214,6 +226,12 @@ fn is_wanted(neural: &Neural) -> bool {
         StabilityMethod::Nvidia => neural.passes == 1,
         StabilityMethod::Taa => neural.stability > 0.0,
         StabilityMethod::Off => false,
+    }
+}
+
+impl Recipe {
+    fn shares_textures(&self, other: &Self) -> bool {
+        self.key.size == other.key.size && self.method == other.method && self.search == other.search
     }
 }
 
@@ -240,23 +258,4 @@ impl History {
     fn follows_network(&self) -> bool {
         matches!(self.past, Past::Network { .. })
     }
-}
-fn past_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
-    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("past"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: PICTURE,
-            count: None,
-        }],
-    })
-}
-
-fn bind_past(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, past: &wgpu::TextureView) -> wgpu::BindGroup {
-    device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("past"),
-        layout,
-        entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(past) }],
-    })
 }

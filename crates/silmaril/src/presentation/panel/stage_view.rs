@@ -23,7 +23,7 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     window_row(ui, state, intents);
     status_card::show(ui, state, intents);
     if state.is_active() {
-        view_row(ui, state);
+        view_row(ui, state, intents);
     }
 }
 
@@ -113,7 +113,7 @@ fn window_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     }
 }
 
-fn view_row(ui: &mut Ui, state: &mut PanelState) {
+fn view_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let current = ViewMode::of(&state.settings);
     let labels = ViewMode::ALL.map(|mode| mode.label().to_owned());
 
@@ -125,7 +125,15 @@ fn view_row(ui: &mut Ui, state: &mut PanelState) {
         ViewMode::ALL[index].apply(&mut state.settings);
     }
 
+    let help = "Saves what you see over the video, as a PNG file in your Pictures folder.";
+    let is_running = state.session.is_some();
+    ui.add_enabled_ui(is_running, |ui| {
+        if Button::new("Save a picture", Variant::Outline).small().show(ui).tooltip(help).clicked() {
+            intents.push(Intent::TakeScreenshot);
+        }
+    });
+
     if ViewMode::of(&state.settings) == ViewMode::Split {
-        setting_row::show(ui, SettingKey::ComparePosition, state);
+        setting_row::show(ui, SettingKey::ComparePosition, state, intents);
     }
 }

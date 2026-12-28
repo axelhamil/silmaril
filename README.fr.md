@@ -41,7 +41,7 @@
 - **Anime4K**, facultatif, un agrandisseur pour les dessins animés qui sait aussi raffermir les traits flous, sur toute carte graphique.
 - **La vraie hauteur de la vidéo**, trouvée toute seule : elle suit la qualité choisie dans le lecteur.
 - **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
-- **Bruit, dégradés en bandes, grain et couleurs**, et une vue partagée pour comparer avec l'original.
+- **Dégradés en bandes, grain et couleurs**, jusqu'aux courbes, au mélangeur de couleurs, aux roues chromatiques et aux rendus `.cube`, et une vue partagée pour comparer avec l'original.
 
 Il est fait pour la vidéo, pas pour les jeux. Pour les jeux sous Windows, voyez [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), un projet distinct : les deux se complètent.
 
@@ -76,7 +76,7 @@ Silmaril est encore en 0.x : les options et les commandes peuvent changer d'une 
 Lancez une vidéo, puis `silmaril`, choisissez un préréglage et cliquez sur **Start**.
 
 <p align="center">
-  <img src="assets/panel.webp" alt="Le panneau de contrôle, en anglais : à gauche, la fenêtre, l'état et 7 préréglages ; à droite, les 9 étapes de l'image, dont 7 avec une poignée pour les déplacer" width="100%">
+  <img src="assets/panel.webp" alt="Le panneau de contrôle, en anglais : à gauche, la fenêtre, l'état et les préréglages ; à droite, les 9 étapes de l'image, dont 7 avec une poignée pour les déplacer" width="100%">
 </p>
 
 Ou depuis un terminal, avec une partie du titre de la fenêtre ou du nom de l'application :
@@ -140,7 +140,7 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 **[Voir bien d'autres comparaisons dans la galerie](https://github.com/axelhamil/silmaril-gallery/blob/main/README.fr.md)**, film par film.
 
-C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
+C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Relighting** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
 <sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work scale 67 %, Sharpness 100 %, agrandi par FSR 1. Le préréglage **Old CGI** s'en approche le plus : il utilise RTX Video une fois installé, et stabilise le détail. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
@@ -185,7 +185,7 @@ Toutes tiennent 60 images par seconde, sur la même carte. Mesuré dans un Hyprl
 | | FSR 1, Anime4K, netteté, couleurs | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
-| Linux x86_64, autres bureaux | [en cours](#la-suite) | en cours | en cours |
+| Linux x86_64, [autres bureaux](docs/desktops.fr.md) | surcouche sur KDE, Sway, COSMIC et X11, en plein écran ou dans une fenêtre à part ailleurs. Essayé en session de test seulement | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
 | macOS 14 ou plus récent | compile en CI, jamais essayé sur un vrai Mac | non | non |
 | Windows | [prévu](#la-suite) | prévu | prévu |
 
@@ -194,7 +194,6 @@ La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé
 ## La suite
 
 - **0.1.0**
-  - Les bureaux Linux autres que Hyprland : Sway, niri, KDE Plasma, GNOME et les sessions X11. Là où une appli ne peut pas se dessiner sur une autre, le résultat s'affichera dans sa propre fenêtre.
   - Plus de réglages, avec des bornes plus larges, et des préréglages par usage : YouTube, Twitch, films, sport, animation.
 - **0.2**
   - La génération d'images, pour un mouvement plus fluide.
@@ -243,6 +242,9 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
 - [Anime4K](https://github.com/bloc97/Anime4K) de bloc97, sous licence MIT.
+- Le FXAA de [three.js](https://github.com/mrdoob/three.js), par Jasper Flick et Dave Hoskins, sous licence MIT.
+- Couleurs d'après [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), sous BSD-3-Clause, et [SweetFX](https://github.com/CeeJayDK/SweetFX) de CeeJay.dk, sous MIT.
+- L'anti-bandes de [ReShade](https://github.com/crosire/reshade-shaders), de Niklas Haas et JPulowski, et le bruit de [webgl-noise](https://github.com/stegu/webgl-noise), sous MIT.
 - *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions.
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
 - *Star Wars : La Menace fantôme*, © Lucasfilm Ltd.

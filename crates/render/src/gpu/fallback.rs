@@ -2,6 +2,7 @@
 
 use anyhow::bail;
 use silmaril_neural::{NeuralPass, OpticalFlow, VulkanHandles};
+use silmaril_settings::MotionSearch;
 use silmaril_vsr::{PictureBuffer, VulkanDevice};
 
 pub(crate) const BACKENDS: wgpu::Backends = wgpu::Backends::PRIMARY;
@@ -34,7 +35,11 @@ pub(crate) fn has_flow(_device: &wgpu::Device) -> bool {
     false
 }
 
-pub(crate) fn open_flow(_device: &wgpu::Device, _size: (u32, u32)) -> anyhow::Result<OpticalFlow> {
+pub(crate) fn open_flow(
+    _device: &wgpu::Device,
+    _size: (u32, u32),
+    _search: MotionSearch,
+) -> anyhow::Result<OpticalFlow> {
     bail!("the optical flow is not supported on this platform")
 }
 

@@ -27,6 +27,8 @@ pub struct PanelState {
     /// Between the click on start and the first news of the overlay.
     pub is_launching: bool,
     pub windows: Vec<Window>,
+    /// What the user must know before starting on this desktop.
+    pub desktop_limit: Option<String>,
     pub window: Option<Window>,
     pub machine: Machine,
     pub is_importing: bool,
@@ -49,7 +51,7 @@ pub enum Notice {
 }
 
 /// Where the installation of RTX Video stands.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum Installation {
     #[default]
     Idle,
@@ -57,6 +59,8 @@ pub enum Installation {
     Asking,
     /// Holds the bytes received.
     Downloading(u64),
+    /// Holds the reason.
+    Failed(String),
 }
 
 /// What needs an answer before a user preset changes, if anything.
@@ -81,9 +85,13 @@ pub enum Intent {
     },
     DeletePreset(String),
     ImportModel,
+    /// Opens the window that chooses a look.
+    ChooseLook,
     /// The user agreed to the licence of NVIDIA.
     InstallRtxVideo,
     FinishGuide,
+    /// Saves what is seen into a file.
+    TakeScreenshot,
 }
 
 impl PanelState {
@@ -103,6 +111,11 @@ impl PanelState {
     /// Why FSR 1 stands in for the chosen upscaler, when it does.
     pub fn upscaler_problem(&self) -> Option<&str> {
         self.session.as_ref()?.upscaler_problem(self.settings.upscaler)
+    }
+
+    /// Why the chosen look is not applied, when it is not.
+    pub fn look_problem(&self) -> Option<&str> {
+        self.session.as_ref()?.look_off.as_deref()
     }
 
     /// Takes settings that come from elsewhere, as a change of its own.
@@ -160,13 +173,12 @@ impl PanelState {
                     "RTX Video is installed. Choose it as the method of the Upscale step.".to_owned(),
                 ));
             }
-            Signal::RtxVideoFailed(problem) => {
-                self.rtx_video_install = Installation::Idle;
-                self.notice = Some(Notice::Problem(problem));
-            }
+            Signal::RtxVideoFailed(problem) => self.rtx_video_install = Installation::Failed(problem),
+            Signal::PictureSaved(path) => self.notice = Some(Notice::Info(format!("Saved as {path}"))),
+            Signal::GraphicsCards(cards) => self.machine.graphics_cards = cards,
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
             Signal::NoOpticalFlow => self.machine.lacks_optical_flow = true,
-            Signal::SettingsChanged | Signal::PresetsChanged => {}
+            Signal::SettingsChanged | Signal::PresetsChanged | Signal::LookChosen(_) => {}
         }
     }
 

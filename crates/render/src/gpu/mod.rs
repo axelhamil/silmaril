@@ -21,18 +21,23 @@ pub struct Gpu {
 }
 
 impl Gpu {
-    /// Opens the best adapter. `display` is needed on Linux to present on a Wayland surface; `None` renders offscreen.
-    pub fn new(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>) -> anyhow::Result<Self> {
+    /// Opens the fastest graphics card, off screen.
+    pub fn new() -> anyhow::Result<Self> {
+        Self::open(None, "")
+    }
+
+    /// Opens the graphics card whose name holds `card`, case ignored, or the fastest one when none does. `display` is
+    /// needed on Linux to present on a Wayland surface.
+    pub fn open(display: Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>, card: &str) -> anyhow::Result<Self> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
             backends: interop::BACKENDS,
             display,
             ..wgpu::InstanceDescriptor::new_without_display_handle_from_env()
         });
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            ..Default::default()
-        }))
-        .context("no usable GPU")?;
+        let adapter = match named(&instance, card) {
+            Some(adapter) => adapter,
+            None => fastest(&instance)?,
+        };
 
         let neural_unavailable = interop::neural_obstacle(&adapter);
         let (device, queue, neural_unavailable) = open_device(&adapter, neural_unavailable)?;
@@ -41,6 +46,45 @@ impl Gpu {
         let has_optical_flow = interop::has_flow(&device);
         Ok(Self { instance, adapter, device, queue, neural_unavailable, has_optical_flow })
     }
+}
+
+/// Every graphics card that can be opened, by name. A processor that draws in the place of one does not count.
+pub fn graphics_cards() -> Vec<String> {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        backends: interop::BACKENDS,
+        ..wgpu::InstanceDescriptor::new_without_display_handle_from_env()
+    });
+    let mut names: Vec<String> = cards(&instance).map(|card| card.get_info().name).collect();
+    names.dedup();
+    names
+}
+
+fn cards(instance: &wgpu::Instance) -> impl Iterator<Item = wgpu::Adapter> {
+    let adapters = pollster::block_on(instance.enumerate_adapters(interop::BACKENDS));
+    adapters.into_iter().filter(|adapter| adapter.get_info().device_type != wgpu::DeviceType::Cpu)
+}
+
+fn named(instance: &wgpu::Instance, card: &str) -> Option<wgpu::Adapter> {
+    if card.is_empty() {
+        return None;
+    }
+
+    let wanted = card.to_lowercase();
+    let names = |adapter: &wgpu::Adapter| adapter.get_info().name.to_lowercase();
+    // The whole name first: "RTX 5070" is also in "RTX 5070 Ti".
+    let found = cards(instance)
+        .find(|adapter| names(adapter) == wanted)
+        .or_else(|| cards(instance).find(|adapter| names(adapter).contains(&wanted)));
+    if found.is_none() {
+        log::warn!("no graphics card is named \"{card}\", taking the fastest one");
+    }
+    found
+}
+
+fn fastest(instance: &wgpu::Instance) -> anyhow::Result<wgpu::Adapter> {
+    let options =
+        wgpu::RequestAdapterOptions { power_preference: wgpu::PowerPreference::HighPerformance, ..Default::default() };
+    pollster::block_on(instance.request_adapter(&options)).context("no usable GPU")
 }
 
 type Opened = (wgpu::Device, wgpu::Queue, Option<String>);

@@ -87,6 +87,9 @@ pub struct SessionStatus {
     /// Why the upscaler the settings ask for does not run. FSR 1 stands in.
     #[serde(default)]
     pub upscaler_off: Option<String>,
+    /// Why the look of the settings is not applied.
+    #[serde(default)]
+    pub look_off: Option<String>,
     /// `None` when the graphics card cannot measure them.
     #[serde(default)]
     pub times: Option<StepTimes>,
