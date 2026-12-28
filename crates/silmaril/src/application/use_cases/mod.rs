@@ -1,10 +1,12 @@
 pub mod apply_preset;
 pub mod delete_preset;
 pub mod diagnose;
+pub mod dismiss_update;
 pub mod finish_guide;
 pub mod import_model;
 pub mod install_rtx_video;
 pub mod list_windows;
+pub mod look_for_update;
 pub mod preview_settings;
 pub mod remove_rtx_video;
 pub mod rename_preset;

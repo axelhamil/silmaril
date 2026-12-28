@@ -95,7 +95,7 @@ pub struct Preset {
 
 impl Preset {
     /// The current settings with this preset on top. What belongs to the moment (on or off, comparison, statistics) or
-    /// to the computer (graphics card, keys) stays as it is.
+    /// to the computer (graphics card, search for new versions, keys) stays as it is.
     pub fn applied_to(&self, current: &Settings) -> Settings {
         with_moment_of(self.settings.clone(), current)
     }
@@ -108,6 +108,7 @@ pub fn with_moment_of(settings: Settings, current: &Settings) -> Settings {
         compare: current.compare.clone(),
         show_stats: current.show_stats,
         graphics_card: current.graphics_card.clone(),
+        check_updates: current.check_updates,
         shortcuts: current.shortcuts.clone(),
         ..settings
     }

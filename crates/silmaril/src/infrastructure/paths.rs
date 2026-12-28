@@ -16,6 +16,8 @@ pub struct Paths {
     pub rtx_video: PathBuf,
     pub log: PathBuf,
     pub guide: PathBuf,
+    /// When a new version was last looked for, and which one was dismissed.
+    pub update: PathBuf,
     /// Where the pictures of the overlay go.
     pub pictures: PathBuf,
     /// Only its owner can enter this folder.
@@ -54,6 +56,7 @@ impl Paths {
             rtx_video: data.join("rtx-video"),
             log: state.join("overlay.log"),
             guide: state.join("guide-done"),
+            update: state.join("update.toml"),
             pictures: pictures.join("Silmaril"),
             runtime,
         }

@@ -22,6 +22,7 @@ use crate::domain::{
 };
 
 const SIZES: [Vec2; 3] = [vec2(360.0, 800.0), vec2(708.0, 900.0), vec2(1100.0, 860.0)];
+const UPDATE_SIZES: [Vec2; 3] = [vec2(420.0, 800.0), vec2(700.0, 900.0), vec2(1100.0, 860.0)];
 
 type Panel = Harness<'static, PanelState>;
 
@@ -257,6 +258,32 @@ fn scroll_to(panel: &mut Panel, label: &str) {
     panel.run_steps(20);
 }
 
+/// The line of a newer version, and the setting that turns it off.
+fn update_shots() -> [Shot; 3] {
+    let outdated = |state| PanelState { update: "0.2.0".parse().ok(), ..state };
+
+    [
+        Shot { name: "27-update", state: outdated(ready()), act: |_| () },
+        Shot {
+            name: "28-update-tooltip",
+            state: outdated(running()),
+            act: |panel| {
+                panel.get_by_label("Release page").hover();
+                panel.run_steps(10);
+            },
+        },
+        Shot {
+            name: "29-update-setting",
+            state: PanelState { search: "new versions".to_owned(), ..outdated(ready()) },
+            act: |panel| {
+                scroll_to(panel, "Check for new versions");
+                panel.get_by_role_and_label(Role::Switch, "Check for new versions").hover();
+                panel.run_steps(10);
+            },
+        },
+    ]
+}
+
 /// The messages that come from elsewhere, as long as they get.
 fn long_messages() -> impl Iterator<Item = Shot> {
     with_long_messages().into_iter().map(|(name, state)| Shot {
@@ -295,6 +322,9 @@ fn screenshots() {
 
     for size in SIZES {
         shots().into_iter().for_each(|shot| take(shot, size, 1.0, &folder));
+    }
+    for size in UPDATE_SIZES {
+        update_shots().into_iter().for_each(|shot| take(shot, size, 1.0, &folder));
     }
     for shot in shots().into_iter().filter(|shot| ["03-running", "09-tooltip"].contains(&shot.name)) {
         take(shot, SIZES[0], 1.5, &folder);

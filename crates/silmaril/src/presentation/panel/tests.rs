@@ -1,6 +1,6 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
-use egui::{Event, Key, Modifiers, PointerButton, accesskit::Role};
+use egui::{Event, Key, Modifiers, OutputCommand, PointerButton, accesskit::Role};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use silmaril_settings::{Block, Network, Order, Settings, Upscaler, VideoQuality};
 
@@ -266,7 +266,9 @@ fn every_control_has_a_tooltip() {
 
     let asking = PanelState { rtx_video_install: Installation::Asking, ..offered() };
 
-    for state in [ready(), running, offered(), asking, PanelState::default()] {
+    let outdated = PanelState { update: "0.2.0".parse().ok(), ..ready() };
+
+    for state in [ready(), running, offered(), asking, outdated, PanelState::default()] {
         let harness = open(700.0, state);
 
         for role in controls {
@@ -513,6 +515,7 @@ fn everything_fits_from_the_narrowest_width_to_two_columns() {
     for width in [360.0, 420.0, 708.0, 860.0, 1200.0] {
         let mut state = ready();
         state.settings.order.move_to(Block::Color, 0);
+        state.update = "0.2.0".parse().ok();
         let harness = open(width, state);
 
         for label in [
@@ -525,6 +528,8 @@ fn everything_fits_from_the_narrowest_width_to_two_columns() {
             "Reset order",
             "Reset Color",
             "Move Color up",
+            "Release page",
+            "Dismiss this version",
         ] {
             for node in harness.query_all_by_label(label) {
                 let rect = node.rect();
@@ -544,6 +549,31 @@ fn an_overlay_that_fails_to_start_says_why_and_can_be_started_again() {
 
     assert!(!state.is_active());
     assert!(open(420.0, state).query_by_label("no window matches").is_some());
+}
+
+#[test]
+fn a_newer_version_is_announced_until_it_is_dismissed_or_turned_off() {
+    let mut state = ready();
+    state.receive(Signal::UpdateFound("0.2.0".parse().expect("a version")));
+    let mut harness = open(360.0, state);
+    let is_shown = |harness: &Harness<'_, Screen>| harness.query_by_label("Silmaril 0.2.0 is available").is_some();
+    assert!(is_shown(&harness));
+
+    harness.get_by_label("Release page").click();
+    harness.step();
+    let opened = harness.output().platform_output.commands.iter().find_map(|command| match command {
+        OutputCommand::OpenUrl(open) => Some(open.url.clone()),
+        _ => None,
+    });
+    assert_eq!(opened.as_deref(), Some("https://github.com/axelhamil/silmaril/releases/tag/v0.2.0"));
+
+    harness.get_by_label("Dismiss this version").click();
+    harness.run();
+    assert_eq!(harness.state().intents, [Intent::DismissUpdate("0.2.0".parse().expect("a version"))]);
+
+    harness.state_mut().state.settings.check_updates = false;
+    harness.run();
+    assert!(!is_shown(&harness));
 }
 
 #[test]

@@ -6,6 +6,7 @@ use super::{error::AppResult, package_offer::PackageOffer};
 use crate::domain::{
     preset_book::PresetBook,
     session::{SessionStatus, WindowChoice},
+    update::{UpdateRecord, Version},
     window::Window,
 };
 
@@ -74,6 +75,18 @@ pub trait Album: Send + Sync {
 pub trait GuideRepository: Send + Sync {
     fn is_done(&self) -> bool;
     fn finish(&self) -> AppResult<()>;
+}
+
+/// Where the releases of Silmaril are published.
+pub trait ReleaseFeed: Send + Sync {
+    /// The latest release meant for everyone. Fails when there is none. Goes on the network, for seconds at most.
+    fn latest(&self) -> AppResult<Version>;
+}
+
+pub trait UpdateRecordRepository: Send + Sync {
+    /// An empty record when nothing was saved.
+    fn load(&self) -> AppResult<UpdateRecord>;
+    fn save(&self, record: &UpdateRecord) -> AppResult<()>;
 }
 
 /// How this desktop shows the effect.

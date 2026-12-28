@@ -17,6 +17,8 @@ pub enum AppError {
     Model(anyhow::Error),
     #[error("{0:#}")]
     Package(anyhow::Error),
+    #[error("cannot look for a new version: {0:#}")]
+    Releases(anyhow::Error),
     #[error("{0:#}")]
     Session(anyhow::Error),
     #[error("cannot list the windows: {0:#}")]

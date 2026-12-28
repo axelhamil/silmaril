@@ -15,11 +15,13 @@ use super::{
     state::{Intent, PanelState},
     status_card,
     theme::{self, Weight},
+    update_row,
 };
 use crate::domain::{setting_catalog::SettingKey, view_mode::ViewMode};
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     title_row(ui, state, intents);
+    update_row::show(ui, state, intents);
     window_row(ui, state, intents);
     status_card::show(ui, state, intents);
     if state.is_active() {
