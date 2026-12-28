@@ -4,6 +4,7 @@ use std::sync::{
 };
 
 use crate::{
+    download::stride,
     gpu::Gpu,
     picture_rows::{PictureRows, ROWS, Size},
 };
@@ -34,7 +35,7 @@ impl RowReader {
         }
 
         let size = (picture.width(), picture.height());
-        let stride = (size.0 * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+        let stride = stride(size.0);
         let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("picture rows"),
             size: u64::from(stride) * u64::from(ROWS),

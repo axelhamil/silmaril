@@ -53,6 +53,7 @@ impl Download {
     }
 }
 
-fn stride(width: u32) -> u32 {
+/// From the start of a row to the start of the next in a buffer that a texture of 4 bytes per pixel is copied to.
+pub(crate) fn stride(width: u32) -> u32 {
     (width * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT)
 }

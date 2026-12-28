@@ -1,6 +1,6 @@
 //! Runs a still picture through the pipeline, offscreen, and prints what each pass costs.
 //!
-//! `cargo run --release -p silmaril-render --example render -- in.png out.png 3840x2160 --settings '{"detail":{"denoise":0.5}}'`
+//! `cargo run --release -p silmaril-render --example render -- in.png out.png 3840x2160 --settings '{"detail":{"edge-smoothing":0.5}}'`
 
 #[path = "../tests/support/mod.rs"]
 mod support;
