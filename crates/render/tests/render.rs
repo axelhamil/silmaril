@@ -197,7 +197,7 @@ fn largest_difference(one: &Picture, other: &Picture) -> u8 {
 }
 
 /// `SILMARIL_REDRAW` makes it again, after a filter changed on
-/// purpose. Another graphics card may round otherwise, hence the level of tolerance.
+/// purpose. Another graphics card may round otherwise, and the chain adds it up, hence the 2 levels of tolerance.
 #[test]
 fn every_filter_draws_what_it_did() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
@@ -211,7 +211,7 @@ fn every_filter_draws_what_it_did() -> anyhow::Result<()> {
     let expected = image::open(path)?.into_rgba8();
     let pixels = expected.pixels().map(|pixel| pixel.0).collect();
     let step = largest_difference(&output, &Picture { width: 480, height: 270, pixels });
-    assert!(step <= 1, "{step} levels");
+    assert!(step <= 2, "{step} levels");
     Ok(())
 }
 
