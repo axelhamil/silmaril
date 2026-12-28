@@ -54,7 +54,7 @@ impl Desktop {
             Target::Focused => self.compositor.focused()?.context("no window that can be captured has the focus"),
             Target::Matching(text) => self
                 .compositor
-                .matching(&text.to_lowercase())?
+                .matching(text)?
                 .with_context(|| format!("no window has an application or a title that contains \"{text}\"")),
         }
     }

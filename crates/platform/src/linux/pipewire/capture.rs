@@ -16,10 +16,10 @@ use crate::linux::ports::{Capture, Source};
 
 /// Best first: without alpha, since what is under a window is not part of the picture.
 const FORMATS: [(u32, wgpu::TextureFormat); 4] = [
-    (8, wgpu::TextureFormat::Bgra8Unorm),
-    (12, wgpu::TextureFormat::Bgra8Unorm),
-    (7, wgpu::TextureFormat::Rgba8Unorm),
-    (11, wgpu::TextureFormat::Rgba8Unorm),
+    (pod::BGRX, wgpu::TextureFormat::Bgra8Unorm),
+    (pod::BGRA, wgpu::TextureFormat::Bgra8Unorm),
+    (pod::RGBX, wgpu::TextureFormat::Rgba8Unorm),
+    (pod::RGBA, wgpu::TextureFormat::Rgba8Unorm),
 ];
 
 /// A window that the desktop records for us.

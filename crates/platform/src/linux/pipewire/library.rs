@@ -7,8 +7,10 @@ use std::sync::OnceLock;
 
 use anyhow::Context;
 
-pub const NEWEST_STATE_WITHOUT_STREAM: c_int = 0;
+/// The states of a stream. An error is below them all.
+pub const UNCONNECTED: c_int = 0;
 pub const PAUSED: c_int = 2;
+
 pub const DIRECTION_INPUT: c_int = 0;
 pub const AUTOCONNECT: c_int = 1 << 0;
 pub const MAP_BUFFERS: c_int = 1 << 2;

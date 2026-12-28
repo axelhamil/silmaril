@@ -14,7 +14,7 @@ use objc2_core_foundation::{CFRunLoop, kCFRunLoopDefaultMode};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 use objc2_foundation::NSDefaultRunLoopMode;
 
-use crate::{Event, Mechanism, Platform, Target, WindowInfo};
+use crate::{Event, Mechanism, Platform, Target, WindowInfo, matches, title_or_app};
 use capture::{Capture, Stop};
 use overlay::Overlay;
 use stack::Window;
@@ -29,6 +29,7 @@ type OnEvent<'a> = &'a mut dyn FnMut(Event<'_>) -> Flow;
 
 pub struct Session {
     target: u32,
+    title: String,
     overlay: Overlay,
     size: (u32, u32),
     visible: bool,
@@ -79,8 +80,9 @@ impl Platform for Session {
         let window = find(target)?;
         let overlay = Overlay::new(mtm, window.bounds)?;
         let size = overlay.size();
+        let title = title_or_app(&window.title, &window.app).to_owned();
 
-        Ok(Self { target: window.id, overlay, size, visible: true })
+        Ok(Self { target: window.id, title, overlay, size, visible: true })
     }
 
     fn display(&self) -> Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>> {
@@ -93,6 +95,10 @@ impl Platform for Session {
 
     fn size(&self) -> (u32, u32) {
         self.size
+    }
+
+    fn title(&self) -> &str {
+        &self.title
     }
 
     fn process(&self) -> Option<u32> {
@@ -258,7 +264,7 @@ fn find(target: &Target) -> anyhow::Result<Window> {
     match target {
         Target::Focused => visible.next().context("no window is open on this screen"),
         Target::Matching(text) => visible
-            .find(|window| matches(window, text))
+            .find(|window| matches(&window.app, &window.title, text))
             .or_else(|| find_in_other_spaces(text))
             .with_context(|| format!("no window has \"{text}\" in its application or title")),
     }
@@ -270,12 +276,7 @@ fn find_in_other_spaces(text: &str) -> Option<Window> {
     window_list::everywhere()
         .into_iter()
         .filter(window_list::is_candidate)
-        .find(|window| !window.title.is_empty() && matches(window, text))
-}
-
-fn matches(window: &Window, text: &str) -> bool {
-    let text = text.to_lowercase();
-    window.app.to_lowercase().contains(&text) || window.title.to_lowercase().contains(&text)
+        .find(|window| !window.title.is_empty() && matches(&window.app, &window.title, text))
 }
 
 fn exists(id: u32) -> bool {

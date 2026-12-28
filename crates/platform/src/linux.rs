@@ -22,9 +22,11 @@ pub use self::shared_buffers::Browser;
 use self::tracker::Tracker;
 use crate::{Event, Mechanism, Platform, Target, WindowInfo};
 
-const IDLE: Duration = Duration::from_millis(50);
+const IDLE_AFTER: Duration = Duration::from_millis(50);
 
-/// Field order matters: the screen goes before the connection it lives on.
+type Flow = anyhow::Result<ControlFlow<()>>;
+type OnEvent<'a> = &'a mut dyn FnMut(Event<'_>) -> Flow;
+
 pub struct Session {
     screen: Box<dyn Screen>,
     tracker: Tracker,
@@ -82,6 +84,10 @@ impl Platform for Session {
         self.screen.size()
     }
 
+    fn title(&self) -> &str {
+        self.tracker.title()
+    }
+
     fn process(&self) -> Option<u32> {
         self.tracker.process()
     }
@@ -92,90 +98,102 @@ impl Platform for Session {
         queue: &wgpu::Queue,
         on_event: &mut dyn FnMut(Event<'_>) -> anyhow::Result<ControlFlow<()>>,
     ) -> anyhow::Result<()> {
-        let mut capture = self.source.start(device, queue)?;
-        let mut last_event = Instant::now();
-        self.screen.show(self.visible)?;
+        let capture = self.source.start(device, queue)?;
+        let mut running = Running { session: self, capture, on_event, notified: Instant::now() };
 
-        if !self.visible {
-            capture.pause();
-            if on_event(Event::Visible(false))?.is_break() {
-                return Ok(());
-            }
+        let mut flow = running.start()?;
+        while flow.is_continue() {
+            flow = running.turn()?;
         }
-
-        loop {
-            if self.visible {
-                capture.request()?;
-            }
-
-            let timeout = IDLE.saturating_sub(last_event.elapsed());
-            let others: Vec<_> = self.tracker.events().into_iter().chain(capture.events()).collect();
-            self.display.wait(&others, timeout)?;
-
-            if self.source.is_closed() || self.screen.is_closed() {
-                return Ok(());
-            }
-
-            let flow = self.step(capture.as_mut(), on_event, &mut last_event)?;
-            if flow.is_break() {
-                return Ok(());
-            }
-        }
+        Ok(())
     }
 }
 
-impl Session {
-    fn step(
-        &mut self,
-        capture: &mut dyn Capture,
-        on_event: &mut dyn FnMut(Event<'_>) -> anyhow::Result<ControlFlow<()>>,
-        last_event: &mut Instant,
-    ) -> anyhow::Result<ControlFlow<()>> {
-        let mut emit = |event: Event<'_>| {
-            let flow = on_event(event);
-            *last_event = Instant::now();
-            flow
-        };
-
-        if self.tracker.refresh_due() {
-            let view = self.tracker.view()?;
-            if self.screen.place(view.placement)? {
-                capture.redeliver();
-            }
-
-            if view.visible != self.visible {
-                self.visible = view.visible;
-                self.screen.show(view.visible)?;
-                capture.pause();
-                if emit(Event::Visible(view.visible))?.is_break() {
-                    return Ok(ControlFlow::Break(()));
-                }
-            }
-        }
-
-        if let Some((width, height)) = self.screen.update() {
-            capture.redeliver();
-            if emit(Event::Resized { width, height })?.is_break() {
-                return Ok(ControlFlow::Break(()));
-            }
-        }
-
-        if self.visible
-            && let Some(frame) = capture.take()?
-        {
-            self.screen.fit((frame.width(), frame.height()));
-            return emit(Event::Frame(&frame));
-        }
-
-        if last_event_is_old(last_event) {
-            *last_event = Instant::now();
-            return on_event(Event::Idle);
-        }
-
-        Ok(ControlFlow::Continue(()))
-    }
+/// State of one call to [`Platform::run`].
+struct Running<'a> {
+    session: &'a mut Session,
+    capture: Box<dyn Capture>,
+    on_event: OnEvent<'a>,
+    notified: Instant,
 }
 
-fn last_event_is_old(last_event: &Instant) -> bool {
-    last_event.elapsed() >= IDLE
+impl Running<'_> {
+    fn start(&mut self) -> Flow {
+        self.session.screen.show(self.session.visible)?;
+        if self.session.visible {
+            return Ok(ControlFlow::Continue(()));
+        }
+
+        self.capture.pause();
+        self.notify(Event::Visible(false))
+    }
+
+    fn turn(&mut self) -> Flow {
+        if self.session.visible {
+            self.capture.request()?;
+        }
+        self.wait()?;
+
+        if self.session.source.is_closed() || self.session.screen.is_closed() {
+            return Ok(ControlFlow::Break(()));
+        }
+        if self.session.tracker.refresh_due() && self.track()?.is_break() {
+            return Ok(ControlFlow::Break(()));
+        }
+        if self.update_size()?.is_break() {
+            return Ok(ControlFlow::Break(()));
+        }
+        self.show_frame()
+    }
+
+    /// Until something happens on the desktop, or it is time for [`Event::Idle`].
+    fn wait(&self) -> anyhow::Result<()> {
+        let events = [self.session.tracker.events(), self.capture.events()];
+        let others: Vec<_> = events.into_iter().flatten().collect();
+
+        self.session.display.wait(&others, IDLE_AFTER.saturating_sub(self.notified.elapsed()))
+    }
+
+    /// Brings the overlay back on the target, and tells when it got covered or came back.
+    fn track(&mut self) -> Flow {
+        let view = self.session.tracker.view()?;
+        if self.session.screen.place(view.placement)? {
+            self.capture.redeliver();
+        }
+        if view.visible == self.session.visible {
+            return Ok(ControlFlow::Continue(()));
+        }
+
+        self.session.visible = view.visible;
+        self.session.screen.show(view.visible)?;
+        self.capture.pause();
+        self.notify(Event::Visible(view.visible))
+    }
+
+    fn update_size(&mut self) -> Flow {
+        let Some((width, height)) = self.session.screen.update() else { return Ok(ControlFlow::Continue(())) };
+
+        self.capture.redeliver();
+        self.notify(Event::Resized { width, height })
+    }
+
+    fn show_frame(&mut self) -> Flow {
+        let frame = if self.session.visible { self.capture.take()? } else { None };
+        if let Some(frame) = frame {
+            self.session.screen.fit((frame.width(), frame.height()));
+            return self.notify(Event::Frame(&frame));
+        }
+        if self.notified.elapsed() < IDLE_AFTER {
+            return Ok(ControlFlow::Continue(()));
+        }
+
+        self.notified = Instant::now();
+        (self.on_event)(Event::Idle)
+    }
+
+    fn notify(&mut self, event: Event<'_>) -> Flow {
+        let flow = (self.on_event)(event);
+        self.notified = Instant::now();
+        flow
+    }
 }

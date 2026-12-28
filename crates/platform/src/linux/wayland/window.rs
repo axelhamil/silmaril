@@ -4,11 +4,12 @@
 //! window. The window has no frame: it is dragged from anywhere, resized from its edges, and a double click or F makes it
 //! fullscreen.
 
+use std::os::fd::AsFd;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
 use rustix::fs::{MemfdFlags, ftruncate, memfd_create};
-use std::os::fd::AsFd;
 use wayland_client::protocol::{
     wl_buffer::WlBuffer,
     wl_compositor::WlCompositor,
@@ -35,7 +36,8 @@ use wayland_protocols::xdg::shell::client::{
     xdg_wm_base::{self, XdgWmBase},
 };
 
-use super::{Link, State, Wayland, create_surface, to_physical, words};
+use super::canvas::Canvas;
+use super::{Link, State, Wayland, to_physical, words};
 use crate::linux::ports::{Placement, Screen};
 
 const APP: &str = "silmaril";
@@ -73,7 +75,7 @@ pub struct PictureWindow {
     back_viewport: WpViewport,
     picture_viewport: WpViewport,
     subsurface: WlSubsurface,
-    picture: WlSurface,
+    picture: Arc<Canvas>,
     back: WlSurface,
     black: WlBuffer,
     /// Of the captured window: only its proportions count.
@@ -104,12 +106,9 @@ impl PictureWindow {
 
         let handle = wayland.handle.clone();
         let back = compositor.create_surface(&handle, ());
-        let picture = compositor.create_surface(&handle, ());
-        let nothing = compositor.create_region(&handle, ());
-        picture.set_input_region(Some(&nothing));
-        nothing.destroy();
+        let picture = Canvas::new(&wayland, &compositor);
 
-        let subsurface = subcompositor.get_subsurface(&picture, &back, &handle, ());
+        let subsurface = subcompositor.get_subsurface(&picture.surface, &back, &handle, ());
         subsurface.set_desync();
         let role = shell.get_xdg_surface(&back, &handle, ());
         let toplevel = role.get_toplevel(&handle, ());
@@ -128,7 +127,7 @@ impl PictureWindow {
             role,
             fractional: scales.map(|scales| scales.get_fractional_scale(&back, &handle, ())),
             back_viewport: viewporter.get_viewport(&back, &handle, ()),
-            picture_viewport: viewporter.get_viewport(&picture, &handle, ()),
+            picture_viewport: viewporter.get_viewport(&picture.surface, &handle, ()),
             subsurface,
             picture,
             back,
@@ -157,43 +156,53 @@ impl PictureWindow {
         anyhow::bail!("the desktop did not open the window of the result")
     }
 
+    /// Applies what the desktop asked for; returns the new size of the picture, in physical pixels, when it changed.
     fn apply(&mut self, wayland: &mut Wayland) -> Option<(u32, u32)> {
-        let window = &mut wayland.state.window;
-        let configured = window.ready.take();
-        if let Some(serial) = configured {
-            self.role.ack_configure(serial);
-            window.size = match window.asked {
-                (0, _) | (_, 0) if window.size == (0, 0) => FIRST_SIZE,
-                (0, _) | (_, 0) => window.size,
-                asked => asked,
-            };
-        }
-        if window.size == (0, 0) {
+        let is_configured = self.acknowledge(&mut wayland.state.window);
+        let size = wayland.state.window.size;
+        if size == (0, 0) {
             return None;
         }
 
-        let (width, height) = window.size;
-        let fitted = fit(self.content, window.size);
-        if configured.is_some() || fitted != self.fitted {
-            self.fitted = fitted;
-            self.subsurface.set_position(fitted.x.cast_signed(), fitted.y.cast_signed());
-            self.picture_viewport.set_destination(fitted.width.cast_signed(), fitted.height.cast_signed());
-            self.back_viewport.set_destination(width.cast_signed(), height.cast_signed());
-            self.back.attach(Some(&self.black), 0, 0);
-            self.back.damage_buffer(0, 0, 1, 1);
-            self.picture.commit();
-            self.back.commit();
+        let fitted = fit(self.content, size);
+        if is_configured || fitted != self.fitted {
+            self.arrange(fitted, size);
         }
 
         let scale = wayland.state.layer.scale_120.unwrap_or(120);
         let physical = (to_physical(fitted.width, scale), to_physical(fitted.height, scale));
         (std::mem::replace(&mut self.physical, physical) != physical).then_some(physical)
     }
+
+    /// Takes the size the desktop asked for. Zero leaves the choice to us. Tells whether it asked for anything.
+    fn acknowledge(&self, window: &mut WindowState) -> bool {
+        let Some(serial) = window.ready.take() else { return false };
+
+        self.role.ack_configure(serial);
+        window.size = match window.asked {
+            (0, _) | (_, 0) if window.size == (0, 0) => FIRST_SIZE,
+            (0, _) | (_, 0) => window.size,
+            asked => asked,
+        };
+        true
+    }
+
+    fn arrange(&mut self, fitted: Fitted, (width, height): (u32, u32)) {
+        self.fitted = fitted;
+        self.subsurface.set_position(fitted.x.cast_signed(), fitted.y.cast_signed());
+        self.picture_viewport.set_destination(fitted.width.cast_signed(), fitted.height.cast_signed());
+        self.back_viewport.set_destination(width.cast_signed(), height.cast_signed());
+
+        self.back.attach(Some(&self.black), 0, 0);
+        self.back.damage_buffer(0, 0, 1, 1);
+        self.picture.surface.commit();
+        self.back.commit();
+    }
 }
 
 impl Screen for PictureWindow {
     fn surface(&self, instance: &wgpu::Instance) -> anyhow::Result<wgpu::Surface<'static>> {
-        create_surface(instance, &self.wayland.borrow().connection, &self.picture)
+        self.picture.draw_with(instance)
     }
 
     fn size(&self) -> (u32, u32) {
@@ -231,7 +240,6 @@ impl Drop for PictureWindow {
         self.subsurface.destroy();
         self.toplevel.destroy();
         self.role.destroy();
-        self.picture.destroy();
         self.back.destroy();
         self.black.destroy();
     }

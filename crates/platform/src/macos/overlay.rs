@@ -77,8 +77,8 @@ impl Overlay {
             raw_window_handle: RawWindowHandle::AppKit(AppKitWindowHandle::new(view)),
         };
 
-        // SAFETY: the view is alive and used on the main thread; the contract of `Platform::surface` makes the caller
-        // drop the surface before the session.
+        // SAFETY: the view is alive during the call, which is on the main thread like everything that has an `NSView`.
+        // wgpu does not keep the pointer, only a layer of its own that it retains and that may outlive the view.
         let surface = unsafe { instance.create_surface_unsafe(target) }?;
         Ok(surface)
     }

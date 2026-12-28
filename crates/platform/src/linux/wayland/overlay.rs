@@ -1,17 +1,22 @@
 //! Layer-shell surface that covers the target and lets every input through.
 
+use std::sync::Arc;
+
 use anyhow::Context;
 use wayland_client::protocol::{wl_compositor::WlCompositor, wl_surface::WlSurface};
+use wayland_client::{Connection, Dispatch, QueueHandle, delegate_noop};
 use wayland_protocols::wp::fractional_scale::v1::client::{
-    wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1, wp_fractional_scale_v1::WpFractionalScaleV1,
+    wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
+    wp_fractional_scale_v1::{self, WpFractionalScaleV1},
 };
 use wayland_protocols::wp::viewporter::client::{wp_viewport::WpViewport, wp_viewporter::WpViewporter};
 use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_shell_v1::{Layer, ZwlrLayerShellV1},
-    zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
+    zwlr_layer_surface_v1::{self, Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
-use super::{LayerState, Link, Wayland, create_surface, to_physical};
+use super::canvas::Canvas;
+use super::{Link, State, Wayland, to_physical};
 use crate::linux::ports::{Placement, Screen};
 
 const NAMESPACE: &str = "silmaril";
@@ -36,7 +41,7 @@ impl LayerOverlay {
 
 impl Screen for LayerOverlay {
     fn surface(&self, instance: &wgpu::Instance) -> anyhow::Result<wgpu::Surface<'static>> {
-        create_surface(instance, &self.wayland.borrow().connection, &self.overlay.surface)
+        self.overlay.canvas.draw_with(instance)
     }
 
     fn size(&self) -> (u32, u32) {
@@ -52,11 +57,18 @@ impl Screen for LayerOverlay {
     }
 }
 
+#[derive(Default)]
+pub struct LayerState {
+    pub configure: Option<(u32, u32, u32)>,
+    pub scale_120: Option<u32>,
+    pub closed: bool,
+}
+
 struct Overlay {
     layer: ZwlrLayerSurfaceV1,
     fractional: Option<WpFractionalScaleV1>,
     viewport: WpViewport,
-    surface: WlSurface,
+    canvas: Arc<Canvas>,
     shell: ZwlrLayerShellV1,
     placement: Placement,
     logical: (u32, u32),
@@ -72,17 +84,13 @@ impl Overlay {
         let scales: Option<WpFractionalScaleManagerV1> = wayland.bind(1).ok();
 
         let handle = &wayland.handle;
-        let surface = compositor.create_surface(handle, ());
-        let nothing = compositor.create_region(handle, ());
-        surface.set_input_region(Some(&nothing));
-        nothing.destroy();
-
-        let viewport = viewporter.get_viewport(&surface, handle, ());
-        let fractional = scales.map(|scales| scales.get_fractional_scale(&surface, handle, ()));
-        let layer = create_layer(wayland, &shell, &surface, &placement)?;
+        let canvas = Canvas::new(wayland, &compositor);
+        let viewport = viewporter.get_viewport(&canvas.surface, handle, ());
+        let fractional = scales.map(|scales| scales.get_fractional_scale(&canvas.surface, handle, ()));
+        let layer = create_layer(wayland, &shell, &canvas.surface, &placement)?;
 
         let mut overlay =
-            Self { layer, fractional, viewport, surface, shell, placement, logical: (0, 0), physical: (0, 0) };
+            Self { layer, fractional, viewport, canvas, shell, placement, logical: (0, 0), physical: (0, 0) };
         overlay.arrange();
         overlay.wait_for_size(wayland)?;
         Ok(overlay)
@@ -129,7 +137,7 @@ impl Overlay {
         if width > 0 && height > 0 && self.logical != (width, height) {
             self.logical = (width, height);
             self.viewport.set_destination(width.cast_signed(), height.cast_signed());
-            self.surface.commit();
+            self.canvas.surface.commit();
         }
     }
 
@@ -137,11 +145,11 @@ impl Overlay {
     /// before anything else runs, since the compositor cuts off who shows a picture on a role that is not.
     fn change_screen(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
         self.layer.destroy();
-        self.surface.attach(None, 0, 0);
-        self.surface.commit();
+        self.canvas.surface.attach(None, 0, 0);
+        self.canvas.surface.commit();
 
         wayland.state.layer = LayerState::default();
-        self.layer = create_layer(wayland, &self.shell, &self.surface, &self.placement)?;
+        self.layer = create_layer(wayland, &self.shell, &self.canvas.surface, &self.placement)?;
         self.arrange();
         self.wait_for_role(wayland)
     }
@@ -159,7 +167,7 @@ impl Overlay {
                 self.layer.set_size(0, 0);
             }
         }
-        self.surface.commit();
+        self.canvas.surface.commit();
     }
 
     fn wait_for_size(&mut self, wayland: &mut Wayland) -> anyhow::Result<()> {
@@ -187,6 +195,7 @@ impl Overlay {
     }
 }
 
+/// The canvas goes last, by itself: its role has to go before it.
 impl Drop for Overlay {
     fn drop(&mut self) {
         self.layer.destroy();
@@ -194,7 +203,6 @@ impl Drop for Overlay {
             fractional.destroy();
         }
         self.viewport.destroy();
-        self.surface.destroy();
     }
 }
 
@@ -211,4 +219,40 @@ fn create_layer(
     layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     layer.set_exclusive_zone(-1);
     Ok(layer)
+}
+
+delegate_noop!(State: ignore ZwlrLayerShellV1);
+
+impl Dispatch<ZwlrLayerSurfaceV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &ZwlrLayerSurfaceV1,
+        event: zwlr_layer_surface_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        match event {
+            zwlr_layer_surface_v1::Event::Configure { serial, width, height } => {
+                state.layer.configure = Some((serial, width, height));
+            }
+            zwlr_layer_surface_v1::Event::Closed => state.layer.closed = true,
+            _ => {}
+        }
+    }
+}
+
+impl Dispatch<WpFractionalScaleV1, ()> for State {
+    fn event(
+        state: &mut Self,
+        _: &WpFractionalScaleV1,
+        event: wp_fractional_scale_v1::Event,
+        _: &(),
+        _: &Connection,
+        _: &QueueHandle<Self>,
+    ) {
+        if let wp_fractional_scale_v1::Event::PreferredScale { scale } = event {
+            state.layer.scale_120 = Some(scale);
+        }
+    }
 }

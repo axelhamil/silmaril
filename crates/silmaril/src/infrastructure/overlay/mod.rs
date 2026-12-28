@@ -53,13 +53,14 @@ impl InProcessOverlay {
         #[cfg(target_os = "linux")]
         open_files::raise_limit();
 
-        let target = to_target(window);
-        let name = window_name(window);
-        let (live, commands) = LiveSession::new(SessionStatus { window: name.clone(), ..SessionStatus::default() });
+        let (live, commands) = LiveSession::new(wanted(window));
         let live = Arc::new(live);
         let _way_in = (self.serve)(live.clone())?;
 
-        let mut session = Session::open(&target)?;
+        let mut session = Session::open(&to_target(window))?;
+        let name = session.title().to_owned();
+        live.publish(SessionStatus { window: name.clone(), ..SessionStatus::default() });
+
         let gpu = Gpu::open(session.display(), &settings.graphics_card).context("cannot open the GPU")?;
         let screen = Screen::new(&gpu, session.surface(&gpu.instance)?, session.size())?;
         let installed = Installed { models: &self.models, rtx_video: &self.rtx_video };
@@ -76,14 +77,12 @@ impl OverlayLauncher for InProcessOverlay {
     }
 }
 
-/// The session does not say which window it took: this only serves to show a name.
-fn window_name(window: &WindowChoice) -> String {
-    match window {
+/// Only until the window is found, which can take the user a while when the desktop asks which one to share.
+fn wanted(window: &WindowChoice) -> SessionStatus {
+    let window = match window {
         WindowChoice::Matching(text) => text.clone(),
-        WindowChoice::Focused => silmaril_platform::windows()
-            .unwrap_or_default()
-            .into_iter()
-            .find(|window| window.focused)
-            .map_or_else(|| "the focused window".to_owned(), |window| window.title),
-    }
+        WindowChoice::Focused => "the focused window".to_owned(),
+    };
+
+    SessionStatus { window, ..SessionStatus::default() }
 }
