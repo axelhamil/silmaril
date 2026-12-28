@@ -10,6 +10,7 @@ mod source_height;
 
 use std::ops::RangeInclusive;
 
+use amounts::amounts;
 use serde::{Deserialize, Serialize};
 
 pub use change::Change;
@@ -251,18 +252,19 @@ pub struct Detail {
     pub vignette: f32,
 }
 
-/// Grading of the result. Every value is neutral at 0.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case")]
-pub struct Color {
-    pub brightness: f32,
-    pub contrast: f32,
-    pub saturation: f32,
-    /// Saturation of the dull colours only.
-    pub vibrance: f32,
-    pub warmth: f32,
-    /// Lifts the shadows, or crushes them.
-    pub shadows: f32,
+amounts! {
+    /// Grading of the result.
+    Color {
+        brightness, BRIGHTNESS: 0.0 in -2.0..=2.0;
+        /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
+        contrast, CONTRAST: 0.0 in -1.0..=1.0;
+        saturation, SATURATION: 0.0 in -1.0..=2.0;
+        /// Saturation of the dull colors only.
+        vibrance, VIBRANCE: 0.0 in -1.0..=2.0;
+        warmth, WARMTH: 0.0 in -2.0..=2.0;
+        /// Lifts the shadows, or crushes them.
+        shadows, SHADOWS: 0.0 in -1.0..=1.0;
+    }
 }
 
 /// The original on the left, the result on the right.
@@ -340,13 +342,13 @@ impl Default for Detail {
             sharpness: 0.35,
             edge_smoothing: 0.0,
             edge_threshold: 0.12,
+            restore: true,
+            deband: 0.0,
             deband_range: 1.0,
+            grain: 0.0,
             grain_size: 1.0,
             grain_color: 0.0,
             vignette: 0.0,
-            restore: true,
-            deband: 0.0,
-            grain: 0.0,
         }
     }
 }
@@ -370,6 +372,15 @@ impl Neural {
 }
 
 impl Detail {
+    /// Of the sharpness, the debanding and the grain.
+    pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
+    /// Of the edge smoothing and the color of the grain.
+    pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
+    pub const EDGE_THRESHOLD: RangeInclusive<f32> = 0.02..=0.3;
+    pub const DEBAND_RANGE: RangeInclusive<f32> = 0.25..=4.0;
+    pub const GRAIN_SIZE: RangeInclusive<f32> = 0.5..=4.0;
+    pub const VIGNETTE: RangeInclusive<f32> = -1.0..=1.0;
+
     /// How much less RCAS shows at half its strength than half of what it shows at full strength: its result is
     /// `strength / (1 - BEND * strength)`, measured on films and streams enlarged from 1080 to 2160 lines.
     const BEND: f32 = 2.0 / 3.0;
@@ -379,24 +390,6 @@ impl Detail {
         let shown = self.sharpness;
         if shown >= 1.0 { shown } else { shown / (1.0 - Self::BEND + Self::BEND * shown) }
     }
-
-    /// Of every amount.
-    pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
-    pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
-    pub const EDGE_THRESHOLD: RangeInclusive<f32> = 0.02..=0.3;
-    pub const DEBAND_RANGE: RangeInclusive<f32> = 0.25..=4.0;
-    pub const GRAIN_SIZE: RangeInclusive<f32> = 0.5..=4.0;
-    pub const VIGNETTE: RangeInclusive<f32> = -1.0..=1.0;
-}
-
-impl Color {
-    /// Of most amounts.
-    pub const AMOUNT: RangeInclusive<f32> = -1.0..=2.0;
-    pub const BRIGHTNESS: RangeInclusive<f32> = -2.0..=2.0;
-    /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
-    pub const CONTRAST: RangeInclusive<f32> = -1.0..=1.0;
-    pub const WARMTH: RangeInclusive<f32> = -2.0..=2.0;
-    pub const SHADOWS: RangeInclusive<f32> = -1.0..=1.0;
 }
 
 impl Compare {
@@ -418,7 +411,7 @@ impl Settings {
         self.repeat.sanitize(&default.repeat);
         self.change.sanitize();
         self.detail.sanitize(&default.detail);
-        self.color.sanitize(&default.color);
+        self.color.sanitize();
         self.tone.sanitize();
         self.mixer.sanitize();
         self.wheels.sanitize();
@@ -463,17 +456,6 @@ impl Detail {
         fix(&mut self.grain_color, Self::SHARE, default.grain_color);
         fix(&mut self.vignette, Self::VIGNETTE, default.vignette);
         fix(&mut self.grain, Self::AMOUNT, default.grain);
-    }
-}
-
-impl Color {
-    fn sanitize(&mut self, default: &Self) {
-        fix(&mut self.brightness, Self::BRIGHTNESS, default.brightness);
-        fix(&mut self.contrast, Self::CONTRAST, default.contrast);
-        fix(&mut self.saturation, Self::AMOUNT, default.saturation);
-        fix(&mut self.vibrance, Self::AMOUNT, default.vibrance);
-        fix(&mut self.warmth, Self::WARMTH, default.warmth);
-        fix(&mut self.shadows, Self::SHADOWS, default.shadows);
     }
 }
 
