@@ -104,12 +104,12 @@ fn invitation(state: &PanelState) -> &str {
 fn what_is_seen(state: &PanelState) -> String {
     match ViewMode::of(&state.settings) {
         ViewMode::Original => "You are looking at the original video.".to_owned(),
-        ViewMode::Split => "Original on the left, result on the right.".to_owned(),
-        ViewMode::Enhanced if state.upscaler_problem().is_some() => {
+        ViewMode::BeforeAndAfter => "Original on the left, result on the right.".to_owned(),
+        ViewMode::Result if state.upscaler_problem().is_some() => {
             let chosen = state.settings.upscaler.selected().label;
             format!("The video is enhanced, with FSR 1 in the place of {chosen}. The Upscale step says why.")
         }
-        ViewMode::Enhanced => {
+        ViewMode::Result => {
             let (source, output) =
                 state.session.as_ref().map(|session| (session.source, session.output)).unwrap_or_default();
             format!("The video is enhanced, from {} to {}.", size(source), size(output))

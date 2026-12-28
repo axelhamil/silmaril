@@ -2,11 +2,10 @@ use crate::domain::{catalog::SettingKey, preset::with_moment_of, values::Setting
 
 const LONGEST: usize = 50;
 
-/// The past states of the picture settings. What belongs to the moment or to
-/// the computer, such as the comparison or the keys, is not part of them.
+/// The past settings of the picture. What belongs to the moment or to the computer, such as the comparison or the
+/// shortcuts, is not part of them.
 #[derive(Debug, Clone, Default)]
 pub struct History {
-    /// The state after the last change that is over.
     settled: Settings,
     past: Vec<Settings>,
 }

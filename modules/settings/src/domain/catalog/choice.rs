@@ -1,6 +1,3 @@
-//! The settings that take one value out of a list, with the words that explain each option. The command line and the
-//! panel both read them here.
-
 use crate::domain::{
     grade::LutInput,
     values::{

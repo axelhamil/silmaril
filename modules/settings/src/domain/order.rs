@@ -1,8 +1,6 @@
-//! The order the picture goes through the blocks that can change place.
-
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// A treatment that can go before or after the others.
+/// A step of the picture that can change place.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Block {

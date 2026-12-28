@@ -26,14 +26,13 @@ pub enum SourceHeight {
 }
 
 impl SourceHeight {
-    /// The height of a video nothing is known about.
-    const FALLBACK: u32 = 1080;
+    const WHEN_UNKNOWN: u32 = 1080;
     /// What [`str::parse`] accepts.
     pub const EXPECTED: &str = "auto, auto-1080, none, or a whole number from 144 to 4320";
 
     /// The height to work at, `None` for the capture as it is. `found` is the height of the video, once known.
     pub fn lines(self, found: Option<u32>) -> Option<u32> {
-        let found = found.unwrap_or(Self::FALLBACK);
+        let found = found.unwrap_or(Self::WHEN_UNKNOWN);
 
         match self {
             Self::Auto => Some(found),

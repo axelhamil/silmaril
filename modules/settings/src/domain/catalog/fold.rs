@@ -13,7 +13,7 @@ pub enum Fold {
     MixerLights,
     Wheels,
     Primaries,
-    LookFile,
+    Lut,
     GrainParts,
 }
 
@@ -31,7 +31,7 @@ impl Fold {
         Self::MixerLights,
         Self::Wheels,
         Self::Primaries,
-        Self::LookFile,
+        Self::Lut,
         Self::GrainParts,
     ];
 
@@ -49,7 +49,7 @@ impl Fold {
             Self::MixerLights => "Light of each color",
             Self::Wheels => "Color wheels",
             Self::Primaries => "Primary colors",
-            Self::LookFile => "Look from a file",
+            Self::Lut => "Look from a file",
             Self::GrainParts => "Shape of the grain",
         }
     }
@@ -69,7 +69,7 @@ impl Fold {
             Self::MixerLights => "Lightens or darkens one color and leaves the others.",
             Self::Wheels => "Adds a color to the shadows, the mid tones, the highlights or everything.",
             Self::Primaries => "Changes what red, green and blue are, in the whole picture.",
-            Self::LookFile => "A .cube file made by a film or photo tool.",
+            Self::Lut => "A .cube file made by a film or photo tool.",
             Self::GrainParts => "Its size and its color.",
         }
     }

@@ -1,6 +1,3 @@
-//! Every setting, defined once: its name, its place, its values and its words. The command line and the panel both read
-//! this list. To add a setting, add its field in `silmaril-settings` and its entry here.
-
 pub mod choice;
 pub mod fold;
 pub mod key;
@@ -49,7 +46,6 @@ const GRADE_COST: &str = "Under 0.2 ms, whatever the number of these settings.";
 
 type SlotOf = fn(&mut Settings) -> Slot<'_>;
 
-/// The settings of a color of the mixer say the same for each of the 8.
 const fn of_mixer(name: &'static str, label: &'static str, slot: SlotOf, words: MixerWords) -> Setting {
     let MixerWords { fold, hint, more, less } = words;
     Setting {
@@ -1121,7 +1117,7 @@ catalog! {
     LutFile => Setting {
         name: "lut.file",
         step: Step::Color,
-        fold: Some(Fold::LookFile),
+        fold: Some(Fold::Lut),
         slot: |settings| Slot::File(&mut settings.lut.file),
         label: "Look file",
         hint: "A look made in another tool, from a .cube file. Only 3D ones work.",
@@ -1134,7 +1130,7 @@ catalog! {
     LutStrength => Setting {
         name: "lut.strength",
         step: Step::Color,
-        fold: Some(Fold::LookFile),
+        fold: Some(Fold::Lut),
         slot: |settings| Slot::Amount(&mut settings.lut.strength, Lut::STRENGTH),
         label: "Look strength",
         hint: "How much of the look is mixed in.",
@@ -1147,7 +1143,7 @@ catalog! {
     LutInput => Setting {
         name: "lut.input",
         step: Step::Color,
-        fold: Some(Fold::LookFile),
+        fold: Some(Fold::Lut),
         slot: |settings| Slot::Choice(&mut settings.lut.input),
         label: "Look made for",
         hint: "The kind of picture the look file was made for.",
@@ -1248,38 +1244,38 @@ catalog! {
         cost: "None.",
         recommended: "On",
     },
-    KeysStart => of_shortcut(
+    ShortcutStart => of_shortcut(
         "shortcuts.start",
         "Start or stop",
-        |settings| Slot::Keys(&mut settings.shortcuts.start),
+        |settings| Slot::Shortcut(&mut settings.shortcuts.start),
         "Starts the effect on the focused window, or stops it.",
         "To enhance a video without opening the panel.",
     ),
-    KeysCompare => of_shortcut(
+    ShortcutCompare => of_shortcut(
         "shortcuts.compare",
         "Before and after",
-        |settings| Slot::Keys(&mut settings.shortcuts.compare),
+        |settings| Slot::Shortcut(&mut settings.shortcuts.compare),
         "Shows the original next to the result, or stops showing it.",
         "To check what the effect does.",
     ),
-    KeysNextPreset => of_shortcut(
+    ShortcutNextPreset => of_shortcut(
         "shortcuts.next-preset",
         "Next preset",
-        |settings| Slot::Keys(&mut settings.shortcuts.next_preset),
+        |settings| Slot::Shortcut(&mut settings.shortcuts.next_preset),
         "Goes to the preset that follows, back to the first after the last.",
         "To try them without leaving the video.",
     ),
-    KeysNeural => of_shortcut(
+    ShortcutNeural => of_shortcut(
         "shortcuts.neural",
         "DLSS 5 on or off",
-        |settings| Slot::Keys(&mut settings.shortcuts.neural),
+        |settings| Slot::Shortcut(&mut settings.shortcuts.neural),
         "Turns DLSS 5 alone on or off, the other steps go on.",
         "To see what it brings.",
     ),
-    KeysScreenshot => of_shortcut(
+    ShortcutScreenshot => of_shortcut(
         "shortcuts.screenshot",
         "Save a picture",
-        |settings| Slot::Keys(&mut settings.shortcuts.screenshot),
+        |settings| Slot::Shortcut(&mut settings.shortcuts.screenshot),
         "Saves what you see in your Pictures folder.",
         "To keep a picture, or to compare two settings.",
     ),
@@ -1297,7 +1293,7 @@ mod tests {
             let mut words = vec![setting.label, setting.hint, setting.when, setting.cost, setting.recommended];
             if !matches!(
                 (setting.slot)(&mut Settings::default()),
-                Slot::Choice(_) | Slot::Order(_) | Slot::Card(_) | Slot::Keys(_)
+                Slot::Choice(_) | Slot::Order(_) | Slot::Card(_) | Slot::Shortcut(_)
             ) {
                 words.extend([setting.more, setting.less]);
             }

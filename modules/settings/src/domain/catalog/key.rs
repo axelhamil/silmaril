@@ -38,7 +38,7 @@ pub enum Slot<'a> {
     /// The name of a graphics card, or a part of it. Empty for the fastest one.
     Card(&'a mut String),
     /// Keys pressed together. Empty for none.
-    Keys(&'a mut String),
+    Shortcut(&'a mut String),
 }
 
 /// How a number is shown.
@@ -57,7 +57,6 @@ pub struct Scale {
 /// How a limit that is not set is written, on the command line and in the files.
 pub const NO_LIMIT: &str = "none";
 
-/// The value that turns what is on off, and the other way round: one key is enough for both.
 const OTHER_WAY: &str = "toggle";
 
 impl SettingKey {
@@ -114,7 +113,7 @@ impl SettingKey {
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
             Slot::Curve(value) => value.is_neutral(),
-            Slot::File(value) | Slot::Card(value) | Slot::Keys(value) => value.is_empty(),
+            Slot::File(value) | Slot::Card(value) | Slot::Shortcut(value) => value.is_empty(),
             Slot::Count(..) | Slot::Height(..) | Slot::Choice(_) | Slot::Order(_) => false,
         }
     }
@@ -140,7 +139,7 @@ impl SettingKey {
             (Slot::Curve(value), Slot::Curve(default)) => value.clone_from(default),
             (Slot::File(value), Slot::File(default))
             | (Slot::Card(value), Slot::Card(default))
-            | (Slot::Keys(value), Slot::Keys(default)) => value.clone_from(default),
+            | (Slot::Shortcut(value), Slot::Shortcut(default)) => value.clone_from(default),
             (Slot::Choice(value), Slot::Choice(default)) => {
                 value.select(default.selected().name);
             }
@@ -168,10 +167,10 @@ impl Slot<'_> {
             Self::Choice(value) => value.select(text)?,
             Self::Order(value) => **value = parse_order(text)?,
             Self::Curve(value) => **value = text.parse().ok()?,
-            Self::File(value) | Self::Card(value) | Self::Keys(value) if text == NO_LIMIT => value.clear(),
+            Self::File(value) | Self::Card(value) | Self::Shortcut(value) if text == NO_LIMIT => value.clear(),
             Self::File(value) => **value = Path::new(text).is_absolute().then(|| text.to_owned())?,
             Self::Card(value) => **value = (!text.is_empty()).then(|| text.to_owned())?,
-            Self::Keys(value) => **value = Shortcuts::is_valid(text).then(|| text.to_owned())?,
+            Self::Shortcut(value) => **value = Shortcuts::is_valid(text).then(|| text.to_owned())?,
         }
 
         Some(())
@@ -188,8 +187,8 @@ impl Slot<'_> {
             Self::Choice(value) => value.selected().name.to_owned(),
             Self::Order(value) => joined(value.blocks().map(Block::name)),
             Self::Curve(value) => value.to_string(),
-            Self::File(value) | Self::Card(value) | Self::Keys(value) if value.is_empty() => NO_LIMIT.to_owned(),
-            Self::File(value) | Self::Card(value) | Self::Keys(value) => value.to_string(),
+            Self::File(value) | Self::Card(value) | Self::Shortcut(value) if value.is_empty() => NO_LIMIT.to_owned(),
+            Self::File(value) | Self::Card(value) | Self::Shortcut(value) => value.to_string(),
         }
     }
 
@@ -207,8 +206,8 @@ impl Slot<'_> {
             Self::Curve(value) if value.is_neutral() => "Straight".to_owned(),
             Self::Curve(value) => format!("{} points", value.points().len()),
             Self::Card(value) if value.is_empty() => "Automatic".to_owned(),
-            Self::File(value) | Self::Keys(value) if value.is_empty() => "None".to_owned(),
-            Self::Card(value) | Self::Keys(value) => value.to_string(),
+            Self::File(value) | Self::Shortcut(value) if value.is_empty() => "None".to_owned(),
+            Self::Card(value) | Self::Shortcut(value) => value.to_string(),
             Self::File(value) => file_name(value).to_owned(),
         }
     }
@@ -231,7 +230,7 @@ impl Slot<'_> {
             Self::Curve(_) => Curve::EXPECTED.to_owned(),
             Self::File(_) => format!("{NO_LIMIT}, or the full path of a file"),
             Self::Card(_) => format!("{NO_LIMIT}, or the name of a graphics card, or a part of it"),
-            Self::Keys(_) => format!("{NO_LIMIT}, or keys joined by +, such as SUPER + F9"),
+            Self::Shortcut(_) => format!("{NO_LIMIT}, or keys joined by +, such as SUPER + F9"),
             Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
         }
     }
@@ -265,7 +264,6 @@ pub fn file_name(path: &str) -> &str {
     Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path)
 }
 
-/// In percent, with its sign when the range has a negative side.
 fn shown_share(value: f32, range: &RangeInclusive<f32>) -> String {
     let percent = (value * 100.0).round() as i32;
     let sign = if *range.start() < 0.0 && percent > 0 { "+" } else { "" };
@@ -337,14 +335,14 @@ mod tests {
     fn keys_cannot_carry_anything_else_into_the_settings_of_the_desktop() {
         let mut settings = Settings::default();
 
-        SettingKey::KeysScreenshot.write_text(&mut settings, "SUPER + SHIFT + S").expect("keys");
+        SettingKey::ShortcutScreenshot.write_text(&mut settings, "SUPER + SHIFT + S").expect("keys");
         for text in ["SUPER, S, exec, rm", "S\") hl.quit()", "S\nbind = x"] {
-            assert!(SettingKey::KeysScreenshot.write_text(&mut settings, text).is_err(), "{text}");
+            assert!(SettingKey::ShortcutScreenshot.write_text(&mut settings, text).is_err(), "{text}");
         }
         assert_eq!(settings.shortcuts.screenshot, "SUPER + SHIFT + S");
 
-        SettingKey::KeysScreenshot.write_text(&mut settings, NO_LIMIT).expect("no key");
-        assert_eq!(SettingKey::KeysScreenshot.shown_value(&settings), "None");
+        SettingKey::ShortcutScreenshot.write_text(&mut settings, NO_LIMIT).expect("no key");
+        assert_eq!(SettingKey::ShortcutScreenshot.shown_value(&settings), "None");
     }
 
     #[test]

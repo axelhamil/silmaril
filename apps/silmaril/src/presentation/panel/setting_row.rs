@@ -59,7 +59,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState, intents: &mut 
                 Slot::Choice(value) => choice(ui, key, value, state),
                 Slot::Curve(value) => vec![curve(ui, key, value)],
                 Slot::Card(value) => card(ui, key, value, &state.machine.graphics_cards),
-                Slot::Keys(value) => vec![keys(ui, value, setting.label)],
+                Slot::Shortcut(value) => vec![keys(ui, value, setting.label)],
                 Slot::File(value) => file(ui, value, state, intents),
                 Slot::Order(_) => {
                     ui.label(theme::text(key.shown_value(&state.settings), theme::SM, Weight::Regular));

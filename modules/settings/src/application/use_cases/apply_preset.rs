@@ -69,7 +69,6 @@ impl ApplyPreset {
         Ok((name, settings))
     }
 
-    /// A file that cannot be read only takes the presets of the user away.
     fn readable_book(&self) -> PresetBook {
         self.presets.load().unwrap_or_else(|error| {
             log::warn!("your own presets cannot be read: {error}");

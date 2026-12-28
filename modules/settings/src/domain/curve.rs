@@ -139,7 +139,6 @@ fn inner_slope([before_width, after_width]: [f32; 2], [before, after]: [f32; 2])
     (first + second) / (first / before + second / after)
 }
 
-/// From the slope at an end and the one beside it.
 fn end_slope([width, next_width]: [f32; 2], [slope, next]: [f32; 2]) -> f32 {
     let guess = ((2.0 * width + next_width) * slope - width * next) / (width + next_width);
     if guess * slope <= 0.0 {

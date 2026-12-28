@@ -160,9 +160,11 @@ fn proof(key: SettingKey) -> Proof {
         Key::ShowStats => ("on", &[], Picture),
         Key::GraphicsCard => ("RTX 5070", &[], Elsewhere),
         Key::CheckUpdates => ("off", &[], Elsewhere),
-        Key::KeysStart | Key::KeysCompare | Key::KeysNextPreset | Key::KeysNeural | Key::KeysScreenshot => {
-            ("SUPER + F1", &[], Elsewhere)
-        }
+        Key::ShortcutStart
+        | Key::ShortcutCompare
+        | Key::ShortcutNextPreset
+        | Key::ShortcutNeural
+        | Key::ShortcutScreenshot => ("SUPER + F1", &[], Elsewhere),
     };
 
     Proof { to, under, shows }
