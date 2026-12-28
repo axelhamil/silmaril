@@ -54,12 +54,18 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     });
 }
 
+/// An effect that was just asked for is starting, before it says so itself.
+fn phase(state: &PanelState) -> Option<Phase> {
+    let launching = state.is_launching.then_some(Phase::Starting);
+
+    state.session.as_ref().map(|session| session.phase).or(launching)
+}
+
 fn headline(ui: &mut Ui, state: &PanelState, intents: &mut Vec<Intent>) {
-    let (name, variant, help) = match state.session.as_ref().map(|session| session.phase) {
+    let (name, variant, help) = match phase(state) {
         Some(Phase::Running) => ("On", badge::Variant::Default, "The effect is over the video."),
         Some(Phase::Hidden) => ("Waiting", badge::Variant::Secondary, "The effect waits for the video to come back."),
         Some(Phase::Starting) => ("Starting", badge::Variant::Secondary, "The effect is about to appear."),
-        None if state.is_launching => ("Starting", badge::Variant::Secondary, "The effect is about to appear."),
         None => ("Off", badge::Variant::Secondary, "Nothing is changed on your screen."),
     };
 
@@ -82,27 +88,35 @@ fn headline(ui: &mut Ui, state: &PanelState, intents: &mut Vec<Intent>) {
 }
 
 fn message(state: &PanelState) -> String {
-    let Some(session) = &state.session else {
-        let text = match (state.is_launching, state.window.is_some()) {
-            (true, _) => "Preparing the effect. It takes a few seconds.",
-            (false, true) if let Some(limit) = &state.desktop_limit => limit,
-            (false, true) => "Press Start to enhance this window. You can change everything while it runs.",
-            (false, false) => "No video window found. Open a video in your browser, then come back here.",
-        };
-        return text.to_owned();
-    };
+    match phase(state) {
+        None => invitation(state).to_owned(),
+        Some(Phase::Starting) => "Preparing the effect. It takes a few seconds.".to_owned(),
+        Some(Phase::Hidden) => "The video is covered or not on the screen. The effect comes back with it.".to_owned(),
+        Some(Phase::Running) => what_is_seen(state),
+    }
+}
 
-    match (session.phase, ViewMode::of(&state.settings)) {
-        (Phase::Starting, _) => "Preparing the effect. It takes a few seconds.".to_owned(),
-        (Phase::Hidden, _) => "The video is covered or not on the screen. The effect comes back with it.".to_owned(),
-        (Phase::Running, ViewMode::Original) => "You are looking at the original video.".to_owned(),
-        (Phase::Running, ViewMode::Split) => "Original on the left, result on the right.".to_owned(),
-        (Phase::Running, ViewMode::Enhanced) if state.upscaler_problem().is_some() => {
+fn invitation(state: &PanelState) -> &str {
+    if state.window.is_none() {
+        return "No video window found. Open a video in your browser, then come back here.";
+    }
+
+    let ready = "Press Start to enhance this window. You can change everything while it runs.";
+    state.desktop_limit.as_deref().unwrap_or(ready)
+}
+
+fn what_is_seen(state: &PanelState) -> String {
+    match ViewMode::of(&state.settings) {
+        ViewMode::Original => "You are looking at the original video.".to_owned(),
+        ViewMode::Split => "Original on the left, result on the right.".to_owned(),
+        ViewMode::Enhanced if state.upscaler_problem().is_some() => {
             let chosen = state.settings.upscaler.selected().label;
             format!("The video is enhanced, with FSR 1 in the place of {chosen}. The Upscale step says why.")
         }
-        (Phase::Running, ViewMode::Enhanced) => {
-            format!("The video is enhanced, from {} to {}.", size(session.source), size(session.output))
+        ViewMode::Enhanced => {
+            let (source, output) =
+                state.session.as_ref().map(|session| (session.source, session.output)).unwrap_or_default();
+            format!("The video is enhanced, from {} to {}.", size(source), size(output))
         }
     }
 }

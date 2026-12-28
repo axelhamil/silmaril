@@ -6,7 +6,11 @@ use super::{
     state::{Intent, PanelState},
     theme::{self, Weight, color, height, radius},
 };
-use crate::domain::{setting_catalog::SettingKey, setting_key::NO_LIMIT, step::Step};
+use crate::domain::{
+    setting_catalog::SettingKey,
+    setting_key::NO_LIMIT,
+    step::{Step, changed_words},
+};
 
 /// How this desktop writes a key binding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,8 +59,7 @@ fn command(key: SettingKey) -> Option<&'static str> {
 
 pub fn show(ui: &mut Ui, bindings: KeyBindings, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let words = Step::Shortcuts.words();
-    let changed = Step::Shortcuts.changed(&state.settings);
-    let note = if changed > 0 { format!("{changed} changed") } else { String::new() };
+    let note = changed_words(Step::Shortcuts.changed(&state.settings)).unwrap_or_default();
 
     Collapsible { title: words.title, note: &note, is_open_at_first: false, help: words.hint }.show(ui, |ui| {
         ui.label(theme::muted(format!("{} {}", words.detail, bindings.intro())));

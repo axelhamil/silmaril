@@ -212,8 +212,7 @@ impl Step {
         let active: Vec<String> = self.keys().filter(is_active).map(words).collect();
 
         match active.as_slice() {
-            [] if self.changed(settings) > 0 => format!("{} changed", self.changed(settings)),
-            [] => "Nothing added".to_owned(),
+            [] => changed_words(self.changed(settings)).unwrap_or_else(|| "Nothing added".to_owned()),
             all if all.len() <= MOST_IN_SUMMARY => all.join(", "),
             all => format!("{} and {} more", all[..MOST_IN_SUMMARY].join(", "), all.len() - MOST_IN_SUMMARY),
         }
@@ -241,6 +240,11 @@ impl Step {
         self.keys().for_each(|key| key.reset(settings));
     }
 }
+/// Beside a title, for the settings that no longer have their default value.
+pub fn changed_words(count: usize) -> Option<String> {
+    (count > 0).then(|| format!("{count} changed"))
+}
+
 /// Beside a height that follows the video.
 pub fn found_words(height: u32) -> String {
     format!("{height}p found")
