@@ -11,7 +11,8 @@
 
 ## Engine
 
-- `vendor/opendlss-nr` is patched: record every change in `vendor/README.md`.
+- DLSS 5 is OpenDLSS-NR, used as published: our job is the plumbing around it. Its kernels and shaders are never rewritten here; a fix goes upstream first.
+- The few patches in `vendor/opendlss-nr` only make it fit our device and build: record every change in `vendor/README.md`, and drop it when upstream has it.
 - `spirv/` and `ptx/` are generated and committed so that a build needs no glslang or Python. Regenerate with `scripts/build_shaders.sh` as that README says, never edit them.
 - Keep `LICENSE*` and `NOTICE*` under `vendor/`: packaging copies them from there.
 - Release builds compile the C++ on Ubuntu 22.04 (GCC 11).
