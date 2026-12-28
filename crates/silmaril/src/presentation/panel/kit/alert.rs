@@ -24,7 +24,7 @@ pub fn alert(ui: &mut Ui, text: &str, is_problem: bool) -> bool {
                     ui.set_width(width);
                     ui.label(theme::text(text, theme::SM, Weight::Regular).color(ink));
                 });
-                Button::icon(Icon::X, "Close").show(ui).tooltip("Close").clicked()
+                Button::icon(Icon::X, "Close").show(ui).tooltip("Hides this message.").clicked()
             })
             .inner
         })

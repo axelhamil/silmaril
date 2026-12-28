@@ -1,24 +1,40 @@
-use silmaril_settings::{Network, Settings};
+use std::collections::HashSet;
+
+use silmaril_settings::Settings;
 
 use crate::{
     application::{ports::Window, signals::Signal},
-    domain::{preset_book::PresetBook, session::SessionStatus},
+    domain::{
+        history::{History, picture_changes},
+        machine::{Machine, NeuralStanding},
+        preset::PresetName,
+        preset_book::PresetBook,
+        session::SessionStatus,
+        setting_catalog::SettingKey,
+        step::Step,
+    },
 };
 
 /// Everything the panel shows.
 #[derive(Default)]
 pub struct PanelState {
     pub settings: Settings,
+    pub history: History,
     pub presets: PresetBook,
+    /// The last preset the settings matched. They may have changed since.
+    pub preset: Option<String>,
     pub session: Option<SessionStatus>,
     /// Between the click on start and the first news of the overlay.
     pub is_launching: bool,
     pub windows: Vec<Window>,
     pub window: Option<Window>,
-    pub imported: Vec<Network>,
-    pub is_neural_supported: bool,
+    pub machine: Machine,
     pub is_importing: bool,
+    /// The first steps are shown until the first video is enhanced.
+    pub is_guided: bool,
     pub notice: Option<Notice>,
+    pub search: String,
+    pub open_steps: HashSet<Step>,
     pub preset_draft: String,
     pub preset_edit: Option<PresetEdit>,
 }
@@ -29,11 +45,12 @@ pub enum Notice {
     Problem(String),
 }
 
-/// The user preset being changed, if any.
+/// What needs an answer before a user preset changes, if anything.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PresetEdit {
     Renaming { name: String, draft: String },
     Deleting { name: String },
+    Replacing { name: String },
 }
 
 /// What the user asked for, apart from the settings, which change in place.
@@ -47,11 +64,47 @@ pub enum Intent {
     RenamePreset { from: String, to: String },
     DeletePreset(String),
     ImportModel,
+    FinishGuide,
 }
 
 impl PanelState {
     pub fn is_active(&self) -> bool {
         self.session.is_some() || self.is_launching
+    }
+
+    pub fn standing(&self) -> NeuralStanding {
+        self.machine.standing(&self.settings, self.session.as_ref())
+    }
+
+    /// Takes settings that come from elsewhere, as a change of its own.
+    pub fn replace_settings(&mut self, settings: Settings) {
+        self.history.settle(&self.settings);
+        self.settings = settings;
+        self.history.settle(&self.settings);
+    }
+
+    pub fn undo(&mut self) {
+        self.history.undo(&mut self.settings);
+    }
+
+    /// Remembers which preset the settings are, so that a later change can be told from it.
+    pub fn recognize_preset(&mut self) {
+        let matching = self.presets.matching(&self.settings, self.preset.as_deref());
+        let is_known =
+            |name: &String| PresetName::parse(name).is_ok_and(|name| self.presets.apply(&name, &self.settings).is_ok());
+
+        self.preset = matching.or_else(|| self.preset.take().filter(is_known));
+    }
+
+    /// The settings of the picture that are no longer those of the preset.
+    pub fn changes_to_preset(&self) -> Vec<SettingKey> {
+        let original = self
+            .preset
+            .as_deref()
+            .and_then(|name| PresetName::parse(name).ok())
+            .and_then(|name| self.presets.apply(&name, &self.settings).ok());
+
+        original.map(|original| picture_changes(&original, &self.settings)).unwrap_or_default()
     }
 
     /// Takes in what concerns the state alone.
@@ -75,9 +128,10 @@ impl PanelState {
             Signal::ImportCancelled => self.is_importing = false,
             Signal::Imported(networks) => {
                 self.is_importing = false;
-                self.imported = networks;
-                self.notice = Some(Notice::Info("The model is imported.".to_owned()));
+                self.machine.imported = networks;
+                self.notice = Some(Notice::Info("The model is imported. DLSS 5 is ready.".to_owned()));
             }
+            Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
             Signal::SettingsChanged | Signal::PresetsChanged => {}
         }
     }

@@ -1,7 +1,9 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
-use egui::{Key, accesskit::Role};
-use egui_kittest::{Harness, kittest::Queryable};
+use std::collections::HashSet;
+
+use egui::{Key, Modifiers, accesskit::Role};
+use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
 use silmaril_settings::{Network, Settings};
 
 use super::{
@@ -11,17 +13,24 @@ use super::{
 };
 use crate::{
     application::{ports::Window, signals::Signal},
-    domain::session::{Phase, SessionStatus},
+    domain::{
+        history::History,
+        machine::Machine,
+        preset::PresetName,
+        session::{Phase, SessionStatus},
+        setting_catalog::SettingKey,
+        step::Step,
+    },
 };
 
-struct Screen {
-    state: PanelState,
-    intents: Vec<Intent>,
+pub struct Screen {
+    pub state: PanelState,
+    pub intents: Vec<Intent>,
 }
 
 fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
     let screen = Screen { state, intents: Vec::new() };
-    let mut harness = Harness::builder().with_size([width, 2400.0]).with_context_setup(theme::install).build_ui_state(
+    let mut harness = Harness::builder().with_size([width, 6000.0]).with_context_setup(theme::install).build_ui_state(
         |ui, screen: &mut Screen| {
             let intents = view::show(ui, &mut screen.state, KeyBindings::HyprlandLua);
             screen.intents.extend(intents);
@@ -33,37 +42,187 @@ fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
     harness
 }
 
-fn window(title: &str) -> Window {
+pub fn window(title: &str) -> Window {
     Window { app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
 }
 
+/// A computer that can do everything, with a video open and every step unfolded.
 fn ready() -> PanelState {
-    let mut state = PanelState { is_neural_supported: true, imported: vec![Network::Small], ..PanelState::default() };
+    let mut state = PanelState { open_steps: HashSet::from(Step::CHAIN), ..PanelState::default() };
+    state.machine = Machine { neural_obstacle: None, imported: vec![Network::Small] };
     state.show_windows(vec![window("YouTube")]);
     state
 }
 
+fn sharpened(sharpness: f32) -> PanelState {
+    let mut settings = Settings::default();
+    settings.detail.sharpness = sharpness;
+
+    PanelState { history: History::starting_at(&Settings::default()), settings, ..ready() }
+}
+
 #[test]
 fn a_changed_setting_can_be_reset_alone() {
-    let mut settings = Settings::default();
-    settings.detail.sharpness = 0.1;
-    settings.detail.grain = 0.4;
-    let mut harness = open(420.0, PanelState { settings, ..ready() });
+    let mut state = sharpened(0.1);
+    state.settings.detail.grain = 0.4;
+    let mut harness = open(420.0, state);
 
-    harness.get_by_label("Reset Sharpness").click();
+    harness.get_all_by_label("Reset Sharpness").next().expect("the button of the setting").click();
     harness.run();
 
     let detail = &harness.state().state.settings.detail;
     assert_eq!(detail.sharpness, Settings::default().detail.sharpness);
     assert_eq!(detail.grain, 0.4);
-    assert!(harness.query_by_label("Reset Sharpness").is_none());
+}
+
+#[test]
+fn a_step_is_reset_as_a_whole_and_undo_brings_it_back() {
+    let mut settings = Settings::default();
+    settings.color.warmth = 0.3;
+    settings.color.contrast = -0.2;
+    settings.detail.grain = 0.4;
+    let state = PanelState { history: History::starting_at(&settings), settings: settings.clone(), ..ready() };
+    let mut harness = open(420.0, state);
+
+    harness.get_by_label("Reset Color").click();
+    harness.run();
+    assert_eq!(harness.state().state.settings.color, Settings::default().color);
+    assert_eq!(harness.state().state.settings.detail.grain, 0.4);
+
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    harness.run();
+    assert_eq!(harness.state().state.settings, settings);
+}
+
+#[test]
+fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
+    let mut harness = open(420.0, PanelState { search: "stripes".to_owned(), ..ready() });
+    assert!(harness.query_by_role_and_label(Role::Slider, "Deband").is_some());
+    assert!(harness.query_by_role_and_label(Role::Slider, "Denoise").is_none());
+
+    harness.state_mut().state.search = "cheese".to_owned();
+    harness.run();
+    assert!(harness.query_by_label("No setting matches \"cheese\".").is_some());
+
+    harness.get_by_label("Show every step").click();
+    harness.run();
+    assert!(harness.query_by_role_and_label(Role::Slider, "Denoise").is_some());
+}
+
+/// A disabled control that does not say why is a dead end.
+#[test]
+fn the_settings_of_dlss_5_say_why_they_are_disabled() {
+    let mut no_model = ready();
+    no_model.machine.imported.clear();
+    let mut unsupported = ready();
+    unsupported.receive(Signal::NeuralUnsupported("the GPU has no second queue".to_owned()));
+    let mut switched_off = ready();
+    switched_off.settings.neural.enabled = false;
+
+    let cases = [(no_model, "Import"), (unsupported, "no second queue"), (switched_off, "Turn DLSS 5 on")];
+    for (state, reason) in cases {
+        let harness = open(420.0, state);
+        let slider = harness.get_by_role_and_label(Role::Slider, "Intensity");
+        let node = slider.accesskit_node();
+
+        assert!(node.is_disabled());
+        assert!(node.description().is_some_and(|text| text.contains(reason)), "{reason}: {:?}", node.description());
+    }
+}
+
+/// Whatever can be clicked, moved or typed in has a tooltip, whose words are also read aloud.
+#[test]
+fn every_control_has_a_tooltip() {
+    let session = SessionStatus { phase: Phase::Running, total_ms: 6.0, ..SessionStatus::default() };
+    let mut running = PanelState { session: Some(session), is_guided: true, ..sharpened(0.2) };
+    let name = PresetName::parse("Evening").expect("a name");
+    running.presets.save(name, Settings::default()).expect("a free name");
+    running.settings.compare.enabled = true;
+    let controls = [
+        Role::Button,
+        Role::Slider,
+        Role::Switch,
+        Role::RadioButton,
+        Role::ComboBox,
+        Role::SpinButton,
+        Role::TextInput,
+    ];
+
+    for state in [ready(), running, PanelState::default()] {
+        let harness = open(700.0, state);
+
+        for role in controls {
+            for control in harness.query_all_by_role(role) {
+                let node = control.accesskit_node();
+                assert!(node.description().is_some_and(|text| !text.is_empty()), "{role:?} {:?}", node.label());
+            }
+        }
+    }
+}
+
+#[test]
+fn every_setting_is_within_reach() {
+    let harness = open(700.0, ready());
+
+    for key in SettingKey::ALL.iter().filter(|key| key.definition().step != Step::View) {
+        let label = key.definition().label;
+        assert!(harness.query_all_by_label(label).next().is_some(), "{label}");
+    }
+}
+
+#[test]
+fn the_keyboard_opens_the_tooltip_of_a_control() {
+    let mut harness = open(420.0, ready());
+    let hint = SettingKey::Sharpness.definition().when;
+    assert!(harness.query_by_label(hint).is_none());
+
+    harness.get_by_role_and_label(Role::Slider, "Sharpness").focus();
+    harness.key_press(Key::ArrowRight);
+    harness.run();
+
+    assert!(harness.query_by_label(hint).is_some());
+}
+
+#[test]
+fn replacing_or_deleting_a_preset_asks_first() {
+    let mut state = ready();
+    state.presets.save(PresetName::parse("Evening").expect("a name"), Settings::default()).expect("a free name");
+    state.preset_draft = "Evening".to_owned();
+    let mut harness = open(420.0, state);
+
+    harness.get_by_label("Save preset").click();
+    harness.run();
+    assert!(harness.state().intents.is_empty());
+    harness.get_by_label("Replace").click();
+    harness.run();
+    assert_eq!(harness.state().intents, [Intent::SavePreset("Evening".to_owned())]);
+
+    harness.get_by_label("Delete Evening").click();
+    harness.run();
+    harness.get_by_label("Keep").click();
+    harness.run();
+    assert_eq!(harness.state().intents.len(), 1);
+}
+
+#[test]
+fn changes_made_to_a_preset_are_named_and_can_be_dropped() {
+    let mut harness = open(420.0, ready());
+    assert_eq!(harness.state().state.preset.as_deref(), Some("Natural"));
+
+    harness.state_mut().state.settings.detail.grain = 0.3;
+    harness.run();
+    assert!(harness.query_by_label_contains("with your changes: Film grain").is_some());
+
+    harness.get_by_label("Go back").click();
+    harness.run();
+    assert_eq!(harness.state().intents, [Intent::ApplyPreset("Natural".to_owned())]);
 }
 
 #[test]
 fn a_network_that_is_not_imported_cannot_be_picked() {
     let mut harness = open(420.0, ready());
 
-    harness.get_by_label("Full").click();
+    harness.get_by_role_and_label(Role::RadioButton, "Full").click();
     harness.run();
 
     assert_eq!(harness.state().state.settings.neural.network, Network::Small);
@@ -96,7 +255,7 @@ fn start_becomes_stop_as_soon_as_it_is_asked() {
 #[test]
 fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
     let mut harness = open(420.0, ready());
-    harness.key_press(Key::Tab);
+    harness.get_by_label("Start").focus();
     harness.run();
     harness.key_press(Key::Space);
     harness.run();
@@ -114,10 +273,10 @@ fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
 /// Nothing may be cut off: every named control stays inside the window.
 #[test]
 fn everything_fits_from_the_narrowest_width_to_two_columns() {
-    for width in [360.0, 420.0, 860.0, 1200.0] {
+    for width in [360.0, 420.0, 708.0, 860.0, 1200.0] {
         let harness = open(width, ready());
 
-        for label in ["Start", "Animation", "Save preset", "Sharpness", "Bilinear", "Passes", "Network"] {
+        for label in ["Start", "Animation", "Save preset", "Bilinear", "Passes", "Open all", "Reset Color"] {
             for node in harness.query_all_by_label(label) {
                 let rect = node.rect();
                 assert!(rect.left() >= 0.0 && rect.right() <= width, "{label} at {width}: {rect:?}");

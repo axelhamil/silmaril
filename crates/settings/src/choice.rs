@@ -11,8 +11,10 @@ pub struct ChoiceOption {
     pub label: &'static str,
     /// What it is made for, in one short line.
     pub summary: &'static str,
-    /// How it works and what it costs.
+    /// How it works, and when to take it.
     pub detail: &'static str,
+    /// What it takes from the graphics card, in a word or two. `None` when it depends on other settings.
+    pub cost: Option<&'static str>,
     pub recommended: bool,
 }
 
@@ -55,14 +57,16 @@ choices!(Upscaler {
         name: "fsr",
         label: "FSR 1",
         summary: "Best for films and live streams",
-        detail: "Rebuilds clean edges from the neighbouring pixels. Costs a fraction of a millisecond, on any GPU.",
+        detail: "Redraws clean edges from the pixels around them. Works on any graphics card.",
+        cost: Some("Light, 0.2 ms"),
         recommended: true,
     },
     Bilinear => ChoiceOption {
         name: "bilinear",
         label: "Bilinear",
         summary: "To compare, soft like the browser",
-        detail: "Averages the nearest pixels, as a browser does. Costs almost nothing and adds no sharpness.",
+        detail: "Blends the nearest pixels, as a browser does. Nothing gets crisper.",
+        cost: Some("Almost none"),
         recommended: false,
     },
 });
@@ -72,14 +76,16 @@ choices!(Network {
         name: "small",
         label: "Small",
         summary: "Best for smooth playback",
-        detail: "31 blocks, the default of NVIDIA. About 1.7 times faster than Full.",
+        detail: "The default of NVIDIA. About 1.7 times faster than Full.",
+        cost: None,
         recommended: true,
     },
     Full => ChoiceOption {
         name: "full",
         label: "Full",
         summary: "Best for a stronger effect",
-        detail: "71 blocks, with more change to detail and light. Needs a fast GPU, or a smaller work size.",
+        detail: "Changes detail and light more. Needs a fast graphics card, or a smaller work size.",
+        cost: None,
         recommended: false,
     },
 });

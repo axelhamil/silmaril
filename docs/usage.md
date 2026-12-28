@@ -39,6 +39,21 @@ bind = SUPER, F10, exec, silmaril toggle
 bind = SUPER, F11, exec, silmaril compare
 ```
 
+## Control panel
+
+1. Play a video in a window, then open Silmaril. The first steps are shown until a video is enhanced once.
+2. Press **Start**. That is the only on and off: **Stop** gives the original back.
+3. Pick the preset that matches the video. Each one says what it is best for and what it costs.
+
+The card at the top says what happens now: the effect, DLSS 5, and the time of a frame against the time it may take. Over it, frames are skipped. While the effect runs, **Result**, **Before and after** and **Original** choose what you look at.
+
+**Fine tuning** is optional. Its 7 steps follow the picture: source, clean up, DLSS 5, upscale, sharpness, color, output. A filled number means that the step is on. The search also finds a setting by what you see, such as `stripes` or `skin`.
+
+- Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
+- A bar on the left marks a setting that is not at its default. The arrow beside it resets it, and each step has its own reset.
+- `Ctrl Z` or the arrow at the top takes the last change back. `Ctrl F` goes to the search. On macOS, it is `Cmd`.
+- When you change a preset, the panel names what changed. **Go back** drops the changes. **Update** saves them in a preset of yours.
+
 ## Settings
 
 Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`.
@@ -112,6 +127,7 @@ They keep your frame limit and your video height, except Old CGI, which sets the
 | --- | --- | --- |
 | Settings and presets | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
 | Imported networks | `~/.local/share/silmaril/models/` | same folder, `models/` |
+| First steps already seen | `~/.local/state/silmaril/guide-done` | same folder, `guide-done` |
 | Log of the overlay | `~/.local/state/silmaril/overlay.log` | same folder, `overlay.log` |
 
 On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed. A setting missing from the file takes its default.

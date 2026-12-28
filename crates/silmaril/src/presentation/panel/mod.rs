@@ -1,9 +1,14 @@
 //! The control panel. The view draws the state and returns what the user asked for; the controller carries it out.
 
+mod chain_view;
 mod controller;
+mod guide_view;
 mod kit;
 mod presets_view;
-mod settings_view;
+#[cfg(all(test, feature = "screenshots"))]
+mod screenshots;
+mod setting_help;
+mod setting_row;
 mod shortcuts_view;
 mod stage_view;
 mod state;

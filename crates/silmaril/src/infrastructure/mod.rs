@@ -3,6 +3,7 @@
 mod atomic_file;
 pub mod desktop;
 pub mod detached_overlay;
+pub mod guide_mark;
 pub mod model_folder;
 pub mod overlay;
 pub mod paths;

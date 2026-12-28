@@ -70,6 +70,24 @@ impl PresetBook {
         Ok(self.user[index].applied_to(current))
     }
 
+    /// The name of the preset these settings are, the built-in ones first. Two presets can hold the same settings:
+    /// `preferred` wins then.
+    pub fn matching(&self, settings: &Settings, preferred: Option<&str>) -> Option<String> {
+        let built_in = BuiltIn::ALL.into_iter().filter(|preset| preset.applied_to(settings) == *settings);
+        let user = self.user.iter().filter(|preset| preset.applied_to(settings) == *settings);
+        let mut names = built_in
+            .map(|preset| preset.words().label.to_owned())
+            .chain(user.map(|preset| preset.name.as_str().to_owned()));
+
+        let first = names.next()?;
+        let is_preferred = |name: &String| Some(name.as_str()) == preferred;
+        Some(if is_preferred(&first) { first } else { names.find(is_preferred).unwrap_or(first) })
+    }
+
+    pub fn has_user(&self, name: &str) -> bool {
+        PresetName::parse(name).is_ok_and(|name| self.position(&name).is_some())
+    }
+
     fn position(&self, name: &PresetName) -> Option<usize> {
         self.user.iter().position(|preset| preset.name == *name)
     }
@@ -85,7 +103,7 @@ impl PresetBook {
 }
 
 fn built_in(name: &PresetName) -> Option<BuiltIn> {
-    BuiltIn::ALL.into_iter().find(|preset| preset.words().name == name.as_str().to_lowercase())
+    BuiltIn::named(name.as_str())
 }
 
 fn refuse_built_in(name: &PresetName) -> Result<(), PresetError> {

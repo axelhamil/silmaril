@@ -23,9 +23,16 @@
 
 - The look is shadcn/ui, "nova" style, neutral dark theme. Its values come from the shadcn/ui source and live in `panel/theme.rs`: no color, radius or text size in a widget.
 - `panel/kit` holds the components and knows nothing about Silmaril: a view passes texts and values in, and reads back what was clicked.
+- A new setting takes its field in `silmaril-settings` and one entry in `domain/setting_catalog.rs`: the command line, its step, the search, the reset, the tooltip and the tests follow. A new filter takes its entry in `choice.rs`. No word about a setting in a view.
+- `domain/step.rs` holds the steps, in the order the picture goes through them. Keep it true to the order of the renderer.
+- Every control ends with `.tooltip(...)`, which also sets its accessible description: the test `every_control_has_a_tooltip` reads that. What a control needs before it works comes from `domain/machine.rs`, shown first in the tooltip.
+- Start and Stop are the only on and off. `enabled` and `compare` are shown as one choice of what to look at.
+- A figure or a message that changes while the panel is looked at keeps its height, so that nothing moves under the pointer.
+- See the panel without a window: `PANEL_SHOTS=<folder> cargo test -p silmaril --features screenshots -- screenshots` draws its main states at 3 widths. Look at them after a change of the view.
 - Gold is for the jewel of the brand mark only.
 - `lucide-subset.ttf` only holds the icons listed in `kit/icon.rs`, under their Lucide codes. A new icon needs a new subset, made without the `GSUB` table, which `pyftsubset` fails on.
 - The label, summary, cost and recommended mark of an option live beside its enum, in `crates/settings/src/choice.rs`. The command line and the panel both read them.
+- `domain/cost.rs` holds the one cost rule of DLSS 5. An option or a preset whose cost depends on other settings asks it, and writes no cost of its own.
 
 ## What packaging depends on
 

@@ -1,8 +1,6 @@
-use egui::{
-    Rect, Sense, Stroke, Ui, UiBuilder, WidgetInfo, accesskit::Role, collapsing_header::CollapsingState, pos2, vec2,
-};
+use egui::{Rect, Sense, Stroke, Ui, WidgetInfo, accesskit::Role, collapsing_header::CollapsingState, pos2, vec2};
 
-use super::{focus_ring, icon::Icon, pointer};
+use super::{focus_ring, icon::Icon, pointer, tooltip::WithTooltip};
 use crate::presentation::panel::theme::{self, Weight, color, radius};
 
 const HEIGHT: f32 = 40.0;
@@ -10,11 +8,11 @@ const HEIGHT: f32 = 40.0;
 pub struct Collapsible<'a> {
     pub title: &'a str,
     pub is_open_at_first: bool,
+    pub help: &'a str,
 }
 
 impl Collapsible<'_> {
-    /// `action` goes at the right of the title, before the chevron.
-    pub fn show<A>(self, ui: &mut Ui, action: impl FnOnce(&mut Ui) -> A, content: impl FnOnce(&mut Ui)) -> A {
+    pub fn show(self, ui: &mut Ui, content: impl FnOnce(&mut Ui)) {
         let id = ui.make_persistent_id(self.title);
         let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, self.is_open_at_first);
 
@@ -28,18 +26,12 @@ impl Collapsible<'_> {
         if response.has_focus() {
             focus_ring(ui.painter(), rect.shrink2(vec2(0.0, 4.0)), radius::LG);
         }
-        pointer(ui, response);
-
-        let corner = rect.with_max_x(rect.right() - 16.0 - theme::GAP);
-        let layout = egui::Layout::right_to_left(egui::Align::Center);
-        let action = action(&mut ui.new_child(UiBuilder::new().max_rect(corner).layout(layout)));
+        pointer(ui, response).tooltip(self.help);
 
         state.show_body_unindented(ui, |ui| {
             content(ui);
             ui.add_space(theme::GAP);
         });
-
-        action
     }
 
     fn paint(&self, ui: &Ui, rect: Rect, is_hovered: bool, openness: f32) {

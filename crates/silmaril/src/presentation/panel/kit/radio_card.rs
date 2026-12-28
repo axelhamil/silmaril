@@ -4,30 +4,39 @@ use egui::{
     Color32, Galley, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, WidgetInfo, accesskit::Role, pos2, vec2,
 };
 
-use super::{badge, focus_ring, pointer, tooltip::WithTooltip};
+use super::{
+    badge, focus_ring, pointer,
+    tooltip::{Help, WithTooltip},
+};
 use crate::presentation::panel::theme::{self, Weight, color, radius};
 
 const PADDING: f32 = 10.0;
 const RADIO: f32 = 16.0;
+const NOTE_GAP: f32 = 6.0;
 /// Below that width, two columns are kept, but not three.
 const COMFORTABLE: f32 = 190.0;
+/// Below that one, a single column is.
+const TIGHTEST: f32 = 140.0;
 
 /// One option among several, with what it is made for in plain sight.
 pub struct RadioCard<'a> {
     pub title: &'a str,
     pub description: &'a str,
     pub badge: Option<&'a str>,
-    pub tooltip: &'a str,
+    /// One more line, apart from the description.
+    pub note: Option<String>,
+    pub help: Help,
     pub is_selected: bool,
     pub is_enabled: bool,
 }
 
-/// Lays the cards out in two or three columns. When they do not fill the grid, the first row holds the few that are
+/// Lays the cards out in one to three columns. When they do not fill the grid, the first row holds the few that are
 /// left over and shares the full width among them, so that no hole is left. Returns the index of the one clicked.
 pub fn radio_cards(ui: &mut Ui, cards: &[RadioCard<'_>]) -> Option<usize> {
     let gap = ui.spacing().item_spacing.x;
     let available = ui.available_width();
-    let columns = (((available + gap) / (COMFORTABLE + gap)) as usize).clamp(2, 3).min(cards.len().max(1));
+    let fewest = if available >= 2.0 * TIGHTEST + gap { 2 } else { 1 };
+    let columns = (((available + gap) / (COMFORTABLE + gap)) as usize).clamp(fewest, 3).min(cards.len().max(1));
     let (first_row, full_rows) = cards.split_at(cards.len() % columns);
     let rows = std::iter::once(first_row).filter(|row| !row.is_empty()).chain(full_rows.chunks(columns));
     let mut row_start = 0;
@@ -54,6 +63,7 @@ pub fn radio_cards(ui: &mut Ui, cards: &[RadioCard<'_>]) -> Option<usize> {
 struct Texts {
     title: Arc<Galley>,
     description: Arc<Galley>,
+    note: Option<Arc<Galley>>,
     /// Beside the title, or under the description when there is no room.
     is_badge_below: bool,
 }
@@ -70,16 +80,20 @@ impl RadioCard<'_> {
         let title = painter.layout_no_wrap(self.title.to_owned(), title, color::FOREGROUND);
         let description = theme::font(theme::XS, Weight::Regular);
         let description = painter.layout(self.description.to_owned(), description, color::MUTED_FOREGROUND, room);
+        let note = theme::font(theme::XS, Weight::Regular);
+        let note = self.note.clone().map(|text| painter.layout(text, note, color::MUTED_FOREGROUND, room + RADIO));
         let needed = self.badge.map_or(0.0, |badge| title.size().x + theme::GAP + badge::size(painter, badge).x);
 
-        Texts { title, description, is_badge_below: needed > room }
+        Texts { title, description, note, is_badge_below: needed > room }
     }
 
     fn height(&self, painter: &Painter, width: f32) -> f32 {
         let texts = self.texts(painter, width);
         let badge = if texts.is_badge_below { 26.0 } else { 0.0 };
 
-        2.0 * PADDING + theme::SM.line + 2.0 + texts.description.size().y + badge
+        let note = texts.note.map_or(0.0, |note| note.size().y + NOTE_GAP);
+
+        2.0 * PADDING + theme::SM.line + 2.0 + texts.description.size().y + badge + note
     }
 
     fn show_sized(&self, ui: &mut Ui, width: f32, height: f32) -> Response {
@@ -89,7 +103,7 @@ impl RadioCard<'_> {
             response.widget_info(|| WidgetInfo::selected(Role::RadioButton, is_enabled, self.is_selected, self.title));
             self.paint(ui.painter(), rect, &response);
 
-            pointer(ui, response).tooltip(self.tooltip)
+            pointer(ui, response).tooltip(self.help.clone())
         })
         .inner
     }
@@ -119,6 +133,10 @@ impl RadioCard<'_> {
         let lift = (theme::SM.line - texts.title.size().y) / 2.0;
         painter.galley(corner + vec2(0.0, lift), texts.title, color::FOREGROUND);
         painter.galley(below_title, texts.description, color::MUTED_FOREGROUND);
+        if let Some(note) = texts.note {
+            let place = pos2(corner.x, rect.bottom() - PADDING - note.size().y);
+            painter.galley(place, note, color::MUTED_FOREGROUND);
+        }
 
         let center = pos2(rect.right() - PADDING - RADIO / 2.0, corner.y + theme::SM.line / 2.0);
         paint_radio(painter, center, self.is_selected);
@@ -132,6 +150,6 @@ fn paint_radio(painter: &Painter, center: egui::Pos2, is_selected: bool) {
         return;
     }
 
-    let border = Stroke::new(1.0, color::INPUT);
+    let border = Stroke::new(1.0, color::RING);
     painter.circle(center, RADIO / 2.0 - 0.5, color::at(color::INPUT, 30.0), border);
 }

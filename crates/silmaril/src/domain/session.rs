@@ -42,4 +42,7 @@ pub struct SessionStatus {
     pub output: (u32, u32),
     /// Why the neural pass the settings ask for does not run.
     pub neural_off: Option<String>,
+    /// The network is being prepared, which takes seconds.
+    #[serde(default)]
+    pub is_neural_loading: bool,
 }

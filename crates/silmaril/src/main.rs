@@ -24,17 +24,17 @@ use crate::{
         services::live_settings::LiveSettings,
         signals::Emit,
         use_cases::{
-            apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, import_model::ImportModel,
-            list_windows::ListWindows, preview_settings::PreviewSettings, rename_preset::RenamePreset,
-            save_preset::SavePreset, save_settings::SaveSettings, start_session::StartSession,
-            stop_session::StopSession, toggle_compare::ToggleCompare, toggle_session::ToggleSession,
-            update_setting::UpdateSetting,
+            apply_preset::ApplyPreset, delete_preset::DeletePreset, diagnose::Diagnose, finish_guide::FinishGuide,
+            import_model::ImportModel, list_windows::ListWindows, preview_settings::PreviewSettings,
+            rename_preset::RenamePreset, save_preset::SavePreset, save_settings::SaveSettings,
+            start_session::StartSession, stop_session::StopSession, toggle_compare::ToggleCompare,
+            toggle_session::ToggleSession, update_setting::UpdateSetting,
         },
     },
     infrastructure::{
-        desktop::Desktop, detached_overlay::DetachedOverlay, model_folder::ModelFolder, overlay::InProcessOverlay,
-        paths::Paths, session_watch::SessionWatch, socket_client::SocketClient, toml_presets::TomlPresets,
-        toml_settings::TomlSettings,
+        desktop::Desktop, detached_overlay::DetachedOverlay, guide_mark::GuideMark, model_folder::ModelFolder,
+        overlay::InProcessOverlay, paths::Paths, session_watch::SessionWatch, socket_client::SocketClient,
+        toml_presets::TomlPresets, toml_settings::TomlSettings,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -159,6 +159,7 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
 /// From the panel, the overlay gets a process of its own.
 fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Result<PanelUseCases> {
     let launcher = DetachedOverlay::new(paths.log.clone(), emit.clone());
+    let guide = Arc::new(GuideMark::new(paths.guide.clone()));
     let watch = SessionWatch::start(paths, adapters.socket.clone(), emit)?;
 
     Ok(PanelUseCases {
@@ -175,7 +176,9 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
         settings: adapters.settings.clone(),
         presets: adapters.presets.clone(),
         models: adapters.models.clone(),
-        is_neural_supported: silmaril_neural::SUPPORTED,
+        finish_guide: FinishGuide::new(guide.clone()),
+        guide,
+        gpu: adapters.desktop.clone(),
         _keep_alive: Box::new(watch),
     })
 }

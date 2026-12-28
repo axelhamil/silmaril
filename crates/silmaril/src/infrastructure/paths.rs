@@ -14,6 +14,7 @@ pub struct Paths {
     pub presets: PathBuf,
     pub models: PathBuf,
     pub log: PathBuf,
+    pub guide: PathBuf,
     /// Only its owner can enter this folder.
     pub runtime: PathBuf,
 }
@@ -47,6 +48,7 @@ impl Paths {
             presets: config.join("presets.toml"),
             models: data.join("models"),
             log: state.join("overlay.log"),
+            guide: state.join("guide-done"),
             runtime,
         }
     }

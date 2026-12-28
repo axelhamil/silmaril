@@ -2,6 +2,8 @@ use std::fmt;
 
 use silmaril_settings::{ChoiceOption, Color, Detail, Network, Neural, Settings, Upscaler};
 
+use super::cost::Cost;
+
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PresetError {
     #[error("a preset needs a name")]
@@ -71,13 +73,13 @@ impl Preset {
     /// The current settings with this preset on top. What belongs to the moment (on or off, comparison, statistics)
     /// stays as it is.
     pub fn applied_to(&self, current: &Settings) -> Settings {
-        Settings {
-            enabled: current.enabled,
-            compare: current.compare.clone(),
-            show_stats: current.show_stats,
-            ..self.settings.clone()
-        }
+        with_moment_of(self.settings.clone(), current)
     }
+}
+
+/// These settings, with what belongs to the moment taken from `current`.
+pub fn with_moment_of(settings: Settings, current: &Settings) -> Settings {
+    Settings { enabled: current.enabled, compare: current.compare.clone(), show_stats: current.show_stats, ..settings }
 }
 
 /// A look shipped with the application. It keeps the frame limit, which depends on the machine, and the video height,
@@ -97,59 +99,76 @@ impl BuiltIn {
     pub const ALL: [Self; 7] =
         [Self::Natural, Self::Sharp, Self::Cinema, Self::Animation, Self::OldCgi, Self::OldVideo, Self::Performance];
 
+    pub fn named(name: &str) -> Option<Self> {
+        let name = name.to_lowercase();
+
+        Self::ALL.into_iter().find(|preset| preset.words().name == name)
+    }
+
     pub fn words(self) -> ChoiceOption {
         match self {
             Self::Natural => ChoiceOption {
                 name: "natural",
                 label: "Natural",
                 summary: "Best for most videos",
-                detail: "Cleaner detail and light, with the colors of the source. One pass of the Small network.",
+                detail: "Cleaner detail and light, with the colors of the video. Start here.",
+                cost: None,
                 recommended: true,
             },
             Self::Sharp => ChoiceOption {
                 name: "sharp",
                 label: "Sharp",
                 summary: "Best for sport and gameplay",
-                detail: "More network, more sharpening and slightly livelier colors. Costs the same as Natural.",
+                detail: "A stronger effect, crisper edges and slightly livelier colors.",
+                cost: None,
                 recommended: false,
             },
             Self::Cinema => ChoiceOption {
                 name: "cinema",
                 label: "Cinema",
                 summary: "Best for films and series",
-                detail: "The Full network, softer edges, warm tones and a little grain. The most expensive preset.",
+                detail: "The Full network, held back, with warm tones and a little film grain.",
+                cost: None,
                 recommended: false,
             },
             Self::Animation => ChoiceOption {
                 name: "animation",
                 label: "Animation",
                 summary: "Best for cartoons and anime",
-                detail: "Little network, clean lines and smooth flat areas. Costs the same as Natural.",
+                detail: "A light touch of DLSS 5, clean lines and smooth flat areas.",
+                cost: None,
                 recommended: false,
             },
             Self::OldCgi => ChoiceOption {
                 name: "old cgi",
                 label: "Old CGI",
                 summary: "Best for early 2000s effects",
-                detail: "The Full network at full strength and full sharpness, at 1080. The look of the pictures in the \
-                         README.",
+                detail: "The Full network at full strength, very sharp. It sets the video height to 1080p.",
+                cost: None,
                 recommended: false,
             },
             Self::OldVideo => ChoiceOption {
                 name: "old video",
                 label: "Old video",
                 summary: "Best for low quality uploads",
-                detail: "Removes compression noise, staircases and banding first. Set the video height to match.",
+                detail: "Removes noise, staircases and stripes first. Set the video height to match the player.",
+                cost: None,
                 recommended: false,
             },
             Self::Performance => ChoiceOption {
                 name: "performance",
                 label: "Performance",
                 summary: "Best for a modest GPU",
-                detail: "The network works at half the size, about 4 times less to compute, then FSR 1 sharpens more.",
+                detail: "DLSS 5 works at half the size, about 3 times faster, and the result is sharpened more.",
+                cost: None,
                 recommended: false,
             },
         }
+    }
+
+    /// DLSS 5 makes the difference: the other steps are light in every preset.
+    pub fn cost(self) -> Cost {
+        Cost::of_neural(&self.look().0)
     }
 
     pub fn applied_to(self, current: &Settings) -> Settings {

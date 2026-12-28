@@ -49,6 +49,12 @@ pub trait WindowCatalog: Send + Sync {
     fn windows(&self) -> AppResult<Vec<Window>>;
 }
 
+/// Whether the first steps were explained already.
+pub trait GuideRepository: Send + Sync {
+    fn is_done(&self) -> bool;
+    fn finish(&self) -> AppResult<()>;
+}
+
 pub struct GpuReport {
     pub name: String,
     pub neural_unavailable: Option<String>,

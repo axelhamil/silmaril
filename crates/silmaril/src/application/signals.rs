@@ -17,6 +17,8 @@ pub enum Signal {
     PresetsChanged,
     ImportCancelled,
     Imported(Vec<Network>),
+    /// DLSS 5 can never run on this computer, and why.
+    NeuralUnsupported(String),
 }
 
 pub type Emit = Arc<dyn Fn(Signal) + Send + Sync>;

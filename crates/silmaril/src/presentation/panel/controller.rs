@@ -17,16 +17,16 @@ use super::{
 use crate::{
     application::{
         error::AppResult,
-        ports::{ModelRepository, PresetRepository, SettingsRepository},
+        ports::{GpuProbe, GuideRepository, ModelRepository, PresetRepository, SettingsRepository},
         signals::{Emit, Signal},
         use_cases::{
-            apply_preset::ApplyPreset, delete_preset::DeletePreset, import_model::ImportModel,
-            list_windows::ListWindows, preview_settings::PreviewSettings, rename_preset::RenamePreset,
-            save_preset::SavePreset, save_settings::SaveSettings, start_session::StartSession,
-            stop_session::StopSession,
+            apply_preset::ApplyPreset, delete_preset::DeletePreset, finish_guide::FinishGuide,
+            import_model::ImportModel, list_windows::ListWindows, preview_settings::PreviewSettings,
+            rename_preset::RenamePreset, save_preset::SavePreset, save_settings::SaveSettings,
+            start_session::StartSession, stop_session::StopSession,
         },
     },
-    domain::preset_book::PresetBook,
+    domain::{history::History, machine::Machine, preset::BuiltIn, preset_book::PresetBook, session::Phase},
 };
 
 /// Time without a change before the settings are written: a slider moves 60 times a second.
@@ -47,7 +47,9 @@ pub struct PanelUseCases {
     pub settings: Arc<dyn SettingsRepository>,
     pub presets: Arc<dyn PresetRepository>,
     pub models: Arc<dyn ModelRepository>,
-    pub is_neural_supported: bool,
+    pub finish_guide: FinishGuide,
+    pub guide: Arc<dyn GuideRepository>,
+    pub gpu: Arc<dyn GpuProbe>,
     /// Whatever must live as long as the panel.
     pub _keep_alive: Box<dyn Any>,
 }
@@ -76,14 +78,16 @@ impl PanelController {
         let use_cases = connect(emit.clone())?;
 
         let state = PanelState {
-            imported: use_cases.models.imported(),
-            is_neural_supported: use_cases.is_neural_supported,
+            machine: Machine { neural_obstacle: None, imported: use_cases.models.imported() },
+            is_guided: !use_cases.guide.is_done(),
             ..PanelState::default()
         };
         let mut controller = Self { use_cases, state, signals, emit, keys, unsaved_since: None };
         controller.refresh_windows();
         controller.read_presets();
         controller.read_settings();
+        controller.state.history = History::starting_at(&controller.state.settings);
+        controller.probe_gpu();
 
         Ok(controller)
     }
@@ -96,11 +100,16 @@ impl PanelController {
                 signal => self.state.receive(signal),
             }
         }
+
+        let is_running = self.state.session.as_ref().is_some_and(|session| session.phase == Phase::Running);
+        if is_running && self.state.is_guided {
+            self.finish_guide();
+        }
     }
 
     fn read_settings(&mut self) {
         if let Some(settings) = self.attempt(|use_cases| use_cases.settings.load()) {
-            self.state.settings = settings;
+            self.state.replace_settings(settings);
         }
     }
 
@@ -144,7 +153,24 @@ impl PanelController {
         }
 
         let settings = self.state.settings.clone();
+        self.state.history.settle(&settings);
         self.attempt(|use_cases| use_cases.save.execute(settings));
+    }
+
+    fn finish_guide(&mut self) {
+        self.state.is_guided = false;
+        self.attempt(|use_cases| use_cases.finish_guide.execute());
+    }
+
+    /// Opening the GPU takes a while: not on the thread that draws.
+    fn probe_gpu(&self) {
+        let (gpu, emit) = (self.use_cases.gpu.clone(), self.emit.clone());
+
+        thread::spawn(move || {
+            if let Some(reason) = gpu.probe().ok().and_then(|report| report.neural_unavailable) {
+                emit(Signal::NeuralUnsupported(reason));
+            }
+        });
     }
 
     fn carry_out(&mut self, intent: Intent) {
@@ -161,6 +187,7 @@ impl PanelController {
                 self.change_presets(|use_cases| use_cases.delete_preset.execute(&name));
             }
             Intent::ImportModel => self.import_model(),
+            Intent::FinishGuide => self.finish_guide(),
         }
     }
 
@@ -196,7 +223,9 @@ impl PanelController {
         self.save_now();
 
         if let Some(settings) = self.attempt(|use_cases| use_cases.apply_preset.execute(name)) {
-            self.state.settings = settings;
+            self.state.preset = BuiltIn::named(name)
+                .map_or_else(|| Some(name.to_owned()), |preset| Some(preset.words().label.to_owned()));
+            self.state.replace_settings(settings);
         }
     }
 
@@ -206,6 +235,7 @@ impl PanelController {
 
         if is_saved {
             self.state.preset_draft.clear();
+            self.state.preset = Some(name.trim().to_owned());
         }
     }
 

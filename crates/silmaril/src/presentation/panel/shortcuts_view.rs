@@ -40,18 +40,16 @@ impl KeyBindings {
 }
 
 pub fn show(ui: &mut Ui, keys: KeyBindings) {
-    Collapsible { title: "Keyboard shortcuts", is_open_at_first: false }.show(
-        ui,
-        |_| (),
-        |ui| {
-            ui.label(theme::muted(keys.intro()));
+    let help = "Keys that work everywhere, even with the video in full screen.";
 
-            for (purpose, key, command) in SUGGESTIONS {
-                ui.label(theme::text(purpose, theme::SM, Weight::Medium));
-                ui.horizontal(|ui| line(ui, purpose, &keys.line(key, command)));
-            }
-        },
-    );
+    Collapsible { title: "Keyboard shortcuts", is_open_at_first: false, help }.show(ui, |ui| {
+        ui.label(theme::muted(keys.intro()));
+
+        for (purpose, key, command) in SUGGESTIONS {
+            ui.label(theme::text(purpose, theme::SM, Weight::Medium));
+            ui.horizontal(|ui| line(ui, purpose, &keys.line(key, command)));
+        }
+    });
 }
 
 fn line(ui: &mut Ui, purpose: &str, line: &str) {
@@ -65,7 +63,11 @@ fn line(ui: &mut Ui, purpose: &str, line: &str) {
         ui.set_width(width);
         ui.add(Label::new(theme::text(line, theme::XS, Weight::Mono)).truncate());
     });
-    if Button::icon(Icon::Copy, &format!("Copy: {purpose}")).show(ui).tooltip(line).clicked() {
+    if Button::icon(Icon::Copy, &format!("Copy: {purpose}"))
+        .show(ui)
+        .tooltip(format!("Copies this line: {line}"))
+        .clicked()
+    {
         ui.ctx().copy_text(line.to_owned());
     }
 }

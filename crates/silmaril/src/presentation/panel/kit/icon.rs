@@ -12,7 +12,9 @@ pub enum Icon {
     Copy = 0xE09E,
     Pencil = 0xE1F9,
     RotateCcw = 0xE148,
+    Search = 0xE151,
     Trash = 0xE18E,
+    Undo = 0xE2A1,
     X = 0xE1B2,
 }
 

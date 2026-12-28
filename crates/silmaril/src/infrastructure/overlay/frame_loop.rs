@@ -197,6 +197,7 @@ impl<'a> FrameLoop<'a> {
         self.status_due = now + STATUS_INTERVAL;
 
         let stats = self.renderer.stats();
+        let neural = self.renderer.neural_state();
         self.live.publish(SessionStatus {
             phase: if self.is_visible { Phase::Running } else { Phase::Hidden },
             window: self.window.clone(),
@@ -205,7 +206,8 @@ impl<'a> FrameLoop<'a> {
             total_ms: stats.total_ms,
             source: stats.source,
             output: stats.output,
-            neural_off: neural_off(self.renderer.neural_state()),
+            is_neural_loading: neural == NeuralState::Building,
+            neural_off: neural_off(neural),
         });
     }
 }
@@ -213,8 +215,7 @@ impl<'a> FrameLoop<'a> {
 /// Why the neural pass does not run although the settings ask for it.
 fn neural_off(state: NeuralState) -> Option<String> {
     match state {
-        NeuralState::Off | NeuralState::Running => None,
-        NeuralState::Building => Some("the network is loading".to_owned()),
+        NeuralState::Off | NeuralState::Running | NeuralState::Building => None,
         NeuralState::Unavailable(reason) => Some(reason),
     }
 }

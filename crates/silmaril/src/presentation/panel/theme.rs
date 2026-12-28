@@ -131,14 +131,14 @@ fn set_spacing(style: &mut Style) {
     ]);
     style.drag_value_text_style = TextStyle::Monospace;
     style.animation_time = 0.15;
-    style.interaction.tooltip_delay = 0.35;
+    style.interaction.tooltip_delay = 0.25;
     style.interaction.selectable_labels = false;
 
     style.spacing.item_spacing = Vec2::splat(GAP);
     style.spacing.button_padding = Vec2::new(10.0, 6.0);
     style.spacing.interact_size = Vec2::new(height::DEFAULT, height::DEFAULT);
     style.spacing.menu_margin = Margin::same(4);
-    style.spacing.tooltip_width = 320.0;
+    style.spacing.tooltip_width = 300.0;
     style.spacing.scroll.bar_width = 8.0;
     style.spacing.scroll.floating_width = 6.0;
     style.spacing.scroll.foreground_color = false;

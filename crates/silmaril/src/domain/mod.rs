@@ -1,7 +1,14 @@
 //! The rules of the application. Nothing here touches a file, a socket, the GPU or the screen.
 
+pub mod cost;
+pub mod frame_budget;
+pub mod history;
+pub mod machine;
 pub mod preset;
 pub mod preset_book;
 pub mod session;
+pub mod setting_catalog;
 pub mod setting_key;
-mod setting_text;
+pub mod setting_search;
+pub mod step;
+pub mod view_mode;

@@ -32,5 +32,9 @@ pollster = "0.4"
 rfd = "0.18"
 thiserror.workspace = true
 
+[features]
+# Draws the panel into image files, off screen. See the test `screenshots`.
+screenshots = ["egui_kittest/snapshot", "egui_kittest/wgpu"]
+
 [dev-dependencies]
 egui_kittest = "0.38"

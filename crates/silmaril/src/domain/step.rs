@@ -1,0 +1,151 @@
+use silmaril_settings::{Choice, Settings};
+
+use super::{cost::Cost, setting_catalog::SettingKey, setting_key::Slot};
+
+/// A stage in the life of a picture, with the settings that act there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Step {
+    Source,
+    CleanUp,
+    Neural,
+    Upscale,
+    Sharpness,
+    Color,
+    Output,
+    /// What is looked at, not a change of the picture.
+    View,
+}
+
+pub struct StepWords {
+    pub title: &'static str,
+    /// What it does, in one line.
+    pub hint: &'static str,
+    pub detail: &'static str,
+}
+
+impl Step {
+    /// In the order the picture goes through them.
+    pub const CHAIN: [Self; 7] =
+        [Self::Source, Self::CleanUp, Self::Neural, Self::Upscale, Self::Sharpness, Self::Color, Self::Output];
+
+    pub fn words(self) -> StepWords {
+        match self {
+            Self::Source => StepWords {
+                title: "Source",
+                hint: "Takes the picture of the window, at the real size of the video.",
+                detail: "The browser stretches the video to fill the screen. This step undoes it, so that the next ones \
+                         work on real pixels.",
+            },
+            Self::CleanUp => StepWords {
+                title: "Clean up",
+                hint: "Removes the defects of the video. Leave it off on a clean one.",
+                detail: "Noise is removed before DLSS 5. Edges and stripes are cleaned just after it.",
+            },
+            Self::Neural => StepWords {
+                title: "DLSS 5",
+                hint: "A neural network from NVIDIA rebuilds detail and light.",
+                detail: "The strongest step, and the one that takes the most time. The others work without it.",
+            },
+            Self::Upscale => StepWords {
+                title: "Upscale",
+                hint: "Enlarges the picture to the size of your screen.",
+                detail: "A 1080p video has 4 times fewer pixels than a 4K screen: this step draws the missing ones.",
+            },
+            Self::Sharpness => StepWords {
+                title: "Sharpness",
+                hint: "Makes the enlarged picture crisp.",
+                detail: "It runs at the size of the screen, after the picture has grown.",
+            },
+            Self::Color => StepWords {
+                title: "Color",
+                hint: "Changes the light and the colors to your taste.",
+                detail: "Everything is neutral at 0%.",
+            },
+            Self::Output => StepWords {
+                title: "Output",
+                hint: "The last touches before the screen.",
+                detail: "Film grain, and the figures written over the video.",
+            },
+            Self::View => StepWords {
+                title: "View",
+                hint: "What you look at: the result, the original, or both.",
+                detail: "None of this changes the enhanced picture.",
+            },
+        }
+    }
+
+    pub fn keys(self) -> impl Iterator<Item = SettingKey> {
+        SettingKey::ALL.iter().copied().filter(move |key| key.definition().step == self)
+    }
+
+    /// The setting that turns the whole step on and off, for a step that has one.
+    pub fn switch(self) -> Option<SettingKey> {
+        (self == Self::Neural).then_some(SettingKey::NeuralEnabled)
+    }
+
+    pub fn is_on(self, settings: &Settings) -> bool {
+        match self {
+            Self::Source | Self::Upscale | Self::Output | Self::View => true,
+            Self::Neural => settings.neural.enabled,
+            Self::CleanUp | Self::Sharpness | Self::Color => self.keys().any(|key| !key.is_neutral(settings)),
+        }
+    }
+
+    /// What it does at these settings, in a few words.
+    pub fn summary(self, settings: &Settings) -> String {
+        if !self.is_on(settings) {
+            return "Off".to_owned();
+        }
+
+        match self {
+            Self::Source | Self::View => {
+                let limit = settings.frame_limit.map(|_| SettingKey::FrameLimit.shown_value(settings));
+                let height = SettingKey::SourceHeight.shown_value(settings);
+                [Some(height), limit].into_iter().flatten().collect::<Vec<_>>().join(", ")
+            }
+            Self::Neural => {
+                let neural = &settings.neural;
+                format!(
+                    "{} network at {}",
+                    neural.network.selected().label,
+                    SettingKey::Intensity.shown_value(settings)
+                )
+            }
+            Self::Upscale => SettingKey::Upscaler.shown_value(settings),
+            Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
+            Self::CleanUp | Self::Color | Self::Output => self.active_amounts(settings),
+        }
+    }
+
+    fn active_amounts(self, settings: &Settings) -> String {
+        let is_active =
+            |key: &SettingKey| matches!(key.slot(&mut settings.clone()), Slot::Amount(..)) && !key.is_neutral(settings);
+        let active: Vec<String> = self
+            .keys()
+            .filter(is_active)
+            .map(|key| format!("{} {}", key.definition().label, key.shown_value(settings)))
+            .collect();
+
+        if active.is_empty() { "Nothing added".to_owned() } else { active.join(", ") }
+    }
+
+    pub fn cost(self, settings: &Settings) -> Cost {
+        if !self.is_on(settings) {
+            return Cost::None;
+        }
+
+        match self {
+            Self::Neural => Cost::of_neural(&settings.neural),
+            Self::View => Cost::None,
+            _ => Cost::Light,
+        }
+    }
+
+    pub fn changed(self, settings: &Settings) -> usize {
+        self.keys().filter(|key| !key.is_default(settings)).count()
+    }
+
+    pub fn reset(self, settings: &mut Settings) {
+        self.keys().for_each(|key| key.reset(settings));
+    }
+}

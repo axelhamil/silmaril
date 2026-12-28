@@ -39,6 +39,21 @@ bind = SUPER, F10, exec, silmaril toggle
 bind = SUPER, F11, exec, silmaril compare
 ```
 
+## Panneau de contrôle
+
+1. Lancez une vidéo dans une fenêtre, puis ouvrez Silmaril. Les premiers pas restent affichés jusqu'à la première vidéo améliorée.
+2. Cliquez sur **Start**. C'est le seul marche et arrêt : **Stop** rend l'original.
+3. Prenez le préréglage qui correspond à la vidéo. Chacun dit à quoi il sert et ce qu'il coûte.
+
+La carte du haut dit ce qui se passe : l'effet, DLSS 5, et le temps d'une image face au temps permis. Au-delà, des images sont sautées. Pendant que l'effet tourne, **Result**, **Before and after** et **Original** choisissent ce que vous regardez.
+
+**Fine tuning** est facultatif. Ses 7 étapes suivent l'image : source, nettoyage, DLSS 5, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
+
+- Survolez un élément, ou atteignez-le avec Tab, pour lire ce qu'il fait, ce que donnent plus et moins, son coût, sa valeur par défaut et celle conseillée. Un contrôle désactivé dit pourquoi.
+- Une barre à gauche marque un réglage qui n'est pas à sa valeur par défaut. La flèche à côté le remet, et chaque étape a sa propre remise à zéro.
+- `Ctrl Z` ou la flèche du haut annule le dernier changement. `Ctrl F` va à la recherche. Sous macOS, c'est `Cmd`.
+- Quand vous modifiez un préréglage, le panneau nomme ce qui a changé. **Go back** abandonne les changements. **Update** les enregistre dans un préréglage à vous.
+
 ## Réglages
 
 Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche. Dans le fichier, les mots sont entre guillemets, `source-height = "none"`, et `on` et `off` s'écrivent `true` et `false`.
@@ -112,6 +127,7 @@ Ils gardent votre limite d'images et la hauteur de votre vidéo, sauf Old CGI, q
 | --- | --- | --- |
 | Réglages et préréglages | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
 | Réseaux importés | `~/.local/share/silmaril/models/` | même dossier, `models/` |
+| Premiers pas déjà vus | `~/.local/state/silmaril/guide-done` | même dossier, `guide-done` |
 | Journal de la surcouche | `~/.local/state/silmaril/overlay.log` | même dossier, `overlay.log` |
 
 Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés. Un réglage absent du fichier prend sa valeur par défaut.
