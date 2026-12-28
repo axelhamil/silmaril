@@ -130,7 +130,7 @@ With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
 
 The network keeps the size of the picture: it reworks light and detail, and FSR does the upscale. It was trained for games, so on video it can alter faces and colours; the intensity and the colour preservation are there to hold it back.
 
-You need your own copy of `nvngx_dlssnr.dll`, build 310.9.16, and the right to use it:
+You need `nvngx_dlssnr.dll`, build 310.9.16. NVIDIA publishes it in [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1): download `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 MB) and take the DLL out of it. Its use is up to NVIDIA's terms.
 
 ```sh
 silmaril model import path/to/nvngx_dlssnr.dll

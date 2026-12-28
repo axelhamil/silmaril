@@ -21,20 +21,26 @@ Il a été entraîné pour les jeux, pas pour la vidéo. Sur un film, il peut aj
 
 - Linux. Le moteur n'est pas compilé sous macOS.
 - Une carte NVIDIA RTX 40 ou plus récente, avec un pilote qui propose Vulkan 1.3 et `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` et `VK_NV_shader_sm_builtins`. Seule une RTX 5070 Ti avec le pilote 620.85.02 a été essayée.
-- Votre propre exemplaire de `nvngx_dlssnr.dll`, version 310.9.16.
+- `nvngx_dlssnr.dll`, version 310.9.16, de NVIDIA : voir plus bas.
 
 S'il manque quelque chose, Silmaril dit quoi et continue avec FSR 1.
 
-## L'importer
+## La récupérer et l'importer
+
+NVIDIA publie le fichier dans [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1). Téléchargez `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 Mo), puis :
 
 ```sh
-silmaril model import chemin/vers/nvngx_dlssnr.dll
+unzip rtx-remix-for-x64-games-release-remix-1.6.1.zip nvngx_dlssnr.dll
+sha256sum nvngx_dlssnr.dll
+silmaril model import nvngx_dlssnr.dll
 ```
+
+L'empreinte doit être `2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f`.
 
 Le fichier est lu comme une donnée, pour en extraire les poids. Il n'est jamais exécuté, et rien n'est téléchargé ni envoyé.
 
 > [!IMPORTANT]
-> Silmaril ne fournit aucun fichier NVIDIA et ne dit pas où en trouver. Vous devez avoir le droit d'utiliser le fichier que vous importez. Merci de ne publier ni la DLL, ni ses poids, ni des liens vers eux dans les issues ou les pull requests.
+> Silmaril ne fournit aucun fichier NVIDIA, et ce lien mène à la publication de NVIDIA. Vous devez avoir le droit d'utiliser le fichier que vous importez. Merci de ne publier ni la DLL, ni ses poids, ni des liens vers des copies dans les issues ou les pull requests.
 
 Silmaril est un projet non officiel, ni affilié à NVIDIA ni approuvé par NVIDIA. Le réseau tourne sur [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), une implémentation indépendante sous licence MIT.
 

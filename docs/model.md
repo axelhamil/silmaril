@@ -21,20 +21,26 @@ It was trained for games, not for video. On film it can add texture that was nev
 
 - Linux. The engine is not built on macOS.
 - An NVIDIA RTX 40 or newer, with a driver that offers Vulkan 1.3 and `VK_KHR_cooperative_matrix`, `VK_NV_cooperative_matrix2`, `VK_EXT_shader_float8`, `VK_NV_cuda_kernel_launch` and `VK_NV_shader_sm_builtins`. Only an RTX 5070 Ti with driver 620.85.02 has been tried.
-- Your own copy of `nvngx_dlssnr.dll`, build 310.9.16.
+- `nvngx_dlssnr.dll`, build 310.9.16, from NVIDIA: see below.
 
 If something is missing, Silmaril says what and goes on with FSR 1.
 
-## Import it
+## Get it and import it
+
+NVIDIA publishes the file in [RTX Remix 1.6.1](https://github.com/NVIDIAGameWorks/rtx-remix/releases/tag/remix-1.6.1). Download `rtx-remix-for-x64-games-release-remix-1.6.1.zip` (531 MB), then:
 
 ```sh
-silmaril model import path/to/nvngx_dlssnr.dll
+unzip rtx-remix-for-x64-games-release-remix-1.6.1.zip nvngx_dlssnr.dll
+sha256sum nvngx_dlssnr.dll
+silmaril model import nvngx_dlssnr.dll
 ```
+
+The checksum must be `2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f`.
 
 The file is read as data to take the weights out of it. It is never executed, and nothing is downloaded or sent.
 
 > [!IMPORTANT]
-> Silmaril ships no NVIDIA file and does not say where to find one. You must hold the right to use the file you import. Please do not post the DLL, its weights or links to them in issues or pull requests.
+> Silmaril ships no NVIDIA file, and this link goes to NVIDIA's own release. You must hold the right to use the file you import. Please do not post the DLL, its weights or links to copies of them in issues or pull requests.
 
 Silmaril is an unofficial project, not affiliated with or endorsed by NVIDIA. The network runs on [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), an independent MIT implementation.
 
