@@ -129,7 +129,7 @@ pub trait Capture {
 
 /// Where the result is shown.
 pub trait Screen {
-    /// The session must outlive the surface.
+    /// Keeps what it draws on alive.
     fn surface(&self, instance: &wgpu::Instance) -> anyhow::Result<wgpu::Surface<'static>>;
 
     /// In physical pixels.

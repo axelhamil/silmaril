@@ -1,5 +1,6 @@
 //! Connection to the compositor and everything it tells us.
 
+mod canvas;
 mod capture;
 mod cosmic;
 mod overlay;
@@ -8,15 +9,10 @@ mod window;
 
 use std::cell::RefCell;
 use std::os::fd::BorrowedFd;
-use std::ptr::NonNull;
 use std::rc::Rc;
 use std::time::Duration;
 
 use anyhow::Context;
-use raw_window_handle::{
-    DisplayHandle, HandleError, HasDisplayHandle, RawDisplayHandle, RawWindowHandle, WaylandDisplayHandle,
-    WaylandWindowHandle,
-};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use wayland_client::backend::WaylandError;
 use wayland_client::globals::{BindError, GlobalList, GlobalListContents, registry_queue_init};
@@ -56,6 +52,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::{self, ZwlrLayerSurfaceV1},
 };
 
+use self::canvas::SharedDisplay;
 pub use self::capture::ToplevelSource;
 use self::cosmic::CosmicState;
 pub use self::cosmic::CosmicWindow;
@@ -289,41 +286,6 @@ impl Display for Link {
 
     fn wait(&self, others: &[BorrowedFd<'_>], timeout: Duration) -> anyhow::Result<()> {
         self.borrow_mut().wait(others, timeout)
-    }
-}
-
-/// Surface to draw on `window` with.
-fn create_surface(
-    instance: &wgpu::Instance,
-    connection: &Connection,
-    window: &WlSurface,
-) -> anyhow::Result<wgpu::Surface<'static>> {
-    let window = NonNull::new(window.id().as_ptr().cast()).context("the overlay surface is gone")?;
-    let target = wgpu::SurfaceTargetUnsafe::RawHandle {
-        raw_display_handle: Some(raw_display(connection)?),
-        raw_window_handle: RawWindowHandle::Wayland(WaylandWindowHandle::new(window)),
-    };
-
-    // SAFETY: both pointers come from live libwayland objects owned by the session, which outlives the surface by
-    // contract.
-    let surface = unsafe { instance.create_surface_unsafe(target)? };
-    Ok(surface)
-}
-
-fn raw_display(connection: &Connection) -> anyhow::Result<RawDisplayHandle> {
-    let display = NonNull::new(connection.backend().display_ptr().cast()).context("the Wayland display is gone")?;
-    Ok(RawDisplayHandle::Wayland(WaylandDisplayHandle::new(display)))
-}
-
-#[derive(Debug)]
-struct SharedDisplay(Connection);
-
-impl HasDisplayHandle for SharedDisplay {
-    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
-        let raw = raw_display(&self.0).map_err(|_| HandleError::Unavailable)?;
-
-        // SAFETY: the connection held by `self` keeps the display alive for the lifetime of the handle.
-        Ok(unsafe { DisplayHandle::borrow_raw(raw) })
     }
 }
 

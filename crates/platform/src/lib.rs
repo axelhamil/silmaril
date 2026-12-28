@@ -75,7 +75,7 @@ pub trait Platform: Sized {
     /// Display handle to create the [`wgpu::Instance`] with, when the system needs one.
     fn display(&self) -> Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>>;
 
-    /// Surface of the overlay. The session must outlive it.
+    /// Surface of the overlay, which it keeps alive: the two can go in any order.
     fn surface(&self, instance: &wgpu::Instance) -> anyhow::Result<wgpu::Surface<'static>>;
 
     /// Size of the overlay, in physical pixels.

@@ -24,7 +24,6 @@ use crate::{Event, Mechanism, Platform, Target, WindowInfo};
 
 const IDLE: Duration = Duration::from_millis(50);
 
-/// Field order matters: the screen goes before the connection it lives on.
 pub struct Session {
     screen: Box<dyn Screen>,
     tracker: Tracker,

@@ -1,25 +1,23 @@
 //! Connection to an X server and what it tells us.
 
+mod canvas;
 mod capture;
 mod overlay;
 
 use std::cell::Cell;
 use std::os::fd::{AsFd, BorrowedFd};
-use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{Context, ensure};
-use raw_window_handle::{
-    DisplayHandle, HandleError, HasDisplayHandle, RawDisplayHandle, RawWindowHandle, XcbDisplayHandle, XcbWindowHandle,
-};
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
 use x11rb::connection::{Connection as _, RequestConnection as _};
 use x11rb::protocol::xproto::{Atom, ChangeWindowAttributesAux, ConnectionExt as _, EventMask, Screen, Window};
 use x11rb::protocol::{Event, composite, damage, shape};
 use x11rb::xcb_ffi::XCBConnection;
 
+use self::canvas::SharedDisplay;
 pub use self::capture::WindowSource;
 pub use self::overlay::StackedOverlay;
 use super::ports::Display;
@@ -99,6 +97,10 @@ impl X11 {
         self.stack.get()
     }
 
+    fn has_overlay(&self, window: Window) {
+        self.stack.set(Stack { overlay: Some(window), ..self.stack.get() });
+    }
+
     pub fn must_go_above(&self, window: Option<Window>) {
         self.stack.set(Stack { must_go_above: window, ..self.stack.get() });
     }
@@ -127,10 +129,6 @@ impl X11 {
         }
         Ok(found)
     }
-
-    fn raw_display(&self) -> RawDisplayHandle {
-        raw_display(&self.connection)
-    }
 }
 
 impl Display for Link {
@@ -153,24 +151,5 @@ impl Display for Link {
         }
         self.read_events()?;
         Ok(())
-    }
-}
-
-fn raw_display(connection: &XCBConnection) -> RawDisplayHandle {
-    RawDisplayHandle::Xcb(XcbDisplayHandle::new(NonNull::new(connection.get_raw_xcb_connection()), 0))
-}
-
-struct SharedDisplay(Arc<XCBConnection>);
-
-impl std::fmt::Debug for SharedDisplay {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str("X11")
-    }
-}
-
-impl HasDisplayHandle for SharedDisplay {
-    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
-        // SAFETY: `self` keeps the connection open for the lifetime of the handle.
-        Ok(unsafe { DisplayHandle::borrow_raw(raw_display(&self.0)) })
     }
 }
