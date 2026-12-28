@@ -38,7 +38,7 @@
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
 - **Noise, banding, grain and colours**, and a split view to compare with the original.
 
-It is made for video, not for games.
+It is made for video, not for games. For games on Windows, see [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), a separate project: the two complement each other.
 
 ## Install
 
@@ -176,11 +176,21 @@ All of them hold 60 fps, on the same card. Measured in a nested Hyprland with a 
 | | FSR 1, Anime4K, sharpening, colours | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | yes, developed on 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 or newer |
-| Linux x86_64, other Wayland compositors | untested | untested | untested |
+| Linux x86_64, other desktops | [in progress](#what-comes-next) | in progress | in progress |
 | macOS 14 or newer | builds in CI, never tried on a real Mac | no | no |
-| Windows | no | no | no |
+| Windows | [planned](#what-comes-next) | planned | planned |
 
 The only NVIDIA card tried is an RTX 5070 Ti. Firefox is untested.
+
+## What comes next
+
+- **0.1.0**
+  - Linux desktops other than Hyprland: Sway, niri, KDE Plasma, GNOME and X11 sessions. Where an app cannot draw over another one, the result will show in a window of its own.
+  - More settings with wider ranges, and presets by use: YouTube, Twitch, films, sport, animation.
+- **0.2 or 0.3**
+  - Windows.
+- **Being studied**
+  - Frame generation, for smoother motion.
 
 ## How it works
 

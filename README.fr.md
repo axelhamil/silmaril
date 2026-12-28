@@ -38,7 +38,7 @@
 - **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
 - **Bruit, dégradés en bandes, grain et couleurs**, et une vue partagée pour comparer avec l'original.
 
-Il est fait pour la vidéo, pas pour les jeux.
+Il est fait pour la vidéo, pas pour les jeux. Pour les jeux sous Windows, voyez [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), un projet distinct : les deux se complètent.
 
 ## Installer
 
@@ -176,11 +176,21 @@ Toutes tiennent 60 images par seconde, sur la même carte. Mesuré dans un Hyprl
 | | FSR 1, Anime4K, netteté, couleurs | RTX Video | DLSS 5 |
 | --- | --- | --- | --- |
 | Linux x86_64, Hyprland | oui, développé sur la 0.57.2 | NVIDIA RTX | NVIDIA RTX 40 ou plus récente |
-| Linux x86_64, autres compositeurs Wayland | non testé | non testé | non testé |
+| Linux x86_64, autres bureaux | [en cours](#la-suite) | en cours | en cours |
 | macOS 14 ou plus récent | compile en CI, jamais essayé sur un vrai Mac | non | non |
-| Windows | non | non | non |
+| Windows | [prévu](#la-suite) | prévu | prévu |
 
 La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé.
+
+## La suite
+
+- **0.1.0**
+  - Les bureaux Linux autres que Hyprland : Sway, niri, KDE Plasma, GNOME et les sessions X11. Là où une appli ne peut pas se dessiner sur une autre, le résultat s'affichera dans sa propre fenêtre.
+  - Plus de réglages, avec des bornes plus larges, et des préréglages par usage : YouTube, Twitch, films, sport, animation.
+- **0.2 ou 0.3**
+  - Windows.
+- **À l'étude**
+  - La génération d'images, pour un mouvement plus fluide.
 
 ## Comment ça marche
 
