@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/before-after-aragorn.webp" alt="Le même gros plan d'Aragorn deux fois : l'original à gauche, après Silmaril à droite, avec une peau et des cheveux plus texturés et une lumière plus profonde" width="100%">
+  <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : ombres creusées autour des yeux, peau tachetée et ridée" width="100%">
 </p>
 
-<p align="center"><sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec DLSS 5 et des réglages poussés, détaillés plus bas. <i>Le Seigneur des anneaux : La Communauté de l'anneau</i>, © New Line Productions, recadré.</sub></p>
+<p align="center"><sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec DLSS 5 et des réglages poussés, détaillés plus bas. <i>Le Seigneur des anneaux : Les Deux Tours</i>, © New Line Productions, recadré.</sub></p>
 
 > [!WARNING]
 > **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
@@ -33,10 +33,6 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum de jour, l'original à gauche, après Silmaril à droite : rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
-</p>
-
-<p align="center">
-  <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : ombres creusées autour des yeux, peau tachetée et ridée" width="100%">
 </p>
 
 <p align="center">

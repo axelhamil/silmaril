@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/before-after-aragorn.webp" alt="The same close-up of Aragorn twice: the original on the left, after Silmaril on the right, with more skin and hair texture and deeper light" width="100%">
+  <img src="assets/before-after-gollum-night.webp" alt="Gollum at night, original on the left, after Silmaril on the right: hollow shadows around the eyes, spotted and wrinkled skin" width="100%">
 </p>
 
-<p align="center"><sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with DLSS 5 and strong settings, listed below. <i>The Lord of the Rings: The Fellowship of the Ring</i>, © New Line Productions, cropped.</sub></p>
+<p align="center"><sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with DLSS 5 and strong settings, listed below. <i>The Lord of the Rings: The Two Towers</i>, © New Line Productions, cropped.</sub></p>
 
 > [!WARNING]
 > **Work in progress.** There is no release yet: for now, Silmaril is built from source. Options and commands may still change.
@@ -33,10 +33,6 @@ What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off earl
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum in daylight, original on the left, after Silmaril on the right: deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
-</p>
-
-<p align="center">
-  <img src="assets/before-after-gollum-night.webp" alt="Gollum at night, original on the left, after Silmaril on the right: hollow shadows around the eyes, spotted and wrinkled skin" width="100%">
 </p>
 
 <p align="center">
