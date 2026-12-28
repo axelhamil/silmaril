@@ -3749,7 +3749,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -3781,7 +3781,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril-kit"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "rustls",
@@ -3791,7 +3791,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril-neural"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "ash",
@@ -3808,7 +3808,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril-platform"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "ash",
@@ -3845,7 +3845,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril-render"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "ash",
@@ -3865,7 +3865,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril-settings"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "log",
@@ -3878,7 +3878,7 @@ dependencies = [
 
 [[package]]
 name = "silmaril-vsr"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "ash",
