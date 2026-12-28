@@ -1,23 +1,22 @@
 mod compositors;
+mod desktop;
 mod dmabuf;
 mod duplicates;
+mod pipewire;
+mod portal;
 mod ports;
 mod shared_buffers;
 mod tracker;
 mod wayland;
 
-use std::cell::RefCell;
 use std::ops::ControlFlow;
-use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, bail};
-
-use self::ports::{Capture, Compositor, Display, Found, Screen, Source};
+use self::desktop::Desktop;
+use self::ports::{Capture, Display, Found, Screen, Source};
 pub use self::shared_buffers::Browser;
 use self::tracker::Tracker;
-use self::wayland::{LayerOverlay, Link, ToplevelSource, Wayland};
-use crate::{Event, Platform, Target, WindowInfo};
+use crate::{Event, Mechanism, Platform, Target, WindowInfo};
 
 const IDLE: Duration = Duration::from_millis(50);
 
@@ -31,8 +30,7 @@ pub struct Session {
 }
 
 pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
-    let wayland = connect()?;
-    let compositor = compositors::connect(&wayland)?;
+    let compositor = Desktop::reach()?.compositor;
     let focused = compositor.focused()?;
 
     let describe =
@@ -40,28 +38,24 @@ pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
     Ok(compositor.windows()?.into_iter().map(describe).collect())
 }
 
-fn connect() -> anyhow::Result<Link> {
-    Ok(Rc::new(RefCell::new(Wayland::connect()?)))
+pub fn mechanism() -> anyhow::Result<Mechanism> {
+    Ok(Desktop::reach()?.mechanism())
 }
 
 impl Platform for Session {
     fn open(target: &Target) -> anyhow::Result<Self> {
-        let wayland = connect()?;
-        let compositor = compositors::connect(&wayland)?;
-        let target = find(target, compositor.as_ref())?;
-        let source = ToplevelSource::new(&wayland, &target)?;
+        let desktop = Desktop::reach()?;
+        if let Some(limit) = desktop.mechanism().limit {
+            log::warn!("{limit}");
+        }
 
-        let mut tracker = Tracker::new(compositor, target);
-        let view = tracker.view()?;
-        let screen = LayerOverlay::new(&wayland, view.placement)?;
+        let target = desktop.find(target)?;
+        let source = desktop.compositor.source(&target)?;
+        let view = desktop.compositor.view(&target)?;
+        let screen = desktop.screen(view.placement)?;
+        let tracker = Tracker::new(desktop.compositor, target);
 
-        Ok(Self {
-            screen: Box::new(screen),
-            tracker,
-            source: Box::new(source),
-            visible: view.visible,
-            display: Box::new(wayland),
-        })
+        Ok(Self { screen, tracker, source, visible: view.visible, display: desktop.display })
     }
 
     fn display(&self) -> Option<Box<dyn wgpu::wgt::WgpuHasDisplayHandle>> {
@@ -99,9 +93,10 @@ impl Platform for Session {
             }
 
             let timeout = IDLE.saturating_sub(last_event.elapsed());
-            self.display.wait(self.tracker.events().as_slice(), timeout)?;
+            let others: Vec<_> = self.tracker.events().into_iter().chain(capture.events()).collect();
+            self.display.wait(&others, timeout)?;
 
-            if self.source.is_closed() {
+            if self.source.is_closed() || self.screen.is_closed() {
                 return Ok(());
             }
 
@@ -151,6 +146,7 @@ impl Session {
         if self.visible
             && let Some(frame) = capture.take()?
         {
+            self.screen.fit((frame.width(), frame.height()));
             return emit(Event::Frame(&frame));
         }
 
@@ -165,20 +161,4 @@ impl Session {
 
 fn last_event_is_old(last_event: &Instant) -> bool {
     last_event.elapsed() >= IDLE
-}
-
-fn find(target: &Target, compositor: &dyn Compositor) -> anyhow::Result<Found> {
-    match target {
-        Target::Focused => compositor.focused()?.context("no window that can be captured has the focus"),
-        Target::Matching(text) => {
-            let text = text.to_lowercase();
-            let matches = |window: &Found| {
-                window.app.to_lowercase().contains(&text) || window.title.to_lowercase().contains(&text)
-            };
-            let Some(window) = compositor.windows()?.into_iter().find(matches) else {
-                bail!("no window has an application or a title that contains \"{text}\"");
-            };
-            Ok(window)
-        }
-    }
 }

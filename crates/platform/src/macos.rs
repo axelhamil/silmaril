@@ -14,7 +14,7 @@ use objc2_core_foundation::{CFRunLoop, kCFRunLoopDefaultMode};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 use objc2_foundation::NSDefaultRunLoopMode;
 
-use crate::{Event, Platform, Target, WindowInfo};
+use crate::{Event, Mechanism, Platform, Target, WindowInfo};
 use capture::{Capture, Stop};
 use overlay::Overlay;
 use stack::Window;
@@ -32,6 +32,11 @@ pub struct Session {
     overlay: Overlay,
     size: (u32, u32),
     visible: bool,
+}
+
+pub fn mechanism() -> anyhow::Result<Mechanism> {
+    ensure_permission()?;
+    Ok(Mechanism { name: "macOS", limit: None })
 }
 
 pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {

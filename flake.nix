@@ -45,6 +45,7 @@
             LD_LIBRARY_PATH = lib.makeLibraryPath [
               pkgs.libGL
               pkgs.libxkbcommon
+              pkgs.pipewire
               pkgs.vulkan-loader
               pkgs.wayland
             ];

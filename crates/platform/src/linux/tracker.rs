@@ -17,7 +17,7 @@ pub struct Tracker {
 
 impl Tracker {
     pub fn new(compositor: Box<dyn Compositor>, target: Found) -> Self {
-        Self { compositor, target, refreshed_at: Instant::now(), can_change_silently: false }
+        Self { compositor, target, refreshed_at: Instant::now(), can_change_silently: true }
     }
 
     pub fn events(&self) -> Option<BorrowedFd<'_>> {

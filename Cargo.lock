@@ -3792,6 +3792,8 @@ dependencies = [
  "ash",
  "block2 0.6.2",
  "dispatch2",
+ "futures-lite",
+ "libloading",
  "log",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -3812,6 +3814,7 @@ dependencies = [
  "wayland-protocols-wlr",
  "wgpu 31.0.1",
  "wgpu-hal 31.0.1",
+ "zbus",
 ]
 
 [[package]]

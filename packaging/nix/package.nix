@@ -7,6 +7,7 @@
   pkg-config,
   libGL,
   libxkbcommon,
+  pipewire,
   vulkan-loader,
   wayland,
 }:
@@ -19,6 +20,7 @@ let
   runtimeLibraries = [
     libGL
     libxkbcommon
+    pipewire
     vulkan-loader
     wayland
   ];

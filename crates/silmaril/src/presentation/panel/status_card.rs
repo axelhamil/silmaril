@@ -75,6 +75,7 @@ fn message(state: &PanelState) -> String {
     let Some(session) = &state.session else {
         let text = match (state.is_launching, state.window.is_some()) {
             (true, _) => "Preparing the effect. It takes a few seconds.",
+            (false, true) if let Some(limit) = &state.desktop_limit => limit,
             (false, true) => "Press Start to enhance this window. You can change everything while it runs.",
             (false, false) => "No video window found. Open a video in your browser, then come back here.",
         };

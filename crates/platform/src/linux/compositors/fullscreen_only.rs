@@ -4,26 +4,38 @@ use std::os::fd::BorrowedFd;
 
 use wayland_protocols_wlr::foreign_toplevel::v1::client::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1;
 
-use crate::linux::ports::{Compositor, Found, Placement, View};
-use crate::linux::wayland::{Link, ManagedToplevel};
+use crate::linux::ports::{Compositor, Found, Placement, Source, View};
+use crate::linux::wayland::{Link, ManagedToplevel, ToplevelSource};
 
 pub struct FullscreenOnly {
     wayland: Link,
 }
 
 impl FullscreenOnly {
-    pub fn connect(wayland: &Link) -> anyhow::Result<Self> {
+    /// `None` when the compositor does not have the protocol.
+    pub fn connect(wayland: &Link) -> anyhow::Result<Option<Self>> {
         let mut connection = wayland.borrow_mut();
-        let _: ZwlrForeignToplevelManagerV1 = connection.require(3)?;
+        let manager: Result<ZwlrForeignToplevelManagerV1, _> = connection.bind(3);
+        if manager.is_err() {
+            return Ok(None);
+        }
         connection.roundtrip()?;
         connection.roundtrip()?;
         log::warn!("this desktop does not tell where its windows are: the overlay only shows over a fullscreen window");
 
-        Ok(Self { wayland: wayland.clone() })
+        Ok(Some(Self { wayland: wayland.clone() }))
     }
 }
 
 impl Compositor for FullscreenOnly {
+    fn name(&self) -> &'static str {
+        "Wayland overlay"
+    }
+
+    fn limit(&self) -> Option<&'static str> {
+        Some("This desktop does not tell where its windows are: the effect only shows over a fullscreen window.")
+    }
+
     fn windows(&self) -> anyhow::Result<Vec<Found>> {
         Ok(self.wayland.borrow().state.windows())
     }
@@ -37,6 +49,10 @@ impl Compositor for FullscreenOnly {
 
     fn process(&self, _window: &Found) -> Option<u32> {
         None
+    }
+
+    fn source(&self, window: &Found) -> anyhow::Result<Box<dyn Source>> {
+        Ok(Box::new(ToplevelSource::new(&self.wayland, window)?))
     }
 
     fn events(&self) -> Option<BorrowedFd<'_>> {

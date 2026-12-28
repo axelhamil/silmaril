@@ -9,8 +9,8 @@ use anyhow::Context;
 use serde::Deserialize;
 
 use super::read_all;
-use crate::linux::ports::{Compositor, Found, Placement, Rect, View};
-use crate::linux::wayland::Link;
+use crate::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
+use crate::linux::wayland::{Link, ToplevelSource};
 
 pub struct Hyprland {
     wayland: Link,
@@ -103,6 +103,10 @@ impl Hyprland {
 }
 
 impl Compositor for Hyprland {
+    fn name(&self) -> &'static str {
+        "Hyprland"
+    }
+
     fn windows(&self) -> anyhow::Result<Vec<Found>> {
         Ok(self.wayland.borrow().state.windows())
     }
@@ -117,6 +121,10 @@ impl Compositor for Hyprland {
     fn process(&self, window: &Found) -> Option<u32> {
         let client = self.clients().ok()?.into_iter().find(|client| client.is(window))?;
         u32::try_from(client.pid).ok()
+    }
+
+    fn source(&self, window: &Found) -> anyhow::Result<Box<dyn Source>> {
+        Ok(Box::new(ToplevelSource::new(&self.wayland, window)?))
     }
 
     fn events(&self) -> Option<BorrowedFd<'_>> {

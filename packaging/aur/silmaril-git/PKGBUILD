@@ -10,7 +10,8 @@ license=('MIT')
 depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'libglvnd' 'libxkbcommon' 'vulkan-icd-loader' 'wayland')
 makedepends=('cargo' 'cargo-about' 'git')
 optdepends=('nvidia-utils: neural pass on a GeForce RTX card'
-            'xdg-desktop-portal: file dialogs of the control panel')
+            'pipewire: capture on the desktops without an overlay, such as GNOME'
+            'xdg-desktop-portal: file dialogs of the control panel, and capture with pipewire')
 provides=("silmaril=${pkgver%%.r*}")
 conflicts=('silmaril')
 # The vendored C++ would become GCC bitcode that the Rust linker cannot read.

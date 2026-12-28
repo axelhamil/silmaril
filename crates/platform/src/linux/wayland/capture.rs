@@ -15,7 +15,7 @@ use wayland_protocols::ext::image_copy_capture::v1::client::{
 
 use super::shm::ShmImage;
 use super::{Constraints, FrameState, Link, Serial, SessionState, Wayland};
-use crate::linux::dmabuf::{DmabufImage, Transfer, is_same_card, transfer};
+use crate::linux::dmabuf::{DmabufImage, Transfer, descriptor, is_same_card, settle, transfer};
 use crate::linux::duplicates::Comparison;
 use crate::linux::ports::{Capture, Found, Source};
 
@@ -220,7 +220,7 @@ impl Copies {
 
         commands.push(self.comparison.encode(&self.device, previous.texture(), current.texture()));
         if let Slot::Dmabuf(image) = previous {
-            commands.push(self.settle(&image.texture));
+            commands.push(settle(&self.device, &image.texture));
             commands.push(transfer(&self.device, &image.texture, Transfer::ToCompositor)?);
         }
 
@@ -232,15 +232,6 @@ impl Copies {
         self.start(wayland);
         wayland.flush()?;
         Ok(std::mem::take(&mut self.must_deliver) || differs)
-    }
-
-    /// The consumer may have copied from the texture: wgpu brings it back to the layout the transfer starts from.
-    fn settle(&self, texture: &wgpu::Texture) -> wgpu::CommandBuffer {
-        let descriptor = wgpu::CommandEncoderDescriptor { label: Some("dmabuf settle") };
-        let mut encoder = self.device.create_command_encoder(&descriptor);
-        let transition = wgpu::TextureTransition { texture, selector: None, state: wgpu::TextureUses::RESOURCE };
-        encoder.transition_resources(std::iter::empty(), std::iter::once(transition));
-        encoder.finish()
     }
 
     fn fail(&mut self, reason: WEnum<FailureReason>) {
@@ -364,21 +355,10 @@ impl Copies {
     }
 
     fn descriptor(&self, format: wgpu::TextureFormat, extra: wgpu::TextureUsages) -> wgpu::TextureDescriptor<'static> {
-        wgpu::TextureDescriptor {
-            label: Some("captured window"),
-            size: wgpu::Extent3d {
-                width: self.constraints.width,
-                height: self.constraints.height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC | extra,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        }
+        let (width, height) = (self.constraints.width, self.constraints.height);
+        let size = wgpu::Extent3d { width, height, depth_or_array_layers: 1 };
+        let usage = wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC | extra;
+        descriptor("captured window", format, size, usage)
     }
 
     /// The raw transfers are invisible to wgpu: the images only go once the device is done with them.

@@ -11,7 +11,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
     zwlr_layer_surface_v1::{Anchor, KeyboardInteractivity, ZwlrLayerSurfaceV1},
 };
 
-use super::{LayerState, Link, Wayland, create_surface};
+use super::{LayerState, Link, Wayland, create_surface, to_physical};
 use crate::linux::ports::{Placement, Screen};
 
 const NAMESPACE: &str = "silmaril";
@@ -23,6 +23,11 @@ pub struct LayerOverlay {
 }
 
 impl LayerOverlay {
+    pub fn is_offered(wayland: &Link) -> bool {
+        let wayland = wayland.borrow();
+        wayland.offers::<ZwlrLayerShellV1>() && wayland.offers::<WpViewporter>()
+    }
+
     pub fn new(wayland: &Link, placement: Option<Placement>) -> anyhow::Result<Self> {
         let overlay = Overlay::new(&mut wayland.borrow_mut(), placement)?;
         Ok(Self { overlay, wayland: wayland.clone() })
@@ -206,8 +211,4 @@ fn create_layer(
     layer.set_keyboard_interactivity(KeyboardInteractivity::None);
     layer.set_exclusive_zone(-1);
     Ok(layer)
-}
-
-fn to_physical(logical: u32, scale_120: u32) -> u32 {
-    (logical * scale_120 + 60) / 120
 }

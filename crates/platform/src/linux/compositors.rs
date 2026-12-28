@@ -1,20 +1,28 @@
 //! Who knows where the windows are: one adapter per compositor, or per protocol.
 
+mod chosen_by_user;
 mod fullscreen_only;
 mod hyprland;
 
 use std::io::{ErrorKind, Read};
 
+pub use self::chosen_by_user::ChosenByUser;
 use super::ports::Compositor;
 use super::wayland::Link;
 
-/// The most precise one that this desktop offers.
-pub fn connect(wayland: &Link) -> anyhow::Result<Box<dyn Compositor>> {
-    if let Some(hyprland) = found("Hyprland", hyprland::Hyprland::connect(wayland)) {
-        return Ok(Box::new(hyprland));
-    }
+/// The most precise one that this desktop offers. `None` when nothing tells where a window is.
+pub fn connect(wayland: &Link) -> Option<Box<dyn Compositor>> {
+    let can_capture_a_window = wayland.borrow_mut().list_windows();
 
-    Ok(Box::new(fullscreen_only::FullscreenOnly::connect(wayland)?))
+    if can_capture_a_window && let Some(hyprland) = found("Hyprland", hyprland::Hyprland::connect(wayland)) {
+        return Some(Box::new(hyprland));
+    }
+    if can_capture_a_window
+        && let Some(windows) = found("this desktop", fullscreen_only::FullscreenOnly::connect(wayland))
+    {
+        return Some(Box::new(windows));
+    }
+    None
 }
 
 /// One that is there but cannot be used is worth a word, not a failure.

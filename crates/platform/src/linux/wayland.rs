@@ -3,6 +3,7 @@
 mod capture;
 mod overlay;
 mod shm;
+mod window;
 
 use std::cell::RefCell;
 use std::os::fd::BorrowedFd;
@@ -56,9 +57,9 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 
 pub use self::capture::ToplevelSource;
 pub use self::overlay::LayerOverlay;
+pub use self::window::PictureWindow;
+use self::window::WindowState;
 use super::ports::{Display, Found};
-
-const COMPOSITORS: &str = "known to work: Hyprland 0.57, Sway 1.12";
 
 /// Shared by the adapters that live on the same connection. Never borrowed across a call to the session's caller.
 pub type Link = Rc<RefCell<Wayland>>;
@@ -77,6 +78,7 @@ pub struct State {
     pub outputs: Vec<Output>,
     pub managed: Vec<ManagedToplevel>,
     pub layer: LayerState,
+    window: WindowState,
     pub session: SessionState,
     pub frame: FrameState,
     pub import: Option<Option<WlBuffer>>,
@@ -149,10 +151,24 @@ impl Wayland {
         let mut wayland = Self { state: State::default(), handle, globals, queue, connection };
 
         wayland.bind_outputs();
-        let _: ExtForeignToplevelListV1 = wayland.require(1)?;
         wayland.roundtrip()?;
         wayland.roundtrip()?;
         Ok(wayland)
+    }
+
+    /// Fills the list of the windows that can be captured one by one. False when the compositor has no such thing.
+    pub fn list_windows(&mut self) -> bool {
+        let list: Result<ExtForeignToplevelListV1, _> = self.bind(1);
+        let can_capture = self.offers::<ExtForeignToplevelImageCaptureSourceManagerV1>()
+            && self.offers::<ExtImageCopyCaptureManagerV1>();
+
+        list.is_ok() && can_capture && self.roundtrip().is_ok() && self.roundtrip().is_ok()
+    }
+
+    pub fn offers<I: Proxy>(&self) -> bool {
+        self.globals
+            .contents()
+            .with_list(|globals| globals.iter().any(|global| global.interface == I::interface().name))
     }
 
     pub fn roundtrip(&mut self) -> anyhow::Result<()> {
@@ -166,8 +182,7 @@ impl Wayland {
         I: Proxy + 'static,
         State: Dispatch<I, ()>,
     {
-        self.bind(version)
-            .with_context(|| format!("the compositor does not offer {} ({COMPOSITORS})", I::interface().name))
+        self.bind(version).with_context(|| format!("this desktop does not offer {}", I::interface().name))
     }
 
     pub fn bind<I>(&self, version: u32) -> Result<I, BindError>
@@ -308,6 +323,10 @@ impl SessionState {
     pub fn new(serial: u64) -> Self {
         Self { serial, ..Self::default() }
     }
+}
+
+fn to_physical(logical: u32, scale_120: u32) -> u32 {
+    (logical * scale_120 + 60) / 120
 }
 
 /// Splits a Wayland array of native-endian 32-bit values.

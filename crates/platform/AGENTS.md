@@ -8,6 +8,10 @@ The overlay must be transparent while hidden, and let every input through.
 
 `linux/ports.rs` holds what a session needs from a desktop: `Compositor` (which windows, and where), `Source` and `Capture` (their images), `Screen` (where the result shows), `Display` (the connection). One adapter per mechanism, chosen by what the desktop offers, never by its name.
 
+- `ChosenByUser` is the last resort, for a desktop that tells nothing or has no layer: the portal asks for the window, PipeWire brings its images, `PictureWindow` shows them. No restore token is kept.
+- `pipewire/library.rs` copies the C headers by hand, so that libpipewire stays optional. PipeWire reads as many callbacks as the announced version has: one field missing at the end is a crash, not an error.
+- A buffer of PipeWire is only valid under `Stream::lock`: copy the image out, never keep it.
+- `PictureWindow` must never declare itself opaque: a compositor may stop drawing the video it covers, which freezes it.
 - Under an opaque overlay, Hyprland 0.57.2 keeps the window playing and leaves the overlay out of its capture: no alpha trick needed.
 - The compositor copies the window at every screen refresh, changed or not, and presenting the overlay causes one more. Identical frames must be dropped before `Event::Frame`, or a paused video is processed for ever.
 - Hyprland 0.57.2 draws tiled, then fullscreen, floating, special workspace and pinned windows. Inside each of these, `j/clients` goes from back to front. `focusHistoryID` does not tell the stacking: a floating window can have the focus and stay below.

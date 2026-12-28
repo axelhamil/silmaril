@@ -44,11 +44,29 @@ impl View {
 
 /// Finds the windows, and says where one is and whether something covers it.
 pub trait Compositor {
+    /// For `doctor`.
+    fn name(&self) -> &'static str;
+
+    /// What does not work here, in full sentences.
+    fn limit(&self) -> Option<&'static str> {
+        None
+    }
+
     fn windows(&self) -> anyhow::Result<Vec<Found>>;
 
     fn focused(&self) -> anyhow::Result<Option<Found>>;
 
+    /// The first window whose application or title contains `text`, in lower case.
+    fn matching(&self, text: &str) -> anyhow::Result<Option<Found>> {
+        let matches =
+            |window: &Found| window.app.to_lowercase().contains(text) || window.title.to_lowercase().contains(text);
+        Ok(self.windows()?.into_iter().find(matches))
+    }
+
     fn process(&self, window: &Found) -> Option<u32>;
+
+    /// What gives the images of `window`.
+    fn source(&self, window: &Found) -> anyhow::Result<Box<dyn Source>>;
 
     /// Becomes readable when something changed, unless that comes through the [`Display`].
     fn events(&self) -> Option<BorrowedFd<'_>>;
@@ -69,6 +87,11 @@ pub trait Source {
 
 /// Images of the window. At most one is held: nothing is ever queued.
 pub trait Capture {
+    /// Becomes readable when an image is there, unless that comes through the [`Display`].
+    fn events(&self) -> Option<BorrowedFd<'_>> {
+        None
+    }
+
     /// Asks for the next image, unless one is already on its way.
     fn request(&mut self) -> anyhow::Result<()>;
 
@@ -92,6 +115,14 @@ pub trait Screen {
 
     /// Follows the window; tells whether the image was lost on the way.
     fn place(&mut self, placement: Option<Placement>) -> anyhow::Result<bool>;
+
+    /// The size of the images, for a screen that has its own proportions.
+    fn fit(&mut self, _content: (u32, u32)) {}
+
+    /// The user closed it.
+    fn is_closed(&self) -> bool {
+        false
+    }
 
     /// Applies what the desktop asked for; returns the new size in physical pixels when it changed.
     fn update(&mut self) -> Option<(u32, u32)>;
