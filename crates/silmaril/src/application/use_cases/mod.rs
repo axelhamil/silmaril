@@ -17,6 +17,6 @@ pub mod toggle_session;
 pub mod update_setting;
 
 #[cfg(test)]
-mod doubles;
+pub mod doubles;
 #[cfg(test)]
 mod tests;

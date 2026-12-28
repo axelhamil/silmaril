@@ -103,6 +103,11 @@ impl PresetBook {
         Some(if is_preferred(&first) { first } else { names.find(is_preferred).unwrap_or(first) })
     }
 
+    /// Whether the name is that of a preset no file holds.
+    pub fn is_built_in(name: &PresetName) -> bool {
+        built_in(name).is_some()
+    }
+
     fn has(&self, name: &str) -> bool {
         self.has_user(name) || BuiltIn::named(name.trim()).is_some()
     }

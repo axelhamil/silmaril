@@ -88,7 +88,8 @@ mod tests {
 
     use super::*;
     use crate::application::use_cases::{
-        delete_preset::DeletePreset, rename_preset::RenamePreset, save_preset::SavePreset,
+        apply_preset::ApplyPreset, delete_preset::DeletePreset, doubles::World, rename_preset::RenamePreset,
+        save_preset::SavePreset,
     };
 
     #[test]
@@ -131,5 +132,20 @@ mod tests {
         assert!(DeletePreset::new(presets).execute("Evening").is_err());
 
         assert_eq!(fs::read_to_string(&path).expect("read"), refused);
+    }
+
+    #[test]
+    fn a_refused_file_only_takes_the_presets_of_the_user_away() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("presets.toml");
+        fs::write(&path, "broken = [").expect("written");
+        let world = Arc::new(World::default());
+        let apply = ApplyPreset::new(Arc::new(TomlPresets::new(path)), world.live_settings());
+
+        apply.execute("Cinema").expect("it is not in the file");
+        assert_ne!(world.saved(), Settings::default());
+
+        let error = apply.execute("Evening").expect_err("it may be in the file").to_string();
+        assert!(error.contains("presets.toml"), "{error}");
     }
 }
