@@ -29,4 +29,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Images
 
-The before and after pictures in `assets/` are frames of [Tears of Steel](https://mango.blender.org), (CC) Blender Foundation, mango.blender.org, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Changes made: frames cropped and placed side by side, the right half processed by the DLSS 5 network.
+The before and after pictures in `assets/` are frames of *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, shown to compare the picture before and after processing. They are not covered by the MIT license of this project. Changes made: frames cropped, enlarged and placed side by side, the right half processed by Silmaril.

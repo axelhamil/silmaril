@@ -13,9 +13,9 @@ It was trained for games, not for video. On film it can add texture that was nev
 - **Intensity** (`neural.intensity`, 0.7 by default) blends between the original and the picture of the network.
 - **Keep colours** (`neural.keep-colors`, 1 by default) holds the hue and saturation of the source, so that only light and detail change.
 
-![A street scene, original on the left, after the network on the right: the stone, the jacket and the railing have more contrast and texture](../assets/before-after-street.webp)
+![Gandalf, original on the left, after Silmaril on the right: finer hair and beard, deeper shadows on the face](../assets/before-after-gandalf.webp)
 
-<sub>Left: original. Right: the network alone, small, at full intensity, with its own colours; no upscale, no sharpening. *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped.</sub>
+<sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with the default settings, DLSS 5 included. *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, cropped.</sub>
 
 ## What you need
 

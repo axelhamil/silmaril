@@ -13,9 +13,9 @@ Il a été entraîné pour les jeux, pas pour la vidéo. Sur un film, il peut aj
 - **Intensité** (`neural.intensity`, 0,7 par défaut) dose le mélange entre l'original et l'image du réseau.
 - **Conservation des couleurs** (`neural.keep-colors`, 1 par défaut) garde la teinte et la saturation de la source : seuls la lumière et le détail changent.
 
-![Une scène de rue, l'original à gauche, après le réseau à droite : la pierre, la veste et la rambarde ont plus de contraste et de texture](../assets/before-after-street.webp)
+![Gandalf, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, ombres du visage plus profondes](../assets/before-after-gandalf.webp)
 
-<sub>À gauche : l'original. À droite : le réseau seul, petit, à pleine intensité, avec ses propres couleurs ; ni agrandissement ni accentuation. *Tears of Steel*, (CC) Blender Foundation, [mango.blender.org](https://mango.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), recadré.</sub>
+<sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec les réglages par défaut, DLSS 5 compris. *Le Seigneur des anneaux : La Communauté de l'anneau*, © New Line Productions, recadré.</sub>
 
 ## Ce qu'il vous faut
 

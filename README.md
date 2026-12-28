@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/before-after-face.webp" alt="The same close-up twice: the original on the left, after the DLSS 5 network on the right, with more skin texture and contrast and cooler lips" width="100%">
+  <img src="assets/before-after-aragorn.webp" alt="The same close-up of Aragorn twice: the original on the left, after Silmaril on the right, with more skin and hair texture and deeper light" width="100%">
 </p>
 
-<p align="center"><sub>Left: original. Right: the DLSS 5 network alone, small, at full intensity; no upscale, no sharpening, and its own colours. By default Silmaril is gentler and keeps the colours of the source. <i>Tears of Steel</i>, (CC) Blender Foundation, <a href="https://mango.blender.org">mango.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, cropped.</sub></p>
+<p align="center"><sub>Left: 1080p from YouTube, enlarged. Right: Silmaril to 4K with the default settings, DLSS 5 included. <i>The Lord of the Rings: The Fellowship of the Ring</i>, © New Line Productions, cropped.</sub></p>
 
 > [!WARNING]
 > **Work in progress.** There is no release yet: for now, Silmaril is built from source. Options and commands may still change.
@@ -168,7 +168,7 @@ Start with the [development guide](docs/development.md); [docs/README.md](docs/R
 
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) by maan, the open implementation of the network, under MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD, under MIT.
-- [Tears of Steel](https://mango.blender.org) by the Blender Foundation, under CC BY 3.0, for the pictures.
+- *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, for the before and after pictures. They are not covered by the MIT license, and the film is not affiliated with this project.
 
 The full list is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

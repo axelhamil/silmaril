@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  <img src="assets/before-after-face.webp" alt="Le même gros plan deux fois : l'original à gauche, après le réseau DLSS 5 à droite, avec une peau plus texturée, plus de contraste et des lèvres plus froides" width="100%">
+  <img src="assets/before-after-aragorn.webp" alt="Le même gros plan d'Aragorn deux fois : l'original à gauche, après Silmaril à droite, avec une peau et des cheveux plus texturés et une lumière plus profonde" width="100%">
 </p>
 
-<p align="center"><sub>À gauche : l'original. À droite : le réseau DLSS 5 seul, petit, à pleine intensité ; ni agrandissement ni accentuation, et ses propres couleurs. Par défaut, Silmaril est plus doux et garde les couleurs de la source. <i>Tears of Steel</i>, (CC) Blender Foundation, <a href="https://mango.blender.org">mango.blender.org</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>, recadré.</sub></p>
+<p align="center"><sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec les réglages par défaut, DLSS 5 compris. <i>Le Seigneur des anneaux : La Communauté de l'anneau</i>, © New Line Productions, recadré.</sub></p>
 
 > [!WARNING]
 > **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
@@ -168,7 +168,7 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
-- [Tears of Steel](https://mango.blender.org) de la Blender Foundation, sous CC BY 3.0, pour les images.
+- *Le Seigneur des anneaux : La Communauté de l'anneau*, © New Line Productions, pour les images avant et après. Elles ne sont pas couvertes par la licence MIT, et le film n'est pas affilié à ce projet.
 
 La liste complète est dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
