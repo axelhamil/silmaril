@@ -9,13 +9,14 @@ fn change_at(at: vec2i) -> vec3f {
   return clamp(color + residual, vec3f(0.0), vec3f(1.0)) - textureLoad(reference, inside, 0).rgb;
 }
 
-// The network may work on a smaller picture: scaling what it changed, not what it drew, keeps the detail of the source.
+// The network may work on a smaller picture: scaling what it changed, not what it drew, keeps the detail it was given.
 fn change(position: vec2f) -> vec3f {
-  let at = position * params.work_size / params.source_size - 0.5;
+  let size = vec2f(textureDimensions(picture));
+  let at = position * params.work_size / size - 0.5;
   let origin = floor(at);
   let part = at - origin;
   let corner = vec2i(origin);
-  if (all(params.work_size == params.source_size)) {
+  if (all(params.work_size == size)) {
     return change_at(corner);
   }
 
@@ -56,6 +57,6 @@ fn blend(@builtin(position) position: vec4f) -> @location(0) vec4f {
 // `reference` is the change itself, once stabilized.
 @fragment
 fn blend_steady(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  let steady = textureSampleLevel(reference, linear_sampler, position.xy / params.source_size, 0.0).rgb;
+  let steady = textureSampleLevel(reference, linear_sampler, position.xy / vec2f(textureDimensions(picture)), 0.0).rgb;
   return apply(steady, position.xy);
 }

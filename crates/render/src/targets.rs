@@ -9,14 +9,15 @@ pub(crate) enum Slot {
     Denoised,
     Work,
     Blended,
-    Smoothed,
     Debanded,
     Upscaled,
-    Screen,
+    Resized,
+    Sharpened,
+    Graded,
     Original,
 }
 
-const SLOTS: usize = 9;
+const SLOTS: usize = 10;
 
 struct Target {
     size: Size,

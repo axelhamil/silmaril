@@ -1,10 +1,8 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
-use std::collections::HashSet;
-
 use egui::{Key, Modifiers, accesskit::Role};
 use egui_kittest::{Harness, kittest::NodeT, kittest::Queryable};
-use silmaril_settings::{Network, Settings, Upscaler, VideoQuality};
+use silmaril_settings::{Block, Chain, Network, Settings, Upscaler, VideoQuality};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -56,7 +54,7 @@ pub fn window(title: &str) -> Window {
 
 /// A computer that can do everything, with a video open and every step unfolded.
 fn ready() -> PanelState {
-    let mut state = PanelState { open_steps: HashSet::from(Step::CHAIN), ..PanelState::default() };
+    let mut state = PanelState { open_steps: Step::in_order(Chain::default()).collect(), ..PanelState::default() };
     state.machine = Machine { imported: vec![Network::Small], ..Machine::default() };
     state.show_windows(vec![window("YouTube")]);
     state
@@ -116,6 +114,13 @@ fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
     harness.state_mut().state.search = "cheese".to_owned();
     harness.run();
     assert!(harness.query_by_label("No setting matches \"cheese\".").is_some());
+
+    harness.state_mut().state.search = "order".to_owned();
+    harness.run();
+    assert!(harness.query_by_label(SettingKey::Chain.definition().hint).is_some());
+
+    harness.state_mut().state.search = "cheese".to_owned();
+    harness.run();
 
     harness.get_by_label("Show every step").click();
     harness.run();
@@ -179,7 +184,7 @@ fn every_control_has_a_tooltip() {
 fn every_setting_is_within_reach() {
     let harness = open(700.0, ready());
 
-    for key in SettingKey::ALL.iter().filter(|key| key.definition().step != Step::View) {
+    for key in SettingKey::ALL.iter().filter(|key| ![Step::View, Step::Order].contains(&key.definition().step)) {
         let label = key.definition().label;
         assert!(harness.query_all_by_label(label).next().is_some(), "{label}");
     }
@@ -355,9 +360,21 @@ fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
 #[test]
 fn everything_fits_from_the_narrowest_width_to_two_columns() {
     for width in [360.0, 420.0, 708.0, 860.0, 1200.0] {
-        let harness = open(width, ready());
+        let mut state = ready();
+        state.settings.chain.move_to(Block::Color, 0);
+        let harness = open(width, state);
 
-        for label in ["Start", "Animation", "Save preset", "Bilinear", "Passes", "Open all", "Reset Color"] {
+        for label in [
+            "Start",
+            "Animation",
+            "Save preset",
+            "Bilinear",
+            "Passes",
+            "Open all",
+            "Reset order",
+            "Reset Color",
+            "Move Color up",
+        ] {
             for node in harness.query_all_by_label(label) {
                 let rect = node.rect();
                 assert!(rect.left() >= 0.0 && rect.right() <= width, "{label} at {width}: {rect:?}");
@@ -388,4 +405,89 @@ fn the_chosen_window_stays_chosen_until_it_closes() {
 
     state.show_windows(vec![window("Twitch")]);
     assert_eq!(state.window, Some(window("Twitch")));
+}
+
+fn order(harness: &Harness<'static, Screen>) -> Vec<Block> {
+    harness.state().state.settings.chain.blocks().collect()
+}
+
+fn folded() -> PanelState {
+    PanelState { open_steps: [].into(), ..ready() }
+}
+
+#[test]
+fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
+    let mut harness = open(360.0, folded());
+    let grip = harness.get_by_label("Move DLSS 5").rect().center();
+    let target = harness.get_by_label("Move Sharpness").rect().center();
+
+    harness.drag_at(grip);
+    harness.run();
+    harness.hover_at(target + egui::vec2(0.0, 40.0));
+    harness.run();
+    assert_eq!(order(&harness), Block::ALL, "nothing moves before it is let go");
+    harness.drop_at(target + egui::vec2(0.0, 40.0));
+    harness.run();
+    assert_eq!(
+        order(&harness),
+        [Block::Denoise, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color]
+    );
+    assert!(harness.query_by_label("DLSS 5 will exaggerate sharpened edges.").is_some());
+
+    harness.get_by_label("Undo").click();
+    harness.run();
+    assert_eq!(order(&harness), Block::ALL);
+}
+
+#[test]
+fn escape_gives_a_drag_up() {
+    let mut harness = open(420.0, folded());
+    let grip = harness.get_by_label("Move DLSS 5").rect().center();
+    let far = harness.get_by_label("Move Color").rect().center() + egui::vec2(0.0, 40.0);
+
+    harness.drag_at(grip);
+    harness.run();
+    harness.hover_at(far);
+    harness.run();
+    harness.key_press(Key::Escape);
+    harness.run();
+    harness.drop_at(far);
+    harness.run();
+
+    assert_eq!(order(&harness), Block::ALL);
+}
+
+#[test]
+fn the_arrows_move_a_step_which_keeps_the_focus() {
+    let mut harness = open(420.0, folded());
+
+    harness.get_by_role_and_label(Role::Button, "Move DLSS 5").focus();
+    harness.run();
+    for _ in 0..2 {
+        harness.key_press(Key::ArrowDown);
+        harness.run();
+    }
+
+    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 3);
+    assert!(harness.get_by_role_and_label(Role::Button, "Move DLSS 5").is_focused());
+
+    harness.key_press(Key::ArrowUp);
+    harness.run();
+    assert_eq!(harness.state().state.settings.chain.position(Block::Neural), 2);
+}
+
+#[test]
+fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
+    let mut harness = open(420.0, ready());
+    assert!(harness.query_by_label("Reset order").is_none());
+    assert!(harness.get_by_label("Move Denoise up").accesskit_node().is_disabled());
+
+    harness.get_by_label("Move Color up").click();
+    harness.run();
+    assert_eq!(harness.state().state.settings.chain.position(Block::Color), 4);
+    assert!(harness.query_by_label_contains("with your changes: Order").is_some());
+
+    harness.get_by_label("Reset order").click();
+    harness.run();
+    assert_eq!(order(&harness), Block::ALL);
 }

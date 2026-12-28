@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
-use silmaril_settings::{Color, Compare, Detail, Neural, Settings, Upscaler};
+use silmaril_settings::{Block, Chain, Color, Compare, Detail, Neural, OutputSize, Settings, Upscaler};
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
@@ -70,7 +70,7 @@ fn turned_off_everything_else_is_ignored() -> anyhow::Result<()> {
     let settings = Settings {
         enabled: false,
         source_height: Some(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, edge_smoothing: 1.0, deband: 1.0, grain: 1.0 },
+        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0 },
         color: gray(),
         compare: Compare { enabled: true, position: 0.5 },
         ..Default::default()
@@ -115,7 +115,7 @@ fn no_filter_shifts_the_level_of_a_flat_picture() -> anyhow::Result<()> {
     let color = [90, 140, 200, 255];
     let settings = Settings {
         source_height: Some(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, edge_smoothing: 1.0, ..Default::default() },
+        detail: Detail { sharpness: 1.0, denoise: 1.0, ..Default::default() },
         ..neutral()
     };
 
@@ -134,12 +134,18 @@ fn a_frame_beyond_the_limit_shows_the_previous_one() -> anyhow::Result<()> {
     let target = create_target(&gpu, 64, 64);
     let (first, second) = (flat(64, 64, [200, 0, 0, 255]), flat(64, 64, [0, 200, 0, 255]));
 
-    renderer.render(&gpu, &upload(&gpu, &first), &target)?;
-    renderer.render(&gpu, &upload(&gpu, &second), &target)?;
+    let (red, green) = (upload(&gpu, &first), upload(&gpu, &second));
+    let next_turn = || std::thread::sleep(Duration::from_millis(110));
+
+    // The first frame prepares the pipelines, which can take longer than a turn.
+    renderer.render(&gpu, &red, &target)?;
+    next_turn();
+    renderer.render(&gpu, &red, &target)?;
+    renderer.render(&gpu, &green, &target)?;
     assert!(download(&gpu, &target)? == first);
 
-    std::thread::sleep(Duration::from_millis(110));
-    renderer.render(&gpu, &upload(&gpu, &second), &target)?;
+    next_turn();
+    renderer.render(&gpu, &green, &target)?;
     assert!(download(&gpu, &target)? == second);
     Ok(())
 }
@@ -156,6 +162,97 @@ fn without_its_network_the_picture_is_still_rendered() -> anyhow::Result<()> {
 
     assert!(matches!(renderer.neural_state(), NeuralState::Unavailable(_)));
     assert!(download(&gpu, &target)? == frame);
+    Ok(())
+}
+
+/// Every filter that needs no engine, at once.
+fn every_filter() -> Settings {
+    Settings {
+        source_height: Some(144),
+        upscaler: Upscaler::Fsr,
+        detail: Detail { sharpness: 0.7, denoise: 0.6, deband: 0.6, grain: 0.2 },
+        color: Color { warmth: 0.3, contrast: 0.1, vibrance: 0.2, brightness: -0.1, ..Default::default() },
+        ..neutral()
+    }
+}
+
+fn order(blocks: &[Block]) -> Chain {
+    Chain::repaired(blocks.iter().copied())
+}
+
+fn largest_difference(one: &Picture, other: &Picture) -> u8 {
+    let levels = one.pixels.as_flattened().iter().zip(other.pixels.as_flattened());
+    levels.map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0)
+}
+
+/// The picture was made before the order could change. `SILMARIL_REDRAW` makes it again, after a filter changed on
+/// purpose. Another graphics card may round otherwise, hence the level of tolerance.
+#[test]
+fn the_default_order_draws_what_the_fixed_one_did() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/pictures/default-order.png");
+
+    let output = render(&gpu, every_filter(), &pattern(320, 180), (480, 270))?;
+
+    if std::env::var_os("SILMARIL_REDRAW").is_some() {
+        image::save_buffer(path, output.pixels.as_flattened(), 480, 270, image::ColorType::Rgba8)?;
+    }
+    let expected = image::open(path)?.into_rgba8();
+    let pixels = expected.pixels().map(|pixel| pixel.0).collect();
+    let step = largest_difference(&output, &Picture { width: 480, height: 270, pixels });
+    assert!(step <= 1, "{step} levels");
+    Ok(())
+}
+
+#[test]
+fn a_block_does_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let frame = pattern(160, 90);
+    let settings = Settings { detail: every_filter().detail, color: every_filter().color, ..neutral() };
+    let settings = Settings { detail: Detail { denoise: 0.0, deband: 0.0, ..settings.detail }, ..settings };
+
+    let in_final_draw = render(&gpu, settings.clone(), &frame, (160, 90))?;
+    // Nothing to enlarge, so only the passes change.
+    let chain = order(&[Block::Sharpness, Block::Color, Block::Upscale]);
+    let in_own_passes = render(&gpu, Settings { chain, ..settings }, &frame, (160, 90))?;
+
+    let step = largest_difference(&in_final_draw, &in_own_passes);
+    assert!(step <= 1, "{step} levels");
+    Ok(())
+}
+
+#[test]
+fn blocks_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let reversed: Vec<Block> = Block::ALL.into_iter().rev().collect();
+    let settings = Settings { chain: order(&reversed), ..every_filter() };
+    let mut renderer = Renderer::new(&gpu, Vec::new(), settings, FORMAT)?;
+    let frame = upload(&gpu, &pattern(320, 180));
+    let target = create_target(&gpu, 640, 360);
+
+    while renderer.timings().is_empty() {
+        renderer.render(&gpu, &frame, &target)?;
+        gpu.device.poll(wgpu::PollType::wait_indefinitely())?;
+    }
+
+    let labels: Vec<_> = renderer.timings().iter().map(|timing| timing.label).collect();
+    assert_eq!(labels, ["to_source", "color", "sharpness", "easu", "deband", "denoise", "present"]);
+    Ok(())
+}
+
+#[test]
+fn a_smaller_output_is_stretched_to_the_screen() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+    let enlarging = Settings { upscaler: Upscaler::Fsr, ..neutral() };
+    let settings = Settings { output_size: OutputSize::Lines1080, ..enlarging.clone() };
+    let frame = pattern(640, 360);
+
+    let output = render(&gpu, settings, &frame, (2560, 1440))?;
+
+    let enlarged = render(&gpu, enlarging, &frame, (1920, 1080))?;
+    let stretched = render(&gpu, Settings { upscaler: Upscaler::Bilinear, ..neutral() }, &enlarged, (2560, 1440))?;
+    let step = largest_difference(&output, &stretched);
+    assert!(step <= 1, "{step} levels");
     Ok(())
 }
 
@@ -180,10 +277,39 @@ fn changing_network_does_not_freeze_the_picture() -> anyhow::Result<()> {
 
     let neural = Neural { network: Network::Full, ..Default::default() };
     renderer.set_settings(Settings { neural, ..Default::default() });
+    let started = Instant::now();
     let slowest = run_until_ready(&mut renderer, &gpu, &frame, &target)?;
+    let change = started.elapsed();
 
-    eprintln!("slowest frame while changing network: {slowest:?}");
-    assert!(slowest < Duration::from_millis(100));
+    eprintln!("slowest frame while changing network: {slowest:?} of {change:?}");
+    assert!(slowest < change / 4, "one frame waited for the network to be built");
+    Ok(())
+}
+
+#[test]
+fn after_the_upscale_the_network_keeps_its_size_limit() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let settings = Settings {
+        chain: order(&[Block::Upscale, Block::Neural]),
+        neural: Neural::default(),
+        upscaler: Upscaler::Fsr,
+        ..neutral()
+    };
+    let without = Settings { neural: Neural { enabled: false, ..Default::default() }, ..settings.clone() };
+    let mut renderer = Renderer::new(&gpu, models, settings, FORMAT)?;
+    let shot = noisy_shot(0);
+    let frame = upload(&gpu, &shot);
+    let target = create_target(&gpu, 2560, 1440);
+
+    run_until_ready(&mut renderer, &gpu, &frame, &target)?;
+    renderer.render(&gpu, &frame, &target)?;
+
+    let labels: Vec<_> = renderer.timings().iter().map(|timing| timing.label).collect();
+    let place = |label| labels.iter().position(|other| *other == label);
+    assert!(place("easu") < place("to_work"), "{labels:?}");
+    assert!(place("network").is_some(), "{labels:?}");
+    let change = mean_difference(&download(&gpu, &target)?, &render(&gpu, without, &shot, (2560, 1440))?);
+    assert!((0.5..60.0).contains(&change), "{change} levels");
     Ok(())
 }
 

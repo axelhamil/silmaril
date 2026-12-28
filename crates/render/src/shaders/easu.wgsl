@@ -58,7 +58,7 @@ fn tap(kernel: Kernel, offset: vec2f, color: vec3f) -> vec4f {
 
 @fragment
 fn easu(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  let ratio = vec2f(textureDimensions(picture)) / params.rect_size;
+  let ratio = vec2f(textureDimensions(picture)) / params.output_size;
   let sample = position.xy * ratio - 0.5;
   let origin = floor(sample);
   let p = sample - origin;

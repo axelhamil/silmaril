@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::Model;
-use silmaril_settings::{Neural, Settings, Upscaler, VideoQuality};
+use silmaril_settings::{Block, Settings, Upscaler, VideoQuality};
 use silmaril_vsr::Package;
 
 use crate::gpu::Gpu;
@@ -10,11 +10,12 @@ use crate::neural::{Engine, Key, NeuralStage, NeuralState, conditioning};
 use crate::pacer::Pacer;
 use crate::params::{FrameContext, Params};
 use crate::passes::{Draw, Exchange, Passes};
+use crate::plan::Plan;
 use crate::recorder::{Recorder, attachment};
 use crate::stability::Stability;
 use crate::targets::{Slot, Targets};
 use crate::text::StatsLine;
-use crate::timer::{Timer, Timing};
+use crate::timer::{Stage, Timer, Timing};
 use crate::upscale::{self, Picture, Upscale, UpscalerState};
 
 /// What the last rendered frame cost.
@@ -45,6 +46,7 @@ pub struct Renderer {
     timer: Option<Timer>,
     timings: Vec<Timing>,
     stats: Stats,
+    in_present: Vec<Block>,
     line: StatsLine,
     pacer: Pacer,
     held: Option<Held>,
@@ -79,6 +81,7 @@ impl Renderer {
             timer: Timer::new(&gpu.device, &gpu.queue),
             timings: Vec::new(),
             stats: Stats::default(),
+            in_present: Vec::new(),
             line: StatsLine::new(),
             pacer: Pacer::default(),
             held: None,
@@ -103,10 +106,14 @@ impl Renderer {
         self.stats
     }
 
-    /// GPU time of each pass of the last frame whose timings came back, the network apart. Empty when the GPU has no
-    /// timestamps.
+    /// Time of each pass and engine of the last frame whose timings came back. Empty when the GPU has no timestamps.
     pub fn timings(&self) -> &[Timing] {
         &self.timings
+    }
+
+    /// The blocks the final draw does on its way, which have no time of their own.
+    pub fn blocks_in_output(&self) -> &[Block] {
+        &self.in_present
     }
 
     /// Where the neural pass stands, as of the last rendered frame.
@@ -136,13 +143,15 @@ impl Renderer {
         let is_new = held.is_none();
 
         let source = self.source_size(frame_size);
-        self.wanted = self.wanted_network(source);
+        let plan = Plan::new(&self.settings, source, rect.size);
+        self.wanted = self.wanted_network(&plan);
         let engine = if is_new { self.neural.advance(&self.passes, self.wanted) } else { None };
         let stability = match &engine {
             Some(engine) => self.stability.follow(gpu, &self.settings.neural, engine.key),
             None => 0.0,
         };
         let context = FrameContext {
+            plan: &plan,
             source,
             work: engine.as_ref().map_or(source, |engine| engine.key.size),
             rect,
@@ -173,6 +182,7 @@ impl Renderer {
 
         let target_view = target.create_view(&Default::default());
         let reference = shown.original.as_ref().unwrap_or(&view);
+        recorder.enter(Stage::Output);
         recorder.draw(self.passes.draw(Draw::Present), &shown.picture, reference, &target_view, &[]);
         let cpu = recorder.finish(started);
 
@@ -180,7 +190,8 @@ impl Renderer {
             self.targets.trim();
         }
         self.held = (self.settings.enabled && self.settings.frame_limit.is_some()).then_some(shown);
-        self.update_stats(source, rect.size, neural, cpu);
+        self.update_stats(source, plan.output, neural, cpu);
+        self.in_present = plan.in_present;
         Ok(())
     }
 
@@ -240,10 +251,10 @@ impl Renderer {
         }
     }
 
-    fn wanted_network(&self, source: Size) -> Option<Key> {
-        let Neural { enabled, network, intensity, work_size: limit, work_scale, .. } = self.settings.neural;
-        let is_visible = self.settings.enabled && enabled && intensity > 0.0;
-        is_visible.then(|| Key { network, size: work_size(source, limit, work_scale) })
+    fn wanted_network(&self, plan: &Plan) -> Option<Key> {
+        let neural = &self.settings.neural;
+        let picture = plan.size_at(Block::Neural)?;
+        Some(Key { network: neural.network, size: work_size(picture, neural.work_size, neural.work_scale) })
     }
 
     fn collect_timings(&mut self, gpu: &Gpu) -> anyhow::Result<()> {
@@ -260,7 +271,7 @@ impl Renderer {
 /// Everything between the captured frame and the picture ready to present.
 struct Processing<'a> {
     settings: &'a Settings,
-    context: &'a FrameContext,
+    context: &'a FrameContext<'a>,
     targets: &'a mut Targets,
     upscale: &'a mut dyn Upscale,
     stability: &'a mut Stability,
@@ -293,77 +304,81 @@ impl Processing<'_> {
         recorder: &mut Recorder<'_>,
         frame: &wgpu::TextureView,
         frame_size: Size,
-        engine: Option<&mut Engine>,
+        mut engine: Option<&mut Engine>,
     ) -> (wgpu::TextureView, anyhow::Result<Duration>) {
+        let Plan { steps, output, .. } = self.context.plan;
         let source = self.context.source;
-        let detail = &self.settings.detail;
-        let mut picture = frame.clone();
+        let mut picture = Picture { view: frame.clone(), size: source };
+        let mut neural = Ok(Duration::ZERO);
 
         if source != frame_size {
             picture = self.step(recorder, Draw::ToSource, Slot::Source, source, &picture);
         }
-        if detail.denoise > 0.0 {
-            picture = self.step(recorder, Draw::Denoise, Slot::Denoised, source, &picture);
+        for (block, _) in steps {
+            recorder.enter(Stage::Block(*block));
+            picture = match block {
+                Block::Denoise => self.filter(recorder, Draw::Denoise, Slot::Denoised, &picture),
+                Block::Neural => match engine.take().map(|engine| self.enhance(recorder, &picture, engine)) {
+                    Some(Ok((enhanced, elapsed))) => {
+                        neural = Ok(elapsed);
+                        enhanced
+                    }
+                    Some(Err(error)) => {
+                        neural = Err(error);
+                        picture
+                    }
+                    None => picture,
+                },
+                Block::Deband => self.filter(recorder, Draw::Deband, Slot::Debanded, &picture),
+                Block::Upscale => self.scale(recorder, picture, *output),
+                Block::Sharpness => self.filter(recorder, Draw::Sharpness, Slot::Sharpened, &picture),
+                Block::Color => self.filter(recorder, Draw::Color, Slot::Graded, &picture),
+            };
         }
 
-        let outcome = match engine {
-            Some(engine) => self.enhance(recorder, &picture, engine),
-            None => Ok((picture.clone(), Duration::ZERO)),
-        };
-        let neural = outcome.map(|(enhanced, elapsed)| {
-            picture = enhanced;
-            elapsed
-        });
-
-        if detail.edge_smoothing > 0.0 {
-            picture = self.step(recorder, Draw::SmoothEdges, Slot::Smoothed, source, &picture);
+        // A held picture has to be ours: the capture reuses its own textures.
+        recorder.enter(Stage::Output);
+        if self.settings.frame_limit.is_some() && picture.view == *frame {
+            picture = self.step(recorder, Draw::ToOutput, Slot::Resized, *output, &picture);
         }
-        if detail.deband > 0.0 {
-            picture = self.step(recorder, Draw::Deband, Slot::Debanded, source, &picture);
-        }
-        (self.scale(recorder, picture, frame), neural)
+        (picture.view, neural)
     }
 
-    /// A held picture has to be ours: the capture reuses its own textures.
-    fn scale(
-        &mut self,
-        recorder: &mut Recorder<'_>,
-        view: wgpu::TextureView,
-        frame: &wgpu::TextureView,
-    ) -> wgpu::TextureView {
-        let (source, output) = (self.context.source, self.context.rect.size);
-        let mut picture = Picture { view, size: source };
-
+    fn scale(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture, output: Size) -> Picture {
+        let source = picture.size;
         let is_enlarging = output.0 >= source.0 && output.1 >= source.1 && output != source;
         if is_enlarging || (output == source && self.upscale.cleans_at_same_size()) {
             picture = self.upscale.record(recorder, self.targets, &picture, output);
         }
 
-        let must_copy = self.settings.frame_limit.is_some() && picture.view == *frame;
-        if picture.size == output && !must_copy {
-            return picture.view;
+        if picture.size == output {
+            return picture;
         }
-        self.step(recorder, Draw::ToScreen, Slot::Screen, output, &picture.view)
+        self.step(recorder, Draw::ToOutput, Slot::Resized, output, &picture)
     }
 
     /// A held result must be compared with the frame it was made from.
     fn keep_original(&mut self, recorder: &mut Recorder<'_>, frame: &wgpu::TextureView) -> Option<wgpu::TextureView> {
         let is_needed = self.settings.compare.enabled && self.settings.frame_limit.is_some();
-        is_needed.then(|| self.step(recorder, Draw::ToScreen, Slot::Original, self.context.rect.size, frame))
+        is_needed.then(|| {
+            let shown = self.targets.get(recorder.device(), Slot::Original, self.context.rect.size);
+            recorder.draw(recorder.passes().draw(Draw::ToScreen), frame, frame, &shown, &[]);
+            shown
+        })
     }
 
     fn enhance(
         &mut self,
         recorder: &mut Recorder<'_>,
-        picture: &wgpu::TextureView,
+        picture: &Picture,
         engine: &mut Engine,
-    ) -> anyhow::Result<(wgpu::TextureView, Duration)> {
+    ) -> anyhow::Result<(Picture, Duration)> {
         let neural = &self.settings.neural;
         let conditioning = conditioning(neural);
-        let work = if engine.key.size == self.context.source {
-            picture.clone()
+        let work = if engine.key.size == picture.size {
+            picture.view.clone()
         } else {
-            self.step(recorder, Draw::ToWork, Slot::Work, engine.key.size, picture)
+            self.step(recorder, Draw::ToWork, Slot::Work, engine.key.size, picture).view
         };
 
         let pictures = recorder.passes().bind_pictures(recorder.device(), &work, &work);
@@ -380,30 +395,32 @@ impl Processing<'_> {
             if is_first {
                 self.stability.start()?;
             }
-            elapsed += engine.run(&conditioning)?;
+            let run = engine.run(&conditioning)?;
+            recorder.add_engine_time("network", run);
+            elapsed += run;
             recorder.see_other_queue();
         }
 
-        let blended = self.targets.get(recorder.device(), Slot::Blended, self.context.source);
+        let blended = self.targets.get(recorder.device(), Slot::Blended, picture.size);
         match self.stability.record(recorder, &work, &engine.readable)? {
-            Some(steady) => recorder.draw(recorder.passes().draw(Draw::BlendSteady), picture, &steady, &blended, &[]),
+            Some(steady) => {
+                recorder.draw(recorder.passes().draw(Draw::BlendSteady), &picture.view, &steady, &blended, &[])
+            }
             None => {
-                recorder.draw(recorder.passes().draw(Draw::Blend), picture, &work, &blended, &[&engine.readable]);
+                recorder.draw(recorder.passes().draw(Draw::Blend), &picture.view, &work, &blended, &[&engine.readable]);
             }
         }
-        Ok((blended, elapsed))
+        Ok((Picture { view: blended, size: picture.size }, elapsed))
     }
 
-    fn step(
-        &mut self,
-        recorder: &mut Recorder<'_>,
-        draw: Draw,
-        slot: Slot,
-        size: Size,
-        picture: &wgpu::TextureView,
-    ) -> wgpu::TextureView {
-        let output = self.targets.get(recorder.device(), slot, size);
-        recorder.draw(recorder.passes().draw(draw), picture, picture, &output, &[]);
-        output
+    /// A pass that keeps the size of the picture.
+    fn filter(&mut self, recorder: &mut Recorder<'_>, draw: Draw, slot: Slot, picture: &Picture) -> Picture {
+        self.step(recorder, draw, slot, picture.size, picture)
+    }
+
+    fn step(&mut self, recorder: &mut Recorder<'_>, draw: Draw, slot: Slot, size: Size, picture: &Picture) -> Picture {
+        let view = self.targets.get(recorder.device(), slot, size);
+        recorder.draw(recorder.passes().draw(draw), &picture.view, &picture.view, &view, &[]);
+        Picture { view, size }
     }
 }

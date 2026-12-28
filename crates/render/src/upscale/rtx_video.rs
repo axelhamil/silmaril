@@ -215,7 +215,9 @@ impl Engine {
         );
         recorder.submit_and_wait()?;
 
+        let started = Instant::now();
         self.effect.run()?;
+        recorder.add_engine_time("rtx_video", started.elapsed());
 
         recorder.see_other_queue();
         recorder.encoder().copy_buffer_to_texture(

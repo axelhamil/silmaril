@@ -1,7 +1,8 @@
 use bytemuck::{Pod, Zeroable};
-use silmaril_settings::Settings;
+use silmaril_settings::{Block, Settings};
 
 use crate::layout::{Rect, Size};
+use crate::plan::Plan;
 use crate::text::Glyphs;
 
 /// Mirrors `Params` in `shaders/common.wgsl`.
@@ -10,11 +11,11 @@ use crate::text::Glyphs;
 pub(crate) struct Params {
     source_size: [f32; 2],
     work_size: [f32; 2],
+    output_size: [f32; 2],
     rect_origin: [f32; 2],
     rect_size: [f32; 2],
     sharpness: f32,
     denoise: f32,
-    edge_smoothing: f32,
     deband: f32,
     grain: f32,
     intensity: f32,
@@ -26,6 +27,7 @@ pub(crate) struct Params {
     vibrance: f32,
     warmth: f32,
     shadows: f32,
+    sharpened: u32,
     graded: u32,
     seed: u32,
     divider: f32,
@@ -34,12 +36,12 @@ pub(crate) struct Params {
     text_scale: f32,
     text_length: f32,
     stability: f32,
-    padding: [f32; 2],
     text: Glyphs,
 }
 
 /// What a frame is rendered with, besides the settings.
-pub(crate) struct FrameContext {
+pub(crate) struct FrameContext<'a> {
+    pub plan: &'a Plan,
     pub source: Size,
     pub work: Size,
     pub rect: Rect,
@@ -51,7 +53,7 @@ pub(crate) struct FrameContext {
 }
 
 impl Params {
-    pub fn new(settings: &Settings, context: &FrameContext) -> Self {
+    pub fn new(settings: &Settings, context: &FrameContext<'_>) -> Self {
         let Settings { neural, detail, color, compare, .. } = settings;
         let width = context.rect.size.0 as f32;
         let is_comparing = settings.enabled && compare.enabled;
@@ -59,11 +61,11 @@ impl Params {
         Self {
             source_size: as_floats(context.source),
             work_size: as_floats(context.work),
+            output_size: as_floats(context.plan.output),
             rect_origin: as_floats(context.rect.origin),
             rect_size: as_floats(context.rect.size),
             sharpness: detail.sharpness,
             denoise: detail.denoise,
-            edge_smoothing: detail.edge_smoothing,
             deband: detail.deband,
             grain: detail.grain,
             intensity: neural.intensity,
@@ -79,7 +81,8 @@ impl Params {
             vibrance: color.vibrance,
             warmth: color.warmth,
             shadows: color.shadows,
-            graded: u32::from(*color != Default::default()),
+            sharpened: u32::from(context.plan.is_in_present(Block::Sharpness)),
+            graded: u32::from(context.plan.is_in_present(Block::Color)),
             seed: context.seed,
             divider: if is_comparing { (width / 1920.0).max(1.0) } else { 0.0 },
             linear_target: u32::from(context.linear_target),
@@ -87,7 +90,6 @@ impl Params {
             text_scale: 0.0,
             text_length: 0.0,
             stability: context.stability,
-            padding: [0.0; 2],
             text: Glyphs::zeroed(),
         }
     }

@@ -2,7 +2,7 @@
 
 use std::{path::Path, sync::Arc};
 
-use silmaril_settings::{Network, Settings};
+use silmaril_settings::{Chain, Network, OutputSize, Settings};
 
 use super::{
     apply_preset::ApplyPreset,
@@ -129,7 +129,14 @@ fn comparing_works_with_or_without_an_overlay() {
 fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
     let update = UpdateSetting::new(world.live_settings());
-    for (key, value) in [("source-height", "480"), ("frame-limit", "30"), ("compare.enabled", "on"), ("grain", "1")] {
+    for (key, value) in [
+        ("source-height", "480"),
+        ("frame-limit", "30"),
+        ("compare.enabled", "on"),
+        ("grain", "1"),
+        ("chain", "color"),
+        ("output-size", "1440"),
+    ] {
         update.execute(key, value).expect("a valid setting");
     }
 
@@ -139,6 +146,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
     assert_eq!((saved.source_height, saved.frame_limit), (Some(480), Some(30)));
     assert!(saved.compare.enabled);
     assert_eq!(saved.detail.grain, 0.0);
+    assert_eq!((saved.chain, saved.output_size), (Chain::default(), OutputSize::Lines1440));
     assert_eq!(world.shown(), Some(saved));
 }
 

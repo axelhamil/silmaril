@@ -4,6 +4,7 @@ mod chain_view;
 mod controller;
 mod guide_view;
 mod kit;
+mod order_view;
 mod presets_view;
 mod rtx_video_view;
 #[cfg(all(test, feature = "screenshots"))]

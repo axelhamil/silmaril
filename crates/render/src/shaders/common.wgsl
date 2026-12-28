@@ -1,11 +1,11 @@
 struct Params {
   source_size: vec2f,
   work_size: vec2f,
+  output_size: vec2f,
   rect_origin: vec2f,
   rect_size: vec2f,
   sharpness: f32,
   denoise: f32,
-  edge_smoothing: f32,
   deband: f32,
   grain: f32,
   intensity: f32,
@@ -17,6 +17,8 @@ struct Params {
   vibrance: f32,
   warmth: f32,
   shadows: f32,
+  // Whether the final draw does it, which saves a pass.
+  sharpened: u32,
   graded: u32,
   seed: u32,
   divider: f32,
@@ -25,7 +27,6 @@ struct Params {
   text_scale: f32,
   text_length: f32,
   stability: f32,
-  padding: vec2f,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }

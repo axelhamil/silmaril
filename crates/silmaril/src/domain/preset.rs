@@ -1,6 +1,6 @@
 use std::fmt;
 
-use silmaril_settings::{ChoiceOption, Color, Detail, Network, Neural, Settings, Upscaler};
+use silmaril_settings::{Chain, ChoiceOption, Color, Detail, Network, Neural, Settings, Upscaler};
 
 use super::cost::Cost;
 
@@ -82,8 +82,8 @@ pub fn with_moment_of(settings: Settings, current: &Settings) -> Settings {
     Settings { enabled: current.enabled, compare: current.compare.clone(), show_stats: current.show_stats, ..settings }
 }
 
-/// A look shipped with the application. It keeps the frame limit, which depends on the machine, and the video height,
-/// which depends on the video. Only Old CGI raises a lower height to 1080, where its look was tuned.
+/// A look shipped with the application, in the default order. It keeps the frame limit and the output size, which depend
+/// on the machine, and the video height, which depends on the video. Only Old CGI raises a lower height to 1080, where its look was tuned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuiltIn {
     Natural,
@@ -135,7 +135,7 @@ impl BuiltIn {
                 name: "animation",
                 label: "Animation",
                 summary: "Best for cartoons and anime",
-                detail: "A light touch of DLSS 5, clean lines and smooth flat areas.",
+                detail: "A light touch of DLSS 5, crisp lines and smooth flat areas.",
                 cost: None,
                 recommended: false,
             },
@@ -151,7 +151,7 @@ impl BuiltIn {
                 name: "old video",
                 label: "Old video",
                 summary: "Best for low quality uploads",
-                detail: "Removes noise, staircases and stripes first. Set the video height to match the player.",
+                detail: "Removes noise and stripes. Set the video height to match the player.",
                 cost: None,
                 recommended: false,
             },
@@ -179,7 +179,15 @@ impl BuiltIn {
             _ => current.source_height,
         };
 
-        Settings { source_height, upscaler: Upscaler::RtxVideo, neural, detail, color, ..current.clone() }
+        Settings {
+            source_height,
+            chain: Chain::default(),
+            upscaler: Upscaler::RtxVideo,
+            neural,
+            detail,
+            color,
+            ..current.clone()
+        }
     }
 
     fn look(self) -> (Neural, Detail, Color) {
@@ -187,7 +195,7 @@ impl BuiltIn {
             Self::Natural => (Neural::default(), Detail::default(), Color::default()),
             Self::Sharp => (
                 Neural { intensity: 0.85, ..Neural::default() },
-                Detail { sharpness: 0.9, edge_smoothing: 0.2, ..Detail::default() },
+                Detail { sharpness: 0.9, ..Detail::default() },
                 Color { contrast: 0.05, vibrance: 0.1, ..Color::default() },
             ),
             Self::Cinema => (
@@ -203,7 +211,7 @@ impl BuiltIn {
             ),
             Self::Animation => (
                 Neural { intensity: 0.3, ..Neural::default() },
-                Detail { sharpness: 0.6, edge_smoothing: 0.2, deband: 0.5, ..Detail::default() },
+                Detail { sharpness: 0.6, deband: 0.5, ..Detail::default() },
                 Color::default(),
             ),
             Self::OldCgi => (
@@ -218,7 +226,7 @@ impl BuiltIn {
             ),
             Self::OldVideo => (
                 Neural { intensity: 0.9, ..Neural::default() },
-                Detail { sharpness: 0.5, denoise: 0.6, edge_smoothing: 0.5, deband: 0.6, grain: 0.05 },
+                Detail { sharpness: 0.5, denoise: 0.6, deband: 0.6, grain: 0.05 },
                 Color { contrast: 0.05, vibrance: 0.15, ..Color::default() },
             ),
         }

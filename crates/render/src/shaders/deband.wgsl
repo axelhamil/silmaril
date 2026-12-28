@@ -7,7 +7,7 @@ const TAU = 6.2831853;
 fn deband(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let at = vec2i(position.xy);
   let pixel = vec2u(at);
-  let reach = 14.0 * params.source_size.y / 1080.0;
+  let reach = 14.0 * f32(textureDimensions(picture).y) / 1080.0;
   var color = load(picture, at);
 
   for (var i = 1u; i <= ITERATIONS; i++) {

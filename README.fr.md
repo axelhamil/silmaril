@@ -91,7 +91,8 @@ C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille a
 - **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Aucun modèle requis.
 - **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un modèle que vous fournissez](#le-modèle-dlss-5).
 - **RTX Video**, facultatif, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. Tous les préréglages s'en servent une fois installé. [Une commande](docs/rtx-video.fr.md) l'installe depuis NVIDIA.
-- **Nettoyage et couleurs.** Bruit de compression, bords en escalier, dégradés en bandes, grain, contraste, chaleur, et une vue partagée pour comparer avec l'original.
+- **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
+- **Nettoyage et couleurs.** Bruit de compression, dégradés en bandes, grain, contraste, chaleur, et une vue partagée pour comparer avec l'original.
 
 Il est fait pour la vidéo, pas pour les jeux.
 
@@ -149,9 +150,9 @@ Avec l'ancien `hyprland.conf` : `bind = SUPER, F10, exec, silmaril toggle`.
 
 | Groupe | Ce que vous réglez |
 | --- | --- |
-| **Vidéo** | la vraie hauteur de la vidéo (1080 par défaut), FSR, RTX Video ou bilinéaire, une limite d'images par seconde |
+| **Vidéo** | la vraie hauteur de la vidéo (1080 par défaut), FSR, RTX Video ou bilinéaire, la taille du résultat, l'ordre des étapes, une limite d'images par seconde |
 | **Neuronal** | activé ou non, réseau petit ou complet, intensité, passes, taille de travail, tons, structure, peau, part des couleurs à garder |
-| **Détail** | netteté, bruit, bords en escalier, dégradés en bandes, grain |
+| **Détail** | netteté, bruit, dégradés en bandes, grain |
 | **Couleur** | luminosité, contraste, saturation, vibrance, chaleur, ombres |
 | **Vue** | comparer avec l'original, afficher les images par seconde et le temps GPU |
 

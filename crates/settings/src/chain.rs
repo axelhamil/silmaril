@@ -1,0 +1,173 @@
+//! The order the picture goes through the blocks that can change place.
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+/// A treatment that can go before or after the others.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Block {
+    Denoise,
+    /// DLSS 5.
+    Neural,
+    Deband,
+    /// Takes the picture from the size of the source to that of the output.
+    Upscale,
+    Sharpness,
+    Color,
+}
+
+impl Block {
+    /// In the default order.
+    pub const ALL: [Self; 6] = [Self::Denoise, Self::Neural, Self::Deband, Self::Upscale, Self::Sharpness, Self::Color];
+
+    /// As written in the settings file and on the command line.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Denoise => "denoise",
+            Self::Neural => "neural",
+            Self::Deband => "deband",
+            Self::Upscale => "upscale",
+            Self::Sharpness => "sharpness",
+            Self::Color => "color",
+        }
+    }
+
+    pub fn named(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|block| block.name() == name)
+    }
+}
+
+/// Every [`Block`], once each, in the order they run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Chain([Block; Block::ALL.len()]);
+
+impl Default for Chain {
+    fn default() -> Self {
+        Self(Block::ALL)
+    }
+}
+
+impl Chain {
+    /// Keeps the order of `blocks`. A repeated one counts once, and a missing one goes back after the block it follows
+    /// by default: a list written before a block existed still loads.
+    pub fn repaired(blocks: impl IntoIterator<Item = Block>) -> Self {
+        let mut order: Vec<Block> = Vec::with_capacity(Block::ALL.len());
+        for block in blocks {
+            if !order.contains(&block) {
+                order.push(block);
+            }
+        }
+
+        let mut place = 0;
+        for block in Block::ALL {
+            let found = order.iter().position(|other| *other == block);
+            if found.is_none() {
+                order.insert(place, block);
+            }
+            place = found.unwrap_or(place) + 1;
+        }
+
+        order.try_into().map(Self).unwrap_or_default()
+    }
+
+    pub fn blocks(self) -> impl DoubleEndedIterator<Item = Block> + ExactSizeIterator {
+        self.0.into_iter()
+    }
+
+    pub fn position(self, block: Block) -> usize {
+        self.0.iter().position(|other| *other == block).unwrap_or(0)
+    }
+
+    pub fn is_before(self, first: Block, second: Block) -> bool {
+        self.position(first) < self.position(second)
+    }
+
+    /// Takes `block` out and puts it back so that it ends at `position`. Past the end, it goes last.
+    pub fn move_to(&mut self, block: Block, position: usize) {
+        let (from, to) = (self.position(block), position.min(self.0.len() - 1));
+
+        if from < to {
+            self.0[from..=to].rotate_left(1);
+        } else {
+            self.0[to..=from].rotate_right(1);
+        }
+    }
+}
+
+impl Serialize for Chain {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for Chain {
+    /// An unknown name is dropped, not refused: it may come from a newer version.
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let names = Vec::<String>::deserialize(deserializer)?;
+        Ok(Self::repaired(names.iter().filter_map(|name| Block::named(name))))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde::de::{IntoDeserializer, value::Error};
+
+    use super::*;
+
+    fn read(names: &[&str]) -> Vec<&'static str> {
+        let names: Vec<String> = names.iter().map(|name| (*name).to_owned()).collect();
+        let chain: Result<Chain, Error> = Chain::deserialize(names.into_deserializer());
+        names_of(chain.expect("a list of names always loads"))
+    }
+
+    fn names_of(chain: Chain) -> Vec<&'static str> {
+        chain.blocks().map(Block::name).collect()
+    }
+
+    #[test]
+    fn a_complete_order_is_kept() {
+        let order = ["upscale", "color", "neural", "deband", "sharpness", "denoise"];
+
+        assert_eq!(read(&order), order);
+    }
+
+    #[test]
+    fn a_missing_block_goes_back_to_its_default_place() {
+        assert_eq!(read(&[]), names_of(Chain::default()));
+        assert_eq!(
+            read(&["upscale", "neural", "color"]),
+            ["denoise", "upscale", "sharpness", "neural", "deband", "color"]
+        );
+    }
+
+    #[test]
+    fn unknown_and_repeated_blocks_are_dropped() {
+        assert_eq!(
+            read(&["denoise", "upscale", "edges", "neural", "upscale", "deband", "sharpness", "color"]),
+            ["denoise", "upscale", "neural", "deband", "sharpness", "color"]
+        );
+    }
+
+    #[test]
+    fn a_moved_block_ends_where_it_is_dropped() {
+        let mut chain = Chain::default();
+
+        chain.move_to(Block::Neural, 3);
+        assert_eq!(names_of(chain), ["denoise", "deband", "upscale", "neural", "sharpness", "color"]);
+
+        chain.move_to(Block::Color, 0);
+        assert_eq!(names_of(chain), ["color", "denoise", "deband", "upscale", "neural", "sharpness"]);
+
+        chain.move_to(Block::Denoise, 99);
+        assert_eq!(names_of(chain), ["color", "deband", "upscale", "neural", "sharpness", "denoise"]);
+    }
+
+    /// The command line, the settings file and the socket must write the same word.
+    #[test]
+    fn a_block_has_the_same_name_everywhere() {
+        for block in Block::ALL {
+            let read: Result<Block, Error> = Block::deserialize(block.name().into_deserializer());
+            assert_eq!(read, Ok(block));
+        }
+    }
+}

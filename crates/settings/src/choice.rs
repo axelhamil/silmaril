@@ -1,7 +1,7 @@
 //! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
 //! and the documentation all read them here.
 
-use crate::{Network, Style, Upscaler, VideoQuality, WorkSize};
+use crate::{Network, OutputSize, Style, Upscaler, VideoQuality, WorkSize};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -188,6 +188,41 @@ choices!(WorkSize {
     },
 });
 
+choices!(OutputSize {
+    Screen => ChoiceOption {
+        name: "screen",
+        label: "Screen",
+        summary: "Best for most screens",
+        detail: "Every pixel of the screen is drawn. On a 4K screen, that is the most work.",
+        cost: None,
+        recommended: true,
+    },
+    Lines2160 => ChoiceOption {
+        name: "2160",
+        label: "4K",
+        summary: "For a screen above 4K",
+        detail: "2160 lines at most. The same as Screen on a 4K one.",
+        cost: None,
+        recommended: false,
+    },
+    Lines1440 => ChoiceOption {
+        name: "1440",
+        label: "1440p",
+        summary: "Lighter on a 4K screen",
+        detail: "1440 lines at most, stretched to the screen. 2.25 times fewer pixels than 4K.",
+        cost: None,
+        recommended: false,
+    },
+    Lines1080 => ChoiceOption {
+        name: "1080",
+        label: "1080p",
+        summary: "The lightest, softer on a large screen",
+        detail: "1080 lines at most, stretched to the screen. 4 times fewer pixels than 4K.",
+        cost: None,
+        recommended: false,
+    },
+});
+
 #[cfg(test)]
 mod tests {
     use serde::{Deserialize, de::IntoDeserializer, de::value::Error};
@@ -216,5 +251,6 @@ mod tests {
         assert_names_match_the_file::<Network>();
         assert_names_match_the_file::<Style>();
         assert_names_match_the_file::<WorkSize>();
+        assert_names_match_the_file::<OutputSize>();
     }
 }

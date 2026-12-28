@@ -19,7 +19,7 @@ pub struct Setting {
     pub label: &'static str,
     /// What it does, in one line.
     pub hint: &'static str,
-    /// What is seen when it goes up, or on. Empty for a choice, whose options explain themselves.
+    /// What is seen when it goes up, or on. Empty for a choice, whose options explain themselves, and for the order.
     pub more: &'static str,
     /// What is seen when it goes down, or off. Empty for a choice.
     pub less: &'static str,
@@ -91,6 +91,18 @@ catalog! {
         cost: "None.",
         recommended: "50%",
     },
+    Chain => Setting {
+        name: "chain",
+        step: Step::Order,
+        slot: |settings| Slot::Order(&mut settings.chain),
+        label: "Order",
+        hint: "The order of the steps. Drag one by its handle to move it.",
+        more: "",
+        less: "",
+        when: "To compare, for instance with DLSS 5 after Upscale. A line under a step warns of an order that hurts.",
+        cost: "Moving DLSS 5 or Upscale can change their time. Watch the time of each step.",
+        recommended: "The default order",
+    },
     SourceHeight => Setting {
         name: "source-height",
         step: Step::Source,
@@ -117,39 +129,15 @@ catalog! {
     },
     Denoise => Setting {
         name: "detail.denoise",
-        step: Step::CleanUp,
+        step: Step::Denoise,
         slot: |settings| Slot::Amount(&mut settings.detail.denoise, UNIT),
         label: "Denoise",
         hint: "Removes the dirt left by compression: blocks, and dots that dance around edges.",
         more: "A cleaner picture. Too much makes skin look like wax.",
         less: "Keeps fine texture, and the noise with it.",
-        when: "On low quality uploads and old videos. It runs before DLSS 5, which would sharpen the noise.",
+        when: "On low quality uploads and old videos.",
         cost: "Under 0.1 ms.",
         recommended: "0% on a clean video, 40% to 60% on a bad one",
-    },
-    EdgeSmoothing => Setting {
-        name: "detail.edge-smoothing",
-        step: Step::CleanUp,
-        slot: |settings| Slot::Amount(&mut settings.detail.edge_smoothing, UNIT),
-        label: "Edge smoothing",
-        hint: "Softens the staircase on slanted lines.",
-        more: "Smoother lines, a little softer.",
-        less: "Crisper lines, steps included.",
-        when: "On cartoons, video games and old videos. It runs just after DLSS 5.",
-        cost: "Under 0.1 ms.",
-        recommended: "0%, or 20% to 50% when you see steps",
-    },
-    Deband => Setting {
-        name: "detail.deband",
-        step: Step::CleanUp,
-        slot: |settings| Slot::Amount(&mut settings.detail.deband, UNIT),
-        label: "Deband",
-        hint: "Hides the stripes in skies and dark scenes, where the color should change smoothly.",
-        more: "Smoother skies. Too much can erase faint texture.",
-        less: "Leaves the picture as it is.",
-        when: "When you see stripes in a sky, a fog or a dark wall. It runs just after DLSS 5.",
-        cost: "About 0.2 ms.",
-        recommended: "0%, or 40% to 60% when you see stripes",
     },
     NeuralEnabled => Setting {
         name: "neural.enabled",
@@ -295,6 +283,18 @@ catalog! {
         cost: "Each pass costs as much as the first.",
         recommended: "1",
     },
+    Deband => Setting {
+        name: "detail.deband",
+        step: Step::Deband,
+        slot: |settings| Slot::Amount(&mut settings.detail.deband, UNIT),
+        label: "Deband",
+        hint: "Hides the stripes in skies and dark scenes, where the color should change smoothly.",
+        more: "Smoother skies. Too much can erase faint texture.",
+        less: "Leaves the picture as it is.",
+        when: "When you see stripes in a sky, a fog or a dark wall.",
+        cost: "About 0.2 ms.",
+        recommended: "0%, or 40% to 60% when you see stripes",
+    },
     Upscaler => Setting {
         name: "upscaler",
         step: Step::Upscale,
@@ -319,12 +319,24 @@ catalog! {
         cost: "Each level takes more time than the one before. Watch the time per frame at the top.",
         recommended: "High",
     },
+    OutputSize => Setting {
+        name: "output-size",
+        step: Step::Upscale,
+        slot: |settings| Slot::Choice(&mut settings.output_size),
+        label: "Output size",
+        hint: "How large the picture gets, never above the screen. The steps after this one work at that size.",
+        more: "",
+        less: "",
+        when: "On a 4K screen, when frames take too long.",
+        cost: "Fewer pixels for Upscale and for every step after it.",
+        recommended: "Screen",
+    },
     Sharpness => Setting {
         name: "detail.sharpness",
         step: Step::Sharpness,
         slot: |settings| Slot::Amount(&mut settings.detail.sharpness, UNIT),
         label: "Sharpness",
-        hint: "Makes edges and texture crisper on the final picture.",
+        hint: "Makes edges and texture crisper.",
         more: "Crisper. Too much draws bright lines around edges.",
         less: "Softer, more like a film.",
         when: "Lower it if you see bright lines around people or text.",
@@ -439,7 +451,7 @@ mod tests {
         for key in SettingKey::ALL {
             let setting = key.definition();
             let mut words = vec![setting.label, setting.hint, setting.when, setting.cost, setting.recommended];
-            if !matches!((setting.slot)(&mut Settings::default()), Slot::Choice(_)) {
+            if !matches!((setting.slot)(&mut Settings::default()), Slot::Choice(_) | Slot::Order(_)) {
                 words.extend([setting.more, setting.less]);
             }
 

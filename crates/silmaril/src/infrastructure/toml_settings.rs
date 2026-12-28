@@ -50,6 +50,8 @@ impl SettingsRepository for TomlSettings {
 mod tests {
     use std::fs;
 
+    use silmaril_settings::Block;
+
     use super::*;
 
     #[test]
@@ -91,6 +93,22 @@ mod tests {
         let mut expected = Settings::default();
         expected.detail.sharpness = 1.0;
         assert_eq!(settings, expected);
+    }
+
+    #[test]
+    fn a_file_from_an_older_version_loads_without_what_is_gone() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        let text = "chain = [\"upscale\", \"smooth\", \"neural\"]\n[detail]\nedge-smoothing = 0.5\ndeband = 0.25\n";
+        fs::write(&path, text).expect("written");
+        let repository = TomlSettings::new(path);
+
+        let settings = repository.load().expect("loaded");
+        assert_eq!(settings.detail.deband, 0.25);
+        assert!(settings.chain.is_before(Block::Upscale, Block::Neural));
+
+        repository.save(&settings).expect("saved");
+        assert_eq!(repository.load().expect("loaded"), settings);
     }
 
     #[test]

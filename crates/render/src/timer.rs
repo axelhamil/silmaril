@@ -2,6 +2,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
+use silmaril_settings::Block;
+
 const PASSES: u32 = 32;
 const BYTES: u64 = PASSES as u64 * 2 * size_of::<u64>() as u64;
 /// Frames whose timings may be on their way back at once.
@@ -11,17 +13,33 @@ const IDLE: u8 = 0;
 const MAPPING: u8 = 1;
 const MAPPED: u8 = 2;
 
-/// GPU time of one pass.
+/// Which part of the chain a pass belongs to.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Stage {
+    /// Bringing the capture to the size of the video.
+    #[default]
+    Source,
+    Block(Block),
+    /// The final draw, with the blocks of [`Renderer::blocks_in_output`](crate::Renderer::blocks_in_output).
+    Output,
+}
+
+/// Time of one pass, or of one run of an engine outside of wgpu.
 #[derive(Clone, Copy, Debug)]
 pub struct Timing {
     pub label: &'static str,
+    pub stage: Stage,
     pub ms: f32,
 }
+
+type Label = (&'static str, Stage);
 
 struct Readback {
     buffer: wgpu::Buffer,
     state: Arc<AtomicU8>,
-    labels: Vec<&'static str>,
+    labels: Vec<Label>,
+    /// What wgpu does not run, timed by whoever waited for it.
+    engines: Vec<Timing>,
     tail: usize,
     cpu: Duration,
 }
@@ -40,7 +58,9 @@ pub(crate) struct Timer {
     resolved: wgpu::Buffer,
     readbacks: Vec<Readback>,
     current: Option<usize>,
-    labels: Vec<&'static str>,
+    stage: Stage,
+    labels: Vec<Label>,
+    engines: Vec<Timing>,
     tail: usize,
 }
 
@@ -62,6 +82,7 @@ impl Timer {
             buffer: buffer(wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ),
             state: Arc::default(),
             labels: Vec::new(),
+            engines: Vec::new(),
             tail: 0,
             cpu: Duration::ZERO,
         };
@@ -76,15 +97,29 @@ impl Timer {
             resolved: buffer(wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC),
             readbacks: (0..IN_FLIGHT).map(readback).collect(),
             current: None,
+            stage: Stage::default(),
             labels: Vec::new(),
+            engines: Vec::new(),
             tail: 0,
         })
     }
 
     pub fn begin_frame(&mut self) {
+        self.stage = Stage::default();
         self.labels.clear();
+        self.engines.clear();
         self.tail = 0;
         self.current = self.readbacks.iter().position(|readback| readback.state.load(Ordering::Acquire) == IDLE);
+    }
+
+    /// What comes next counts as time of `stage`.
+    pub fn enter(&mut self, stage: Stage) {
+        self.stage = stage;
+    }
+
+    /// An engine ran for `elapsed`, on its own queue.
+    pub fn add_engine(&mut self, label: &'static str, elapsed: Duration) {
+        self.engines.push(Timing { label, stage: self.stage, ms: elapsed.as_secs_f32() * 1e3 });
     }
 
     /// The queries to write around the next pass.
@@ -93,7 +128,7 @@ impl Timer {
         if self.current.is_none() || index >= PASSES {
             return None;
         }
-        self.labels.push(label);
+        self.labels.push((label, self.stage));
         Some((&self.queries, index * 2, index * 2 + 1))
     }
 
@@ -119,6 +154,7 @@ impl Timer {
             return;
         }
         readback.labels = std::mem::take(&mut self.labels);
+        readback.engines = std::mem::take(&mut self.engines);
         readback.tail = self.tail;
         readback.cpu = cpu;
         readback.state.store(MAPPING, Ordering::Release);
@@ -152,7 +188,8 @@ impl Readback {
             .labels
             .iter()
             .zip(spans.clone())
-            .map(|(label, span)| Timing { label, ms: to_ms(span[1].saturating_sub(span[0])) })
+            .map(|(&(label, stage), span)| Timing { label, stage, ms: to_ms(span[1].saturating_sub(span[0])) })
+            .chain(self.engines.drain(..))
             .collect();
 
         let tail = || spans.clone().skip(self.tail);

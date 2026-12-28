@@ -51,7 +51,7 @@ pub enum Command {
     Set {
         /// Its name, from the list below
         key: String,
-        /// on, off, a number, none or a name, depending on the setting
+        /// on, off, a number, none, a name or names, depending on the setting
         #[arg(allow_hyphen_values = true)]
         value: String,
     },

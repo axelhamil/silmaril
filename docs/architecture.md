@@ -15,11 +15,15 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 
 1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
 2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. The network and FSR both want the real pixels of the video, not those the browser enlarged.
-3. **Denoise**, optional.
-4. **Neural pass**, optional: the network runs at `neural.work-size` times `neural.work-scale`: the source size, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
-5. **Edge smoothing and debanding**, optional.
-6. **Upscale** to the overlay with EASU, the upscaler of FSR 1, RTX Video, or bilinear.
-7. **Present**, in a single draw: letterbox, RCAS sharpening, colours, grain, comparison and statistics.
+3. **The blocks**, in the order of the `chain` setting. By default:
+   - **Denoise**, optional.
+   - **Neural pass**, optional: the network runs at `neural.work-size` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, and blended by `neural.intensity` and `neural.keep-colors`. Before the blend, what it changed is averaged with the previous frames, along the motion of the picture (`neural.stability`), or its detail would shimmer. The optical flow hardware of the GPU finds that motion while the network runs.
+   - **Debanding**, optional.
+   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, or bilinear. The blocks before it work at the size of the source, those after it at the size of the output.
+   - **RCAS sharpening**, then **colours**.
+4. **Present**, in a single draw: stretch to the overlay, letterbox, grain, comparison and statistics. Sharpening and colours are done in that draw when nothing comes after them, which saves their passes; sharpening only when the picture is not stretched.
+
+`Chain`, in `silmaril-settings`, is always a complete order: a file with a missing, repeated or unknown name is repaired as it loads. `plan.rs`, in `silmaril-render`, turns it into passes. What is said of an order that looks worse or costs more is in `domain/chain_advice.rs`, and forbids nothing.
 
 A pass whose setting is neutral is not recorded at all.
 

@@ -1,13 +1,16 @@
-use silmaril_settings::{Choice, Settings, Upscaler};
+use silmaril_settings::{Block, Chain, Choice, Settings, Upscaler};
 
-use super::{cost::Cost, setting_catalog::SettingKey, setting_key::Slot};
+use super::{chain_advice::is_neural_unlimited, cost::Cost, setting_catalog::SettingKey, setting_key::Slot};
 
 /// A stage in the life of a picture, with the settings that act there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Step {
+    /// The order of the others, not a stage itself.
+    Order,
     Source,
-    CleanUp,
+    Denoise,
     Neural,
+    Deband,
     Upscale,
     Sharpness,
     Color,
@@ -24,37 +27,66 @@ pub struct StepWords {
 }
 
 impl Step {
-    /// In the order the picture goes through them.
-    pub const CHAIN: [Self; 7] =
-        [Self::Source, Self::CleanUp, Self::Neural, Self::Upscale, Self::Sharpness, Self::Color, Self::Output];
+    /// The stages, in the order the picture goes through them.
+    pub fn in_order(chain: Chain) -> impl Iterator<Item = Self> + Clone {
+        let blocks = chain.blocks().map(Self::of).collect::<Vec<_>>();
+
+        std::iter::once(Self::Source).chain(blocks).chain([Self::Output])
+    }
+
+    pub fn of(block: Block) -> Self {
+        match block {
+            Block::Denoise => Self::Denoise,
+            Block::Neural => Self::Neural,
+            Block::Deband => Self::Deband,
+            Block::Upscale => Self::Upscale,
+            Block::Sharpness => Self::Sharpness,
+            Block::Color => Self::Color,
+        }
+    }
+
+    /// `None` for a stage that keeps its place.
+    pub fn block(self) -> Option<Block> {
+        Block::ALL.into_iter().find(|block| Self::of(*block) == self)
+    }
 
     pub fn words(self) -> StepWords {
         match self {
+            Self::Order => StepWords {
+                title: "Order",
+                hint: "Which step works on the result of which.",
+                detail: "The source always comes first and the output last.",
+            },
             Self::Source => StepWords {
                 title: "Source",
                 hint: "Takes the picture of the window, at the real size of the video.",
                 detail: "The browser stretches the video to fill the screen. This step undoes it, so that the next ones \
                          work on real pixels.",
             },
-            Self::CleanUp => StepWords {
-                title: "Clean up",
-                hint: "Removes the defects of the video. Leave it off on a clean one.",
-                detail: "Noise is removed before DLSS 5. Edges and stripes are cleaned just after it.",
+            Self::Denoise => StepWords {
+                title: "Denoise",
+                hint: "Removes the noise of the video. Leave it off on a clean one.",
+                detail: "It belongs before DLSS 5, which would sharpen the noise.",
             },
             Self::Neural => StepWords {
                 title: "DLSS 5",
                 hint: "A neural network from NVIDIA rebuilds detail and light.",
                 detail: "The strongest step, and the one that takes the most time. The others work without it.",
             },
+            Self::Deband => StepWords {
+                title: "Deband",
+                hint: "Hides the stripes in skies and dark scenes.",
+                detail: "It belongs after DLSS 5, which can bring stripes back.",
+            },
             Self::Upscale => StepWords {
                 title: "Upscale",
-                hint: "Enlarges the picture to the size of your screen.",
+                hint: "Enlarges the picture, up to the size of your screen.",
                 detail: "A 1080p video has 4 times fewer pixels than a 4K screen: this step draws the missing ones.",
             },
             Self::Sharpness => StepWords {
                 title: "Sharpness",
-                hint: "Makes the enlarged picture crisp.",
-                detail: "It runs at the size of the screen, after the picture has grown.",
+                hint: "Makes the picture crisp.",
+                detail: "It belongs after Upscale, so that it works on the pixels you see.",
             },
             Self::Color => StepWords {
                 title: "Color",
@@ -85,9 +117,11 @@ impl Step {
 
     pub fn is_on(self, settings: &Settings) -> bool {
         match self {
-            Self::Source | Self::Upscale | Self::Output | Self::View => true,
+            Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View => true,
             Self::Neural => settings.neural.enabled,
-            Self::CleanUp | Self::Sharpness | Self::Color => self.keys().any(|key| !key.is_neutral(settings)),
+            Self::Denoise | Self::Deband | Self::Sharpness | Self::Color => {
+                self.keys().any(|key| !key.is_neutral(settings))
+            }
         }
     }
 
@@ -111,13 +145,17 @@ impl Step {
                     SettingKey::Intensity.shown_value(settings)
                 )
             }
-            Self::Upscale if settings.upscaler == Upscaler::RtxVideo => {
-                let quality = SettingKey::RtxVideoQuality.shown_value(settings);
-                format!("{}, {quality}", SettingKey::Upscaler.shown_value(settings))
+            Self::Upscale => {
+                let quality = (settings.upscaler == Upscaler::RtxVideo).then_some(SettingKey::RtxVideoQuality);
+                let size = settings.output_size.lines().map(|_| SettingKey::OutputSize);
+                let keys = [Some(SettingKey::Upscaler), quality, size];
+                keys.into_iter().flatten().map(|key| key.shown_value(settings)).collect::<Vec<_>>().join(", ")
             }
-            Self::Upscale => SettingKey::Upscaler.shown_value(settings),
+            Self::Order => SettingKey::Chain.shown_value(settings),
+            Self::Denoise => SettingKey::Denoise.shown_value(settings),
+            Self::Deband => SettingKey::Deband.shown_value(settings),
             Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
-            Self::CleanUp | Self::Color | Self::Output => self.active_amounts(settings),
+            Self::Color | Self::Output => self.active_amounts(settings),
         }
     }
 
@@ -139,9 +177,10 @@ impl Step {
         }
 
         match self {
+            Self::Neural if is_neural_unlimited(settings) => Cost::Heavy,
             Self::Neural => Cost::of_neural(&settings.neural),
             Self::Upscale if settings.upscaler == Upscaler::RtxVideo => Cost::Varies,
-            Self::View => Cost::None,
+            Self::Order | Self::View => Cost::None,
             _ => Cost::Light,
         }
     }

@@ -3,7 +3,7 @@
 use silmaril_settings::{ChoiceOption, Settings};
 
 use super::{kit::tooltip::Help, state::PanelState};
-use crate::domain::{cost::Cost, setting_catalog::SettingKey, setting_key::Slot, step::Step};
+use crate::domain::{cost::Cost, session::StepTime, setting_catalog::SettingKey, setting_key::Slot, step::Step};
 
 pub fn of_setting(key: SettingKey, state: &PanelState) -> Help {
     let setting = key.definition();
@@ -61,13 +61,19 @@ pub fn of_choice(option: &ChoiceOption, cost: &str) -> Help {
     }
 }
 
-pub fn of_step(step: Step, cost: Cost) -> Help {
+pub fn of_step(step: Step, cost: Cost, time: Option<StepTime>) -> Help {
     let words = step.words();
+    let fact = match time {
+        Some(StepTime::WithOutput) if cost != Cost::None => {
+            ("Time", "Done on the way by the last pass. The time of Output holds it.".to_owned())
+        }
+        _ => (cost.label(), cost.meaning().to_owned()),
+    };
 
     Help {
         title: words.title.to_owned(),
         obstacle: None,
         text: format!("{} {}", words.hint, words.detail),
-        facts: vec![(cost.label(), cost.meaning().to_owned())],
+        facts: vec![fact],
     }
 }

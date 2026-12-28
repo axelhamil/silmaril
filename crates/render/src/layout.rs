@@ -25,7 +25,17 @@ pub(crate) fn source_size(frame: Size, height: Option<u32>) -> Size {
     }
 }
 
-/// The size of the network. Only its change is computed there: the picture stays at the size of the source.
+/// The size the picture is enlarged to: `shown`, or less when it has more than `lines`.
+pub(crate) fn output_size(shown: Size, lines: Option<u32>) -> Size {
+    // The short side, as for the network: a portrait video is as wide as the same one is high on its side.
+    let short = shown.0.min(shown.1);
+    match lines {
+        Some(lines) if lines < short => (scaled(shown.0, lines, short), scaled(shown.1, lines, short)),
+        _ => shown,
+    }
+}
+
+/// The size of the network. Only its change is computed there: `source`, the picture it is given, keeps its size.
 pub(crate) fn work_size(source: Size, limit: WorkSize, scale: f32) -> Size {
     // The short side, or a portrait video would get a third of what the same one gets on its side.
     let lines = source.0.min(source.1);
@@ -62,6 +72,14 @@ mod tests {
         assert_eq!(source_size((3840, 2160), Some(1080)), (1920, 1080));
         assert_eq!(source_size((1280, 720), Some(1080)), (1280, 720));
         assert_eq!(source_size((1280, 720), None), (1280, 720));
+    }
+
+    #[test]
+    fn the_output_is_never_larger_than_what_is_shown() {
+        assert_eq!(output_size((3840, 2160), None), (3840, 2160));
+        assert_eq!(output_size((3840, 2160), Some(1440)), (2560, 1440));
+        assert_eq!(output_size((1215, 2160), Some(1080)), (1080, 1920));
+        assert_eq!(output_size((1920, 1080), Some(2160)), (1920, 1080));
     }
 
     #[test]

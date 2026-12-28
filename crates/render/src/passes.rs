@@ -22,22 +22,26 @@ pub(crate) enum Draw {
     ToWork,
     Blend,
     BlendSteady,
-    SmoothEdges,
     Deband,
+    ToOutput,
+    Sharpness,
+    Color,
     ToScreen,
     Present,
 }
 
 impl Draw {
     /// In the order of the declaration, which indexes the pipelines.
-    const ALL: [Self; 9] = [
+    const ALL: [Self; 11] = [
         Self::ToSource,
         Self::Denoise,
         Self::ToWork,
         Self::Blend,
         Self::BlendSteady,
-        Self::SmoothEdges,
         Self::Deband,
+        Self::ToOutput,
+        Self::Sharpness,
+        Self::Color,
         Self::ToScreen,
         Self::Present,
     ];
@@ -50,8 +54,10 @@ impl Draw {
             Self::ToWork => "to_work",
             Self::Blend => "blend",
             Self::BlendSteady => "blend_steady",
-            Self::SmoothEdges => "smooth_edges",
             Self::Deband => "deband",
+            Self::ToOutput => "to_output",
+            Self::Sharpness => "sharpness",
+            Self::Color => "color",
             Self::ToScreen => "to_screen",
             Self::Present => "present",
         }
@@ -59,12 +65,11 @@ impl Draw {
 
     fn source(self) -> &'static str {
         match self {
-            Self::ToSource | Self::ToWork | Self::ToScreen => shader!("scale"),
+            Self::ToSource | Self::ToWork | Self::ToOutput | Self::ToScreen => shader!("scale"),
             Self::Denoise => shader!("denoise"),
             Self::Blend | Self::BlendSteady => shader!("blend"),
-            Self::SmoothEdges => shader!("smooth"),
             Self::Deband => shader!("deband"),
-            Self::Present => shader!("present"),
+            Self::Sharpness | Self::Color | Self::Present => shader!("present"),
         }
     }
 }

@@ -1,5 +1,6 @@
 //! The rules of the application. Nothing here touches a file, a socket, the GPU or the screen.
 
+pub mod chain_advice;
 pub mod cost;
 pub mod frame_budget;
 pub mod history;

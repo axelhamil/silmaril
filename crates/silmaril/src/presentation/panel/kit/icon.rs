@@ -5,15 +5,19 @@ use crate::presentation::panel::theme;
 /// The Lucide icons kept in `lucide-subset.ttf`, by their code in the Lucide font.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Icon {
+    ArrowDown = 0xE042,
+    ArrowUp = 0xE04A,
     Check = 0xE06C,
     ChevronDown = 0xE06D,
     CircleAlert = 0xE077,
     CircleCheck = 0xE226,
     Copy = 0xE09E,
+    GripVertical = 0xE0EB,
     Pencil = 0xE1F9,
     RotateCcw = 0xE148,
     Search = 0xE151,
     Trash = 0xE18E,
+    TriangleAlert = 0xE193,
     Undo = 0xE2A1,
     X = 0xE1B2,
 }

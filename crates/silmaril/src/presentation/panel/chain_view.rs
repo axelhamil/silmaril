@@ -10,27 +10,30 @@ use super::{
         step_card::{StepCard, StepSwitch},
         tooltip::WithTooltip,
     },
+    order_view::{self, Movable},
     rtx_video_view, setting_help, setting_row,
     state::{Intent, PanelState},
     theme::{self, Weight},
 };
 use crate::domain::{
-    cost::Cost, machine::NeuralStanding, setting_catalog::SettingKey, setting_key::Slot, setting_search::search,
-    step::Step,
+    chain_advice, cost::Cost, machine::NeuralStanding, session::StepTime, setting_catalog::SettingKey,
+    setting_key::Slot, setting_search::search, step::Step,
 };
 
 /// Between two settings of the same step.
 const ROW_GAP: f32 = 16.0;
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
-    title(ui, state);
+    // One order for the whole frame, whatever moves meanwhile.
+    let steps = Step::in_order(state.settings.chain);
+    title(ui, state, steps.clone());
     search_row(ui, state);
 
     let query = state.search.trim().to_owned();
     if query.is_empty() {
-        for step in Step::CHAIN {
-            card(ui, step, &step.keys().collect::<Vec<_>>(), state, intents);
-        }
+        let movables: Vec<Movable> =
+            steps.filter_map(|step| card(ui, step, &step.keys().collect::<Vec<_>>(), state, intents)).collect();
+        order_view::follow(ui, &movables, &mut state.settings.chain);
         return;
     }
 
@@ -38,7 +41,11 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     if found.iter().all(|key| key.definition().step == Step::View) {
         nothing_found(ui, &query, state);
     }
-    for step in Step::CHAIN {
+    if found.contains(&SettingKey::Chain) {
+        setting_row::show(ui, SettingKey::Chain, state);
+        ui.add_space(theme::GAP);
+    }
+    for step in steps {
         let keys: Vec<SettingKey> = found.iter().copied().filter(|key| key.definition().step == step).collect();
         if !keys.is_empty() {
             card(ui, step, &keys, state, intents);
@@ -46,23 +53,26 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     }
 }
 
-fn title(ui: &mut Ui, state: &mut PanelState) {
-    let are_open = state.open_steps.len() == Step::CHAIN.len();
+fn title(ui: &mut Ui, state: &mut PanelState, steps: impl Iterator<Item = Step> + Clone) {
+    let are_open = steps.clone().all(|step| state.open_steps.contains(&step));
 
     ui.horizontal(|ui| {
         ui.label(theme::text("Fine tuning", theme::SM, Weight::Semibold));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let (label, help) = if are_open {
-                ("Close all", "Shows the seven steps at a glance.")
+                ("Close all", "Shows the steps at a glance.")
             } else {
                 ("Open all", "Shows every setting of every step.")
             };
             if Button::new(label, Variant::Ghost).small().show(ui).tooltip(help).clicked() {
-                state.open_steps = if are_open { [].into() } else { Step::CHAIN.into() };
+                state.open_steps = if are_open { [].into() } else { steps.collect() };
             }
+            order_view::reset_button(ui, state);
         });
     });
-    ui.label(theme::muted("Optional. The picture goes through these steps, from top to bottom."));
+    ui.label(theme::muted(
+        "Optional. The picture goes through these steps, from top to bottom. Drag a handle to change the order.",
+    ));
 }
 
 fn search_row(ui: &mut Ui, state: &mut PanelState) {
@@ -93,7 +103,14 @@ fn nothing_found(ui: &mut Ui, query: &str, state: &mut PanelState) {
     }
 }
 
-fn card(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, intents: &mut Vec<Intent>) {
+/// Returns the step when it can be moved.
+fn card(
+    ui: &mut Ui,
+    step: Step,
+    keys: &[SettingKey],
+    state: &mut PanelState,
+    intents: &mut Vec<Intent>,
+) -> Option<Movable> {
     let is_searching = !state.search.trim().is_empty();
     let mut settings = state.settings.clone();
     // What prevents DLSS 5 from running, if anything.
@@ -101,9 +118,8 @@ fn card(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
     let idle = (step == Step::Neural).then(|| idle_words(&standing)).flatten();
     let cost = if idle.is_some() { Cost::None } else { step.cost(&settings) };
     let changed = step.changed(&settings);
-    let measured =
-        state.session.as_ref().map(|session| session.neural_ms).filter(|ms| step == Step::Neural && *ms > 0.0);
-    let cost_text = measured.map_or_else(|| cost_words(cost).to_owned(), |ms| format!("{ms:.1} ms"));
+    let time = state.session.as_ref().and_then(|session| session.times.as_ref()).map(|times| times.of(step));
+    let cost_text = time.filter(|_| cost != Cost::None).map_or_else(|| cost_words(cost).to_owned(), time_words);
     let stands_in = (step == Step::Upscale && state.rtx_video_problem().is_some()).then_some("FSR 1 stands in");
     let summary = idle.or(stands_in).map_or_else(|| step.summary(&settings), str::to_owned);
     let switch = step.switch().and_then(|key| {
@@ -114,7 +130,9 @@ fn card(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
         Some(StepSwitch { value, label: key.definition().label, is_enabled: help.obstacle.is_none(), help })
     });
 
-    let position = Step::CHAIN.iter().position(|other| *other == step).unwrap_or_default();
+    let chain = state.settings.chain;
+    let block = step.block().filter(|_| !is_searching);
+    let position = Step::in_order(chain).position(|other| other == step).unwrap_or_default();
     let card = StepCard {
         number: position + 1,
         title: step.words().title,
@@ -123,21 +141,30 @@ fn card(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
         changes: (changed > 0).then(|| format!("{changed} changed")),
         is_on: step.is_on(&state.settings) && idle.is_none(),
         is_open: is_searching || state.open_steps.contains(&step),
-        is_last: is_searching || position + 1 == Step::CHAIN.len(),
-        help: setting_help::of_step(step, cost),
+        is_last: is_searching || step == Step::Output,
+        is_in_movable_list: !is_searching,
+        grip: block.map(|block| order_view::grip(block, chain)),
+        warning: step
+            .block()
+            .filter(|_| idle.is_none())
+            .and_then(|block| chain_advice::warning(block, &state.settings)),
+        help: setting_help::of_step(step, cost, time),
         switch,
     };
     // The switch works on a copy, given back before the rows change anything.
     let switched = step.switch();
     let before = state.settings.clone();
-    let is_toggled = card.show(ui, |ui| body(ui, step, keys, state, intents));
+    let shown = card.show(ui, |ui| body(ui, step, keys, state, intents));
     if let Some(key) = switched.filter(|key| key.value_text(&settings) != key.value_text(&before)) {
         let _ = key.write_text(&mut state.settings, &key.value_text(&settings));
     }
 
-    if is_toggled && !is_searching && !state.open_steps.remove(&step) {
+    if shown.is_toggled && !is_searching && !state.open_steps.remove(&step) {
         state.open_steps.insert(step);
     }
+
+    let (block, grip) = block.zip(shown.grip)?;
+    Some(Movable { block, place: shown.place, grip })
 }
 
 fn idle_words(standing: &NeuralStanding) -> Option<&'static str> {
@@ -147,6 +174,13 @@ fn idle_words(standing: &NeuralStanding) -> Option<&'static str> {
         NeuralStanding::MissingNetwork(_) => Some("This network is not in your model"),
         NeuralStanding::Stopped(_) => Some("Stopped"),
         _ => None,
+    }
+}
+
+fn time_words(time: StepTime) -> String {
+    match time {
+        StepTime::Own(ms) => format!("{ms:.1} ms"),
+        StepTime::WithOutput => "in Output".to_owned(),
     }
 }
 
@@ -174,6 +208,7 @@ fn body(ui: &mut Ui, step: Step, keys: &[SettingKey], state: &mut PanelState, in
 }
 
 fn reset_row(ui: &mut Ui, step: Step, state: &mut PanelState) {
+    let is_searching = !state.search.trim().is_empty();
     let has_changes = step.changed(&state.settings) > 0;
     let help = if has_changes {
         "Puts the default values of this step back. Undo cancels it."
@@ -181,10 +216,15 @@ fn reset_row(ui: &mut Ui, step: Step, state: &mut PanelState) {
         "Every setting of this step already has its default value."
     };
 
-    ui.add_enabled_ui(has_changes, |ui| {
-        let label = format!("Reset {}", step.words().title);
-        if Button::new(&label, Variant::Outline).small().show(ui).tooltip(help).clicked() {
-            step.reset(&mut state.settings);
+    ui.horizontal(|ui| {
+        ui.add_enabled_ui(has_changes, |ui| {
+            let label = format!("Reset {}", step.words().title);
+            if Button::new(&label, Variant::Outline).small().show(ui).tooltip(help).clicked() {
+                step.reset(&mut state.settings);
+            }
+        });
+        if let Some(block) = step.block().filter(|_| !is_searching) {
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| order_view::move_buttons(ui, block, state));
         }
     });
 }

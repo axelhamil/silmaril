@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use crate::gpu::{Gpu, interop};
 use crate::layout::Size;
 use crate::passes::{ComputePass, DrawPass, Passes};
-use crate::timer::Timer;
+use crate::timer::{Stage, Timer};
 
 /// Records the passes of one frame, over several submissions when the network runs in the middle.
 pub(crate) struct Recorder<'a> {
@@ -78,6 +78,19 @@ impl<'a> Recorder<'a> {
             pass.set_bind_group(index, *group, &[]);
         }
         pass.dispatch_workgroups(size.0.div_ceil(8), size.1.div_ceil(8), 1);
+    }
+
+    /// What is recorded next belongs to `stage`.
+    pub fn enter(&mut self, stage: Stage) {
+        if let Some(timer) = &mut self.timer {
+            timer.enter(stage);
+        }
+    }
+
+    pub fn add_engine_time(&mut self, label: &'static str, elapsed: Duration) {
+        if let Some(timer) = &mut self.timer {
+            timer.add_engine(label, elapsed);
+        }
     }
 
     /// For the copies, which are not passes.

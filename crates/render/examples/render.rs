@@ -142,7 +142,6 @@ impl Report {
     fn add(&mut self, renderer: &Renderer) {
         let stats = renderer.stats();
         self.costs.entry("= total").or_default().push(stats.total_ms);
-        self.costs.entry("network").or_default().push(stats.neural_ms);
         for timing in renderer.timings() {
             self.costs.entry(timing.label).or_default().push(timing.ms);
         }

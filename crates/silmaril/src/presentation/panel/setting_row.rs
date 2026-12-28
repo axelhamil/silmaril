@@ -17,6 +17,7 @@ use super::{
     },
     setting_help,
     state::PanelState,
+    theme::{self, Weight},
 };
 use crate::domain::{
     setting_catalog::SettingKey,
@@ -36,7 +37,7 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
         help: setting_help::of_setting(key, state),
         room: match slot {
             Slot::Toggle(_) => Room::End(switch::WIDTH as u32),
-            Slot::Choice(_) => Room::Full,
+            Slot::Choice(_) | Slot::Order(_) => Room::Full,
             _ => Room::Half,
         },
     };
@@ -50,6 +51,10 @@ pub fn show(ui: &mut Ui, key: SettingKey, state: &mut PanelState) {
                 Slot::Count(value, range) => count(ui, key, value, range),
                 Slot::Limit(value, _, scale) => limit(ui, key, value, scale),
                 Slot::Choice(value) => choice(ui, key, value, state),
+                Slot::Order(_) => {
+                    ui.label(theme::text(key.shown_value(&state.settings), theme::SM, Weight::Regular));
+                    Vec::new()
+                }
             })
         })
         .inner;

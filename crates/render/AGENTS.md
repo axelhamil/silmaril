@@ -11,6 +11,7 @@
 
 ## Picture
 
+- No block may count on its place: `plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`UpscalerState`).
 - FSR 1 is ported MIT code: its notice (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.

@@ -48,8 +48,9 @@ bind = SUPER, F11, exec, silmaril compare
 
 La carte du haut dit ce qui se passe : l'effet, DLSS 5, et le temps d'une image face au temps permis. Au-delà, des images sont sautées. Pendant que l'effet tourne, **Result**, **Before and after** et **Original** choisissent ce que vous regardez.
 
-**Fine tuning** est facultatif. Ses 7 étapes suivent l'image : source, nettoyage, DLSS 5, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
+**Fine tuning** est facultatif. Ses étapes suivent l'image, de haut en bas : source, bruit, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
 
+- Glissez une étape par sa poignée pour changer le moment où elle passe. Les flèches haut et bas font de même quand la poignée a le focus, tout comme les 2 boutons fléchés d'une étape ouverte. La source reste première et la sortie dernière. Une ligne sous une étape prévient d'un ordre moins beau ou plus coûteux ; **Reset order** revient à l'ordre par défaut.
 - Survolez un élément, ou atteignez-le avec Tab, pour lire ce qu'il fait, ce que donnent plus et moins, son coût, sa valeur par défaut et celle conseillée. Un contrôle désactivé dit pourquoi.
 - Une barre à gauche marque un réglage qui n'est pas à sa valeur par défaut. La flèche à côté le remet, et chaque étape a sa propre remise à zéro.
 - `Ctrl Z` ou la flèche du haut annule le dernier changement. `Ctrl F` va à la recherche. Sous macOS, c'est `Cmd`.
@@ -67,6 +68,8 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | `source-height` | `none`, 144 à 4320 | 1080 | Hauteur à laquelle l'image est d'abord ramenée : mettez la vraie hauteur de la vidéo. `none` garde la capture telle quelle |
 | `upscaler` | `fsr`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `bilinear` sert à comparer |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Réseau de RTX Video. `clean` est pour les sources sans défaut de compression |
+| `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
+| `chain` | `denoise`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set chain denoise,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `chain = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
 
 ### Neuronal
@@ -82,7 +85,7 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
 | `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
 | `neural.passes` | 1 à 4 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
-| `neural.work-size` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : environ 3 fois plus lent sur une vidéo 4K. L'image elle-même n'est jamais réduite |
+| `neural.work-size` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : environ 3 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |
 | `neural.work-scale` | 0.25 à 1 | 1 | Part de cette taille. Plus bas, plus rapide. NVIDIA reste entre 0,5 et 1 |
 | `neural.local-tone` | -1 à 1 | 1 | Conditionnement du réseau : lumière |
 | `neural.local-structure` | 0 à 1 | 1 | Conditionnement du réseau : détail |
@@ -94,9 +97,8 @@ De 0 à 1. À 0, la passe ne tourne pas.
 
 | Réglage | Défaut | Ce qu'il fait |
 | --- | --- | --- |
-| `detail.sharpness` | 0.6 | Accentue la netteté de l'image finale (RCAS) |
-| `detail.denoise` | 0 | Retire le bruit de compression avant le réseau |
-| `detail.edge-smoothing` | 0 | Adoucit l'escalier sur les bords |
+| `detail.sharpness` | 0.6 | Accentue la netteté de l'image (RCAS) |
+| `detail.denoise` | 0 | Retire le bruit de compression |
 | `detail.deband` | 0 | Cache les bandes des dégradés |
 | `detail.grain` | 0 | Ajoute du grain de film |
 
@@ -121,10 +123,10 @@ De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (c
 | Cinema | le réseau complet, retenu, avec du grain, moins de bandes et une image plus chaude |
 | Animation | les dessins animés : peu de réseau, des traits nets, des aplats lisses |
 | Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, comme sur les [images avant et après](../README.fr.md#avant-et-après) |
-| Old video | les sources de faible qualité : bruit, bords et bandes nettoyés d'abord |
+| Old video | les sources de faible qualité : bruit et bandes retirés |
 | Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
 
-Ils gardent votre limite d'images et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse. Enregistrez les vôtres sous n'importe quel autre nom.
+Ils remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse. Enregistrez les vôtres sous n'importe quel autre nom.
 
 ## Fichiers
 

@@ -1,8 +1,9 @@
 use std::ops::RangeInclusive;
 
-use silmaril_settings::{Choice, Settings};
+use silmaril_settings::{Block, Chain, Choice, Settings};
 
 pub use super::setting_catalog::SettingKey;
+use super::step::Step;
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum SettingError {
@@ -22,6 +23,7 @@ pub enum Slot<'a> {
     /// A number, or nothing when the setting follows the source.
     Limit(&'a mut Option<u32>, RangeInclusive<u32>, &'static Scale),
     Choice(&'a mut dyn Choice),
+    Order(&'a mut Chain),
 }
 
 /// How a limit is shown.
@@ -88,7 +90,7 @@ impl SettingKey {
             Slot::Amount(value, _) => *value == 0.0,
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
-            Slot::Count(..) | Slot::Choice(_) => false,
+            Slot::Count(..) | Slot::Choice(_) | Slot::Order(_) => false,
         }
     }
 
@@ -107,6 +109,7 @@ impl SettingKey {
             (Slot::Amount(value, _), Slot::Amount(default, _)) => *value = *default,
             (Slot::Count(value, _), Slot::Count(default, _)) => *value = *default,
             (Slot::Limit(value, ..), Slot::Limit(default, ..)) => *value = *default,
+            (Slot::Order(value), Slot::Order(default)) => *value = *default,
             (Slot::Choice(value), Slot::Choice(default)) => {
                 value.select(default.selected().name);
             }
@@ -128,6 +131,7 @@ impl Slot<'_> {
             Self::Limit(value, ..) if text == NO_LIMIT => **value = None,
             Self::Limit(value, range, _) => **value = Some(parse_count(text, range)?),
             Self::Choice(value) => value.select(text)?,
+            Self::Order(value) => **value = parse_order(text)?,
         }
 
         Some(())
@@ -141,6 +145,7 @@ impl Slot<'_> {
             Self::Count(value, _) => value.to_string(),
             Self::Limit(value, ..) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
             Self::Choice(value) => value.selected().name.to_owned(),
+            Self::Order(value) => joined(value.blocks().map(Block::name)),
         }
     }
 
@@ -152,6 +157,7 @@ impl Slot<'_> {
             Self::Count(value, _) => value.to_string(),
             Self::Limit(value, _, scale) => scale.shown(**value),
             Self::Choice(value) => value.selected().label.to_owned(),
+            Self::Order(value) => joined(value.blocks().map(|block| Step::of(block).words().title)),
         }
     }
 
@@ -167,6 +173,7 @@ impl Slot<'_> {
                 let names: Vec<&str> = value.options().iter().map(|option| option.name).collect();
                 format!("one of {}", names.join(", "))
             }
+            Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
         }
     }
 }
@@ -183,6 +190,16 @@ pub fn shown_share(value: f32, range: &RangeInclusive<f32>) -> String {
     let sign = if *range.start() < 0.0 && percent > 0 { "+" } else { "" };
 
     format!("{sign}{percent}%")
+}
+
+fn joined<'a>(names: impl Iterator<Item = &'a str>) -> String {
+    names.collect::<Vec<_>>().join(", ")
+}
+
+/// A misspelled name is refused here, where someone can correct it. A block left out goes back to its default place.
+fn parse_order(text: &str) -> Option<Chain> {
+    let blocks: Option<Vec<Block>> = text.split(',').map(|name| Block::named(name.trim())).collect();
+    blocks.map(Chain::repaired)
 }
 
 fn parse_toggle(text: &str) -> Option<bool> {
@@ -217,6 +234,19 @@ mod tests {
         names.sort();
 
         assert_eq!(paths, names);
+    }
+
+    #[test]
+    fn an_order_is_typed_as_a_list_of_names() {
+        let mut settings = Settings::default();
+
+        SettingKey::Chain.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
+        assert_eq!(SettingKey::Chain.value_text(&settings), "denoise, upscale, sharpness, color, neural, deband");
+        assert!(!SettingKey::Chain.is_default(&settings));
+        assert!(SettingKey::Chain.write_text(&mut settings, "denoise,uspcale").is_err());
+
+        SettingKey::Chain.reset(&mut settings);
+        assert_eq!(settings, Settings::default());
     }
 
     /// The panel and the settings file must agree on what is in range.

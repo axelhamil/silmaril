@@ -24,7 +24,8 @@
 - The look is shadcn/ui, "nova" style, neutral dark theme. Its values come from the shadcn/ui source and live in `panel/theme.rs`: no color, radius or text size in a widget.
 - `panel/kit` holds the components and knows nothing about Silmaril: a view passes texts and values in, and reads back what was clicked.
 - A new setting takes its field in `silmaril-settings` and one entry in `domain/setting_catalog.rs`: the command line, its step, the search, the reset, the tooltip and the tests follow. A new filter takes its entry in `choice.rs`. No word about a setting in a view.
-- `domain/step.rs` holds the steps, in the order the picture goes through them. Keep it true to the order of the renderer.
+- `domain/step.rs` holds the steps. Those with a `Block` can be moved: their order is the `chain` setting, never a list of the panel. A new block takes its step there, and its warning, if any, in `domain/chain_advice.rs`.
+- A step card is drawn under an id of its own, not of its place: the focus and the animations must follow a step that moves.
 - Every control ends with `.tooltip(...)`, which also sets its accessible description: the test `every_control_has_a_tooltip` reads that. What a control needs before it works comes from `domain/machine.rs`, shown first in the tooltip.
 - Start and Stop are the only on and off. `enabled` and `compare` are shown as one choice of what to look at.
 - A figure or a message that changes while the panel is looked at keeps its height, so that nothing moves under the pointer.

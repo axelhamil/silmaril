@@ -5,7 +5,7 @@ use std::{env, path::PathBuf};
 
 use egui::{Key, Vec2, accesskit::Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use silmaril_settings::{Network, Settings, Upscaler};
+use silmaril_settings::{Block, Chain, Network, OutputSize, Settings, Upscaler};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -17,7 +17,7 @@ use crate::domain::{
     history::History,
     machine::{Machine, RtxVideoPackage},
     preset::PresetName,
-    session::{Phase, SessionStatus},
+    session::{Phase, SessionStatus, StepTime, StepTimes},
     step::Step,
 };
 
@@ -51,6 +51,16 @@ fn running() -> PanelState {
         total_ms: 6.3,
         source: (1920, 1080),
         output: (3840, 2160),
+        times: Some(StepTimes {
+            source_ms: 0.1,
+            blocks: vec![
+                (Block::Neural, StepTime::Own(5.1)),
+                (Block::Upscale, StepTime::Own(0.8)),
+                (Block::Sharpness, StepTime::WithOutput),
+                (Block::Color, StepTime::WithOutput),
+            ],
+            output_ms: 0.3,
+        }),
         ..SessionStatus::default()
     };
 
@@ -103,6 +113,18 @@ fn shots() -> Vec<Shot> {
     let mut first = ready();
     first.machine.imported.clear();
     first.is_guided = true;
+
+    let mut reordered = tuned();
+    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Denoise, Block::Deband];
+    reordered.settings.chain = Chain::repaired(order);
+    reordered.settings.color.warmth = 0.2;
+    reordered.settings.output_size = OutputSize::Lines1440;
+    if let Some(times) = reordered.session.as_mut().and_then(|session| session.times.as_mut()) {
+        times.blocks = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural]
+            .into_iter()
+            .zip([0.1, 0.1, 0.5, 5.1].map(StepTime::Own))
+            .collect();
+    }
 
     let upscale = |install| PanelState { open_steps: [Step::Upscale].into(), rtx_video_install: install, ..tuned() };
     let mut rtx_video = upscale(Installation::Idle);
@@ -179,6 +201,18 @@ fn shots() -> Vec<Shot> {
             act: |panel| scroll_to(panel, "Method"),
         },
         Shot { name: "21-rtx-video", state: rtx_video, act: |panel| scroll_to(panel, "Reset Upscale") },
+        Shot { name: "22-order", state: reordered, act: |panel| scroll_to(panel, "Move Sharpness") },
+        Shot {
+            name: "23-order-dragging",
+            state: tuned(),
+            act: |panel| {
+                scroll_to(panel, "Output");
+                panel.drag_at(panel.get_by_label("Move DLSS 5").rect().center());
+                panel.run_steps(2);
+                panel.hover_at(panel.get_by_label("Move Sharpness").rect().center() - vec2(0.0, 12.0));
+                panel.run_steps(20);
+            },
+        },
     ]
 }
 

@@ -22,10 +22,6 @@ fn load_unit(at: vec2i) -> vec3f {
 
 fn sharpen(at: vec2i) -> vec3f {
   let e = load_unit(at);
-  if (params.sharpness == 0.0) {
-    return e;
-  }
-
   let b = load_unit(at + vec2i(0, -1));
   let d = load_unit(at + vec2i(-1, 0));
   let f = load_unit(at + vec2i(1, 0));
@@ -95,7 +91,12 @@ fn dither(color: vec3f, at: vec2f) -> vec3f {
 }
 
 fn result(at: vec2f) -> vec3f {
-  var color = sharpen(vec2i(at));
+  var color = vec3f(0.0);
+  if (params.sharpened != 0u) {
+    color = sharpen(vec2i(at));
+  } else {
+    color = clamp(resample(picture, at, params.rect_size), vec3f(0.0), vec3f(1.0));
+  }
   if (params.graded != 0u) {
     color = grade(color);
   }
@@ -135,6 +136,16 @@ fn with_text(color: vec3f, position: vec2f) -> vec3f {
     return color;
   }
   return select(color * 0.3, vec3f(1.0), glyph_covers(at));
+}
+
+@fragment
+fn sharpness(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  return vec4f(sharpen(vec2i(position.xy)), 1.0);
+}
+
+@fragment
+fn color(@builtin(position) position: vec4f) -> @location(0) vec4f {
+  return vec4f(grade(load_unit(vec2i(position.xy))), 1.0);
 }
 
 @fragment

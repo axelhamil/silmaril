@@ -5,13 +5,13 @@ use std::{
 };
 
 use silmaril_platform::Event;
-use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
-use silmaril_settings::Settings;
+use silmaril_render::{Gpu, NeuralState, Renderer, Stage, UpscalerState};
+use silmaril_settings::{Block, Settings};
 
 use super::{fps_meter::FpsMeter, frame_pacer::FramePacer, held_frame::HeldFrame, screen::Screen};
 use crate::{
     application::live_session::{Command, LiveSession},
-    domain::session::{Phase, SessionStatus},
+    domain::session::{Phase, SessionStatus, StepTime, StepTimes},
     infrastructure::{model_folder::ModelFolder, rtx_video_folder::RtxVideoFolder},
 };
 
@@ -222,8 +222,29 @@ impl<'a> FrameLoop<'a> {
             is_neural_loading: neural == NeuralState::Building,
             neural_off: neural_off(neural),
             upscaler_off: upscaler_off(self.renderer.upscaler_state()),
+            times: step_times(&self.renderer),
         });
     }
+}
+
+fn step_times(renderer: &Renderer) -> Option<StepTimes> {
+    let timings = renderer.timings();
+    if timings.is_empty() {
+        return None;
+    }
+
+    let spent = |stage| timings.iter().filter(|timing| timing.stage == stage).map(|timing| timing.ms).sum::<f32>();
+    let block_time = |block| {
+        let is_with_output = renderer.blocks_in_output().contains(&block);
+        let time = if is_with_output { StepTime::WithOutput } else { StepTime::Own(spent(Stage::Block(block))) };
+        (block, time)
+    };
+
+    Some(StepTimes {
+        source_ms: spent(Stage::Source),
+        blocks: Block::ALL.map(block_time).to_vec(),
+        output_ms: spent(Stage::Output),
+    })
 }
 
 /// Why the neural pass does not run although the settings ask for it.

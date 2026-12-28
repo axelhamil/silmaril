@@ -1,9 +1,11 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
+mod chain;
 mod choice;
 
 use serde::{Deserialize, Serialize};
 
+pub use chain::{Block, Chain};
 pub use choice::{Choice, ChoiceOption};
 
 /// The look the network was taught to give.
@@ -65,6 +67,32 @@ pub enum WorkSize {
     Source,
 }
 
+/// How many lines the picture is enlarged to at most. The screen stretches it the rest of the way.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum OutputSize {
+    /// The size it is shown at.
+    #[default]
+    #[serde(rename = "screen")]
+    Screen,
+    #[serde(rename = "2160")]
+    Lines2160,
+    #[serde(rename = "1440")]
+    Lines1440,
+    #[serde(rename = "1080")]
+    Lines1080,
+}
+
+impl OutputSize {
+    pub fn lines(self) -> Option<u32> {
+        match self {
+            Self::Screen => None,
+            Self::Lines2160 => Some(2160),
+            Self::Lines1440 => Some(1440),
+            Self::Lines1080 => Some(1080),
+        }
+    }
+}
+
 /// A missing field takes its default, so an older file always loads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -73,9 +101,12 @@ pub struct Settings {
     pub enabled: bool,
     /// Height the frame is brought down to before anything else: the real height of the video. `None` keeps the capture.
     pub source_height: Option<u32>,
+    /// The order of the blocks between the source and the output.
+    pub chain: Chain,
     pub upscaler: Upscaler,
     /// Only for [`Upscaler::RtxVideo`].
     pub rtx_video_quality: VideoQuality,
+    pub output_size: OutputSize,
     /// Frames per second to process at most. `None` follows the source.
     pub frame_limit: Option<u32>,
     pub neural: Neural,
@@ -117,10 +148,8 @@ pub struct Neural {
 pub struct Detail {
     /// RCAS strength, 0..=1. 0 skips the pass.
     pub sharpness: f32,
-    /// Removes compression noise before the network, 0..=1. 0 skips the pass.
+    /// Removes compression noise, 0..=1. 0 skips the pass.
     pub denoise: f32,
-    /// Smooths the staircase on edges, 0..=1. 0 skips the pass.
-    pub edge_smoothing: f32,
     /// Hides the banding of flat gradients, 0..=1. 0 skips the pass.
     pub deband: f32,
     /// Film grain, 0..=1.
@@ -155,8 +184,10 @@ impl Default for Settings {
         Self {
             enabled: true,
             source_height: Some(1080),
+            chain: Chain::default(),
             upscaler: Upscaler::default(),
             rtx_video_quality: VideoQuality::default(),
+            output_size: OutputSize::default(),
             frame_limit: None,
             neural: Neural::default(),
             detail: Detail::default(),
@@ -188,7 +219,7 @@ impl Default for Neural {
 
 impl Default for Detail {
     fn default() -> Self {
-        Self { sharpness: 0.6, denoise: 0.0, edge_smoothing: 0.0, deband: 0.0, grain: 0.0 }
+        Self { sharpness: 0.6, denoise: 0.0, deband: 0.0, grain: 0.0 }
     }
 }
 
@@ -220,7 +251,6 @@ impl Settings {
 
         fix(&mut self.detail.sharpness, 0.0, 1.0, default.detail.sharpness);
         fix(&mut self.detail.denoise, 0.0, 1.0, 0.0);
-        fix(&mut self.detail.edge_smoothing, 0.0, 1.0, 0.0);
         fix(&mut self.detail.deband, 0.0, 1.0, 0.0);
         fix(&mut self.detail.grain, 0.0, 1.0, 0.0);
 

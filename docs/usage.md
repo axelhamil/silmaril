@@ -48,8 +48,9 @@ bind = SUPER, F11, exec, silmaril compare
 
 The card at the top says what happens now: the effect, DLSS 5, and the time of a frame against the time it may take. Over it, frames are skipped. While the effect runs, **Result**, **Before and after** and **Original** choose what you look at.
 
-**Fine tuning** is optional. Its 7 steps follow the picture: source, clean up, DLSS 5, upscale, sharpness, color, output. A filled number means that the step is on. The search also finds a setting by what you see, such as `stripes` or `skin`.
+**Fine tuning** is optional. Its steps follow the picture, from top to bottom: source, denoise, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
+- Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
 - Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
 - A bar on the left marks a setting that is not at its default. The arrow beside it resets it, and each step has its own reset.
 - `Ctrl Z` or the arrow at the top takes the last change back. `Ctrl F` goes to the search. On macOS, it is `Cmd`.
@@ -67,6 +68,8 @@ Change them in the control panel, on the command line or in the settings file. T
 | `source-height` | `none`, 144 to 4320 | 1080 | Height the picture is brought down to first: set the real height of the video. `none` keeps the capture as it is |
 | `upscaler` | `fsr`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `bilinear` is there to compare |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Network of RTX Video. `clean` is for sources without compression artifacts |
+| `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
+| `chain` | `denoise`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set chain denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `chain = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 
 ### Neural
@@ -82,7 +85,7 @@ These need [the model](model.md).
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
 | `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
 | `neural.passes` | 1 to 4 | 1 | Runs the network again on its own result; each pass costs as much as the first |
-| `neural.work-size` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: about 3 times slower on a 4K video. The picture itself is never reduced |
+| `neural.work-size` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: about 3 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
 | `neural.work-scale` | 0.25 to 1 | 1 | Share of the work size. Lower is faster. NVIDIA stays between 0.5 and 1 |
 | `neural.local-tone` | -1 to 1 | 1 | Conditioning of the network: light |
 | `neural.local-structure` | 0 to 1 | 1 | Conditioning of the network: detail |
@@ -94,9 +97,8 @@ From 0 to 1. At 0, the pass does not run.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `detail.sharpness` | 0.6 | Sharpens the final picture (RCAS) |
-| `detail.denoise` | 0 | Removes compression noise before the network |
-| `detail.edge-smoothing` | 0 | Softens the staircase on edges |
+| `detail.sharpness` | 0.6 | Sharpens the picture (RCAS) |
+| `detail.denoise` | 0 | Removes compression noise |
 | `detail.deband` | 0 | Hides the bands in flat gradients |
 | `detail.grain` | 0 | Adds film grain |
 
@@ -119,12 +121,12 @@ From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturat
 | Natural | the defaults |
 | Sharp | more detail and a little more contrast |
 | Cinema | the full network, held back, with grain, less banding and a warmer picture |
-| Animation | cartoons and anime: little network, clean lines, smooth flat areas |
+| Animation | cartoons and anime: little network, crisp lines, smooth flat areas |
 | Old CGI | early 2000s effects: the full network at full strength and full sharpness, as in the [before and after pictures](../README.md#before-and-after) |
-| Old video | low quality sources: noise, edges and banding cleaned first |
+| Old video | low quality sources: noise and banding removed |
 | Performance | the network at half its usual size: 540 lines, on a 4K video too |
 
-They keep your frame limit and your video height, except Old CGI, which raises a lower height to 1080. Save your own under any other name.
+They put the steps back in the default order. They keep your frame limit, your output size and your video height, except Old CGI, which raises a lower height to 1080. Save your own under any other name.
 
 ## Files
 
