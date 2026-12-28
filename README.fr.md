@@ -34,6 +34,8 @@
 
 Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique.
 
+À mon goût, DLSS 5 apporte bien plus qu'il n'enlève. La direction artistique est respectée la plupart du temps, et sur les vieux films on dirait presque le rendu natif. Les puristes ne seront peut-être pas d'accord, et c'est normal : tout se règle, et l'effet se coupe en un clic.
+
 <p align="center">
   <img src="assets/bar-gollum.webp" alt="Gollum de jour, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite ; rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
 </p>
@@ -69,6 +71,12 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 </p>
 
 > On dirait qu'on passe d'un film des années 70 à un 70 mm d'aujourd'hui.
+
+<p align="center">
+  <img src="assets/bar-2001-bowman.webp" alt="Bowman derrière sa visière, une barre balaie l'image : l'original à sa gauche, Silmaril à sa droite" width="100%">
+</p>
+
+> Pores, ridules et sourcils gagnent en relief sous les reflets. La peau devient plus dure et plus grise.
 
 **[Voir les 29 comparaisons dans la galerie](docs/gallery.fr.md)**, film par film.
 
@@ -225,6 +233,7 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, et *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
 - *Star Wars* : *L'Empire contre-attaque*, *La Menace fantôme* et *La Revanche des Sith*, © Lucasfilm Ltd.
 - *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
+- *2001 : L'Odyssée de l'espace*, © 1968 Turner Entertainment Co.
 
 Les images avant et après sont des plans recadrés de ces films. Elles ne sont pas couvertes par la licence MIT, les films ne sont pas affiliés à ce projet, et une image est retirée à la demande de son ayant droit.
 

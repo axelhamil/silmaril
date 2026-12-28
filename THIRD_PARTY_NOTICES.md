@@ -66,5 +66,6 @@ The before and after pictures in `assets/` are frames of the films below, shown 
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, and *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
 - *Star Wars*: *The Empire Strikes Back*, *The Phantom Menace* and *Revenge of the Sith*, © Lucasfilm Ltd.
 - *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
+- *2001: A Space Odyssey*, © 1968 Turner Entertainment Co.
 
 The icon, `packaging/silmaril.svg`, is the tengwa silmë, [Tengwa silme.svg](https://commons.wikimedia.org/wiki/File:Tengwa_silme.svg) by Tasnu Arakun on Wikimedia Commons, in the public domain, drawn from the Tengwar Eldamar font by Måns Björkman. Changes made: recoloured, slightly thickened, placed on a rounded square.

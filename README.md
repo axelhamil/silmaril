@@ -34,6 +34,8 @@
 
 What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. The modelling clay look goes away, and so does the shiny, smeared, VHS-like layer over the picture. Gollum gets real skin, wrinkles and shadows, almost like an actor in makeup, and at night he is far scarier. To our eyes, it makes the film more dramatic.
 
+For my taste, DLSS 5 adds far more than it takes away. The art direction is respected most of the time, and on old films it almost looks like the native picture. Purists may not agree, and that is fine: everything can be adjusted, and the effect turns off in one click.
+
 <p align="center">
   <img src="assets/bar-gollum.webp" alt="Gollum in daylight, a bar sweeps across the picture: original on its left, Silmaril on its right; deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
 </p>
@@ -69,6 +71,12 @@ What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off earl
 </p>
 
 > It feels like going from a 70s film to a 70 mm print of today.
+
+<p align="center">
+  <img src="assets/bar-2001-bowman.webp" alt="Bowman behind his visor, a bar sweeps across the picture: original on its left, Silmaril on its right" width="100%">
+</p>
+
+> Pores, fine lines and eyebrows stand out under the reflections. The skin gets harsher and greyer.
 
 **[See all 29 comparisons in the gallery](docs/gallery.md)**, film by film.
 
@@ -225,6 +233,7 @@ Start with the [development guide](docs/development.md); [docs/README.md](docs/R
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, and *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
 - *Star Wars*: *The Empire Strikes Back*, *The Phantom Menace* and *Revenge of the Sith*, © Lucasfilm Ltd.
 - *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
+- *2001: A Space Odyssey*, © 1968 Turner Entertainment Co.
 
 The before and after pictures are cropped frames of these films. They are not covered by the MIT license, the films are not affiliated with this project, and a picture is removed on request of its rights holder.
 
