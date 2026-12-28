@@ -14,7 +14,8 @@ use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCapture
 use objc2_foundation::NSDefaultRunLoopMode;
 
 use crate::domain::stack::{self, Window};
-use crate::{Event, Mechanism, Platform, Target, WindowInfo, matches, title_or_app};
+use crate::domain::window::{matches, title_or_app};
+use crate::{Event, Mechanism, Platform, Target, WindowInfo};
 use capture::{Capture, Stop};
 use overlay::Overlay;
 

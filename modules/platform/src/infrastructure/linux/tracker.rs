@@ -3,8 +3,9 @@
 use std::os::fd::BorrowedFd;
 use std::time::{Duration, Instant};
 
-use super::ports::{Compositor, Found, View};
-use crate::title_or_app;
+use super::contracts::Compositor;
+use crate::domain::view::{Found, View};
+use crate::domain::window::title_or_app;
 
 /// Some compositors send no event when a window is moved, resized or raised.
 const POLL: Duration = Duration::from_millis(50);

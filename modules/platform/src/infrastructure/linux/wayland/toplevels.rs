@@ -14,7 +14,7 @@ use wayland_protocols_wlr::foreign_toplevel::v1::client::{
 };
 
 use super::{State, Wayland, words};
-use crate::infrastructure::linux::ports::Found;
+use crate::domain::view::Found;
 
 #[derive(Clone, Debug)]
 pub struct Toplevel {

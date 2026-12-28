@@ -11,9 +11,10 @@ use std::rc::Rc;
 use serde::Deserialize;
 
 use self::script::Script;
+use crate::domain::view::{Found, Placement, Rect, View};
+use crate::infrastructure::linux::contracts::{Compositor, Source};
 use crate::infrastructure::linux::pipewire::{Live, Region};
 use crate::infrastructure::linux::portal;
-use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
 use crate::infrastructure::linux::wayland::Link;
 
 pub struct Kwin {

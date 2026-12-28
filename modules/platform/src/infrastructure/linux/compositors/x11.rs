@@ -5,7 +5,8 @@ use std::os::fd::BorrowedFd;
 use anyhow::Context;
 use x11rb::protocol::xproto::{ConnectionExt as _, MapState, Window, WindowClass};
 
-use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
+use crate::domain::view::{Found, Placement, Rect, View};
+use crate::infrastructure::linux::contracts::{Compositor, Source};
 use crate::infrastructure::linux::x11::{Link, WindowSource};
 
 pub struct Desk {

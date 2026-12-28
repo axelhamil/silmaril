@@ -38,7 +38,7 @@ pub use self::toplevels::ManagedToplevel;
 use self::toplevels::Toplevel;
 pub use self::window::PictureWindow;
 use self::window::WindowState;
-use super::ports::Display;
+use super::contracts::Display;
 
 /// Shared by the adapters that live on the same connection. Never borrowed across a call to the session's caller.
 pub type Link = Rc<RefCell<Wayland>>;

@@ -20,7 +20,7 @@ use x11rb::xcb_ffi::XCBConnection;
 use self::canvas::SharedDisplay;
 pub use self::capture::WindowSource;
 pub use self::overlay::StackedOverlay;
-use super::ports::Display;
+use super::contracts::Display;
 
 x11rb::atom_manager! {
     pub Atoms: AtomsCookie {

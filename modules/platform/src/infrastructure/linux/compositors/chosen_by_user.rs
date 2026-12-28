@@ -2,8 +2,9 @@
 
 use std::os::fd::BorrowedFd;
 
+use crate::domain::view::{Found, View};
+use crate::infrastructure::linux::contracts::{Compositor, Source};
 use crate::infrastructure::linux::portal;
-use crate::infrastructure::linux::ports::{Compositor, Found, Source, View};
 
 pub struct ChosenByUser;
 

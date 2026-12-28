@@ -6,9 +6,10 @@ use std::rc::Rc;
 use anyhow::Context;
 
 use super::compositors::{self, ChosenByUser, Desk};
-use super::ports::{Compositor, Display, Found, Placement, Screen};
+use super::contracts::{Compositor, Display, Screen};
 use super::wayland::{LayerOverlay, Link, PictureWindow, Wayland};
 use super::x11::{self, StackedOverlay, X11};
+use crate::domain::view::{Found, Placement};
 use crate::{Mechanism, Target};
 
 pub struct Desktop {

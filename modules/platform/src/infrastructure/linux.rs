@@ -1,4 +1,5 @@
 mod compositors;
+mod contracts;
 mod copies;
 mod desktop;
 mod dmabuf;
@@ -6,7 +7,6 @@ mod duplicates;
 mod mutter;
 mod pipewire;
 mod portal;
-mod ports;
 mod recording;
 mod shared_buffers;
 mod tracker;
@@ -16,10 +16,11 @@ mod x11;
 use std::ops::ControlFlow;
 use std::time::{Duration, Instant};
 
+use self::contracts::{Capture, Display, Screen, Source};
 use self::desktop::Desktop;
-use self::ports::{Capture, Display, Found, Screen, Source};
 pub use self::shared_buffers::Browser;
 use self::tracker::Tracker;
+use crate::domain::view::Found;
 use crate::{Event, Mechanism, Platform, Target, WindowInfo};
 
 const IDLE_AFTER: Duration = Duration::from_millis(50);

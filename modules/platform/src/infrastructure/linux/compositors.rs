@@ -13,7 +13,7 @@ use std::io::{ErrorKind, Read};
 
 pub use self::chosen_by_user::ChosenByUser;
 pub use self::x11::Desk;
-use super::ports::Compositor;
+use super::contracts::Compositor;
 use super::wayland::Link;
 
 /// The most precise one that this desktop offers. `None` when nothing tells where a window is.

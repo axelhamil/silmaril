@@ -13,8 +13,9 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::read_all;
+use crate::domain::view::{Found, Placement, View};
+use crate::infrastructure::linux::contracts::{Compositor, Source};
 use crate::infrastructure::linux::mutter;
-use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Source, View};
 use crate::infrastructure::linux::wayland::Link;
 
 pub struct Niri {

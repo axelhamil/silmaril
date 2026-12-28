@@ -4,7 +4,8 @@ use std::os::fd::BorrowedFd;
 
 use wayland_client::protocol::wl_output::WlOutput;
 
-use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
+use crate::domain::view::{Found, Placement, Rect, View};
+use crate::infrastructure::linux::contracts::{Compositor, Source};
 use crate::infrastructure::linux::wayland::{CosmicWindow, Link, State, ToplevelSource};
 
 pub struct Cosmic {
