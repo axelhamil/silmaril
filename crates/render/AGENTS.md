@@ -1,0 +1,20 @@
+# silmaril-render
+
+## GPU
+
+- A `Renderer` lives on one thread, the one that submits to `gpu.queue`. Only the network build runs elsewhere.
+- On Linux the device is opened by hand (`gpu/vulkan.rs`): queue 0 for wgpu, queue 1 of family 0 for the engine. Without a second queue, the neural pass is unavailable; do not share queue 0.
+- wgpu does not know about the engine's queue: submit and wait before `NeuralPass::run`, and put a memory barrier before what reads its output.
+- An engine that cannot open or run degrades to a picture without it, with a reason for the UI. It never fails the frame.
+- At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the setting to settle.
+- WGSL is prefixed with `shaders/common.wgsl`, whose `Params` must match `params.rs` byte for byte.
+
+## Picture
+
+- A setting at its neutral value records no pass and changes no pixel.
+- FSR 1 is ported MIT code: its notice (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
+
+## Testing
+
+- Tests return early, and pass, without a GPU: green CI proves nothing about the picture. Run them on a real one, with `SILMARIL_MODELS=<imported models folder>` for the network test.
+- `WGPU_VALIDATION=1` reports `StandaloneSpirv-None-10684` at shader creation: it comes from naga, not from our code.
