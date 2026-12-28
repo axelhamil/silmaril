@@ -81,6 +81,10 @@ impl Platform for Session {
         self.screen.size()
     }
 
+    fn title(&self) -> &str {
+        self.tracker.title()
+    }
+
     fn process(&self) -> Option<u32> {
         self.tracker.process()
     }

@@ -67,6 +67,11 @@ pub fn check(target: &Target) -> anyhow::Result<()> {
     imp::check(target)
 }
 
+/// What to call a window: some have no title.
+fn title_or_app<'a>(title: &'a str, app: &'a str) -> &'a str {
+    if title.is_empty() { app } else { title }
+}
+
 /// Contract of [`Session`], implemented once per system.
 pub trait Platform: Sized {
     /// Finds the target and creates the overlay on its screen. Nothing is captured yet.
@@ -80,6 +85,9 @@ pub trait Platform: Sized {
 
     /// Size of the overlay, in physical pixels.
     fn size(&self) -> (u32, u32);
+
+    /// Title the target had when it was found, or its application when it has none.
+    fn title(&self) -> &str;
 
     /// Process of the target, when the system tells.
     fn process(&self) -> Option<u32>;
