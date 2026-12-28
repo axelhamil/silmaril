@@ -196,6 +196,7 @@ The only NVIDIA card tried is an RTX 5070 Ti. Firefox is untested.
   - More settings with wider ranges, and presets by use: YouTube, Twitch, films, sport, animation.
 - **0.2**
   - Frame generation, for smoother motion.
+  - Ready to use packages in each release, installed by opening them, with a step by step guide for each system.
 - **0.2 or 0.3**
   - Windows.
 - **Being studied**

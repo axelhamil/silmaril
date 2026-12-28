@@ -196,6 +196,7 @@ La seule carte NVIDIA essayée est une RTX 5070 Ti. Firefox n'a pas été testé
   - Plus de réglages, avec des bornes plus larges, et des préréglages par usage : YouTube, Twitch, films, sport, animation.
 - **0.2**
   - La génération d'images, pour un mouvement plus fluide.
+  - Des paquets prêts à l'emploi dans chaque release, à installer en les ouvrant, avec un guide pas à pas pour chaque système.
 - **0.2 ou 0.3**
   - Windows.
 - **À l'étude**
