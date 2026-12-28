@@ -26,13 +26,30 @@ impl TomlSettings {
         text.parse()
             .map_err(anyhow::Error::from)
             .and_then(settings_table::into_settings)
-            .with_context(|| format!("{} is not valid", self.path.display()))
+            .with_context(|| self.refusal())
+    }
+
+    fn refusal(&self) -> String {
+        let aside = atomic_file::free_name_aside(&self.path);
+        let name = aside.file_name().unwrap_or_default().display();
+
+        format!("{} is not valid, it is kept as {name} at the next change in the panel", self.path.display())
     }
 
     fn write(&self, settings: &Settings) -> anyhow::Result<()> {
         let table = settings_table::from_settings(settings)?;
+        self.keep_refused_file()?;
 
         atomic_file::write(&self.path, &toml::to_string(&table)?)
+    }
+
+    /// The panel goes on with the defaults when the file is refused: saving them must not lose what the user wrote.
+    fn keep_refused_file(&self) -> anyhow::Result<()> {
+        let Err(reason) = self.read() else { return Ok(()) };
+
+        let aside = atomic_file::keep_aside(&self.path)?;
+        log::warn!("the refused settings are kept in {}: {reason:#}", aside.display());
+        Ok(())
     }
 }
 
@@ -141,5 +158,61 @@ mod tests {
         let error = TomlSettings::new(path).load().expect_err("not TOML").to_string();
 
         assert!(error.contains("settings.toml is not valid"), "{error}");
+    }
+
+    #[test]
+    fn a_refused_file_is_kept_aside_before_the_save() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        let repository = TomlSettings::new(path.clone());
+        let kept = |name: &str| fs::read(folder.path().join(name)).expect("kept aside");
+
+        for refused in [&b"frame-limit = \"first\""[..], b"not UTF-8: \xff"] {
+            fs::write(&path, refused).expect("written");
+            repository.save(&Settings::default()).expect("saved");
+            assert_eq!(repository.load().expect("loaded"), Settings::default());
+        }
+        repository.save(&Settings::default()).expect("saved");
+
+        assert_eq!(kept("settings.toml.invalid"), b"frame-limit = \"first\"");
+        assert_eq!(kept("settings.toml.invalid-2"), b"not UTF-8: \xff");
+        assert_eq!(fs::read_dir(folder.path()).expect("listed").count(), 3);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_refused_file_behind_a_link_is_kept_and_the_link_stays() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let (path, target) = (folder.path().join("settings.toml"), folder.path().join("dotfile.toml"));
+        fs::write(&target, "= broken").expect("written");
+        std::os::unix::fs::symlink(&target, &path).expect("linked");
+
+        TomlSettings::new(path.clone()).save(&Settings::default()).expect("saved");
+
+        assert!(path.is_symlink());
+        assert_eq!(fs::read_to_string(folder.path().join("settings.toml.invalid")).expect("kept"), "= broken");
+    }
+
+    #[test]
+    fn a_refused_file_that_cannot_be_kept_aside_is_not_replaced() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        fs::create_dir(&path).expect("something no one can read as a file");
+
+        let error = TomlSettings::new(path.clone()).save(&Settings::default()).expect_err("refused").to_string();
+
+        assert!(error.contains("cannot keep") && path.is_dir(), "{error}");
+    }
+
+    #[test]
+    fn the_error_says_where_a_refused_file_will_go() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        fs::write(&path, "frame-limit = \"many\"").expect("written");
+        fs::write(folder.path().join("settings.toml.invalid"), "an earlier one").expect("written");
+
+        let error = TomlSettings::new(path).load().expect_err("refused").to_string();
+
+        assert!(error.contains("it is kept as settings.toml.invalid-2 at the next change"), "{error}");
     }
 }

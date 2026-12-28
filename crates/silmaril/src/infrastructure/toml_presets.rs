@@ -82,11 +82,14 @@ fn to_entry(preset: &Preset) -> anyhow::Result<PresetEntry> {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
+    use std::{fs, sync::Arc};
 
     use silmaril_settings::{Settings, SourceHeight};
 
     use super::*;
+    use crate::application::use_cases::{
+        delete_preset::DeletePreset, rename_preset::RenamePreset, save_preset::SavePreset,
+    };
 
     #[test]
     fn presets_come_back_in_order_with_their_settings() {
@@ -112,5 +115,21 @@ mod tests {
         let error = TomlPresets::new(path).load().expect_err("refused").to_string();
 
         assert!(error.contains("built-in"), "{error}");
+    }
+
+    /// The panel keeps a book in memory, but only gives names to these use cases.
+    #[test]
+    fn no_change_of_the_presets_replaces_a_refused_file() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("presets.toml");
+        let refused = "[[preset]]\nname = \"Evening\"\n[preset.settings]\nframe-limit = \"many\"\n";
+        fs::write(&path, refused).expect("written");
+        let presets = Arc::new(TomlPresets::new(path.clone()));
+
+        assert!(SavePreset::new(presets.clone()).execute("Night", Settings::default()).is_err());
+        assert!(RenamePreset::new(presets.clone()).execute("Evening", "Night").is_err());
+        assert!(DeletePreset::new(presets).execute("Evening").is_err());
+
+        assert_eq!(fs::read_to_string(&path).expect("read"), refused);
     }
 }

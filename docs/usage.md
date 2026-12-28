@@ -147,4 +147,4 @@ They put the steps back in the default order. They keep your frame limit, your o
 | RTX Video | `~/.local/share/silmaril/rtx-video/` | not available |
 | Log of the overlay | `~/.local/state/silmaril/overlay.log` | same folder, `overlay.log` |
 
-On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed. A setting missing from the file takes its default.
+On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed. A setting missing from the file takes its default. When `settings.toml` is not valid, the panel starts from the defaults, and its first change keeps your file as `settings.toml.invalid` (then `.invalid-2`, and so on) before writing a new one.

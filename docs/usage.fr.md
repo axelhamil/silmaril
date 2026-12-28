@@ -147,4 +147,4 @@ Ils remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'i
 | RTX Video | `~/.local/share/silmaril/rtx-video/` | non disponible |
 | Journal de la surcouche | `~/.local/state/silmaril/overlay.log` | même dossier, `overlay.log` |
 
-Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés. Un réglage absent du fichier prend sa valeur par défaut.
+Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés. Un réglage absent du fichier prend sa valeur par défaut. Si `settings.toml` n'est pas valide, le panneau part des valeurs par défaut, et son premier changement garde votre fichier sous `settings.toml.invalid` (puis `.invalid-2`, etc.) avant d'en écrire un nouveau.
