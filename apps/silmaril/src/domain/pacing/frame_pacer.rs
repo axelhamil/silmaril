@@ -58,7 +58,9 @@ mod tests {
     fn accepted_per_second(source: u32, limit: Option<u32>) -> usize {
         let start = Instant::now() + Duration::from_secs(1);
         let jitter = [0, 3, -3, 2, -1, 3, -2_i64];
-        let mut pacer = FramePacer::new(limit);
+        let mut pacer = FramePacer::new(None);
+        assert!(pacer.accepts(start));
+        pacer.set_limit(limit);
 
         let accepted = (0..source * 10)
             .filter(|frame| {
@@ -71,10 +73,17 @@ mod tests {
     }
 
     #[test]
-    fn a_limit_holds_despite_the_jitter_of_the_source() {
-        assert_eq!(accepted_per_second(60, Some(30)), 30);
-        assert_eq!(accepted_per_second(60, Some(24)), 24);
-        assert_eq!(accepted_per_second(144, Some(60)), 60);
+    fn a_limit_set_while_running_holds_despite_the_jitter_and_loses_no_frame_under_it() {
+        for (source, limit, accepted) in [
+            (60, Some(30), 30),
+            (60, Some(24), 24),
+            (144, Some(60), 60),
+            (60, None, 60),
+            (30, Some(60), 30),
+            (60, Some(60), 60),
+        ] {
+            assert_eq!(accepted_per_second(source, limit), accepted, "{source} under {limit:?}");
+        }
     }
 
     #[test]
@@ -89,12 +98,5 @@ mod tests {
         assert!(pacer.accepts(at(83)), "its turn is still free");
         assert!(!pacer.accepts(at(125)));
         assert!(pacer.accepts_idle(Some(at(125)), at(225)), "the video is paused");
-    }
-
-    #[test]
-    fn a_source_under_the_limit_loses_no_frame() {
-        assert_eq!(accepted_per_second(60, None), 60);
-        assert_eq!(accepted_per_second(30, Some(60)), 30);
-        assert_eq!(accepted_per_second(60, Some(60)), 60);
     }
 }

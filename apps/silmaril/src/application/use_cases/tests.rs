@@ -12,22 +12,27 @@ use silmaril_settings::{Network, Settings, SettingsRepository};
 use super::{
     diagnose::{Diagnose, Finding},
     dismiss_update::DismissUpdate,
-    doubles::World,
+    doubles::{Overlay, World},
     look_for_update::LookForUpdate,
     take_screenshot::TakeScreenshot,
     toggle_session::ToggleSession,
 };
-use crate::application::error::AppError;
+use crate::application::{error::AppError, ports::session_control::SessionControl};
 
 #[test]
-fn starting_replaces_the_running_overlay() {
+fn starting_replaces_the_running_overlay_and_takes_the_saved_settings() {
     let windows = vec![WindowInfo { title: "YouTube".to_owned(), ..WindowInfo::default() }];
     let world = Arc::new(World { windows, ..World::default() }.with_overlay_on("Twitch"));
+    let mut settings = Settings::default();
+    settings.detail.sharpness = 0.25;
+    world.settings().save(&settings).expect("saved");
 
     world.start().execute(Some("YouTube")).expect("the first overlay makes way");
+    let target = Target::Matching("YouTube".to_owned());
+    assert_eq!(world.overlay(), Some(Overlay { target, settings: settings.clone() }));
 
-    let overlay = world.overlay().expect("an overlay runs");
-    assert_eq!(overlay.target, Target::Matching("YouTube".to_owned()));
+    world.start().execute(None).expect("starts");
+    assert_eq!(world.overlay(), Some(Overlay { target: Target::Focused, settings }));
 }
 
 #[test]
@@ -38,20 +43,6 @@ fn a_window_that_is_not_there_leaves_the_running_overlay_alone() {
     assert!(world.start().execute(Some("nosuch")).is_err());
 
     assert_eq!(world.overlay(), before);
-}
-
-#[test]
-fn starting_without_a_window_takes_the_focused_one_and_the_saved_settings() {
-    let world = Arc::new(World::default());
-    let mut saved = Settings::default();
-    saved.detail.sharpness = 0.25;
-    world.settings().save(&saved).expect("saved");
-
-    world.start().execute(None).expect("starts");
-
-    let overlay = world.overlay().expect("an overlay runs");
-    assert_eq!(overlay.target, Target::Focused);
-    assert_eq!(overlay.settings, saved);
 }
 
 #[test]
@@ -67,7 +58,7 @@ fn toggling_stops_a_running_overlay_then_starts_one() {
 }
 
 #[test]
-fn a_picture_goes_where_it_is_asked_or_into_the_album() {
+fn a_picture_of_the_overlay_goes_where_it_is_asked_or_into_the_album() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
     let take = TakeScreenshot::new(world.clone(), world.clone());
 
@@ -77,15 +68,9 @@ fn a_picture_goes_where_it_is_asked_or_into_the_album() {
     assert!(asked.is_absolute(), "the overlay runs in another folder");
     assert_eq!(album, Path::new("/album/next.png"));
     assert_eq!(world.pictures(), [asked, album]);
-}
 
-#[test]
-fn without_an_overlay_there_is_no_picture_to_take() {
-    let world = Arc::new(World::default());
-
-    let refusal = TakeScreenshot::new(world.clone(), world.clone()).execute(None).err();
-
-    assert!(matches!(refusal, Some(AppError::NothingRuns)));
+    world.stop().expect("stops");
+    assert!(matches!(take.execute(None), Err(AppError::NothingRuns)));
 }
 
 #[test]
@@ -134,55 +119,42 @@ fn announced(world: &Arc<World>, now: SystemTime) -> Option<String> {
 }
 
 #[test]
-fn only_a_newer_release_is_announced() {
+fn only_a_newer_release_is_announced_until_it_is_dismissed() {
     for (release, expected) in [("0.10.0", Some("0.10.0")), ("0.2.0", None), ("0.1.9", None)] {
         let world = Arc::new(World::default());
         world.publish(Some(release));
 
         assert_eq!(announced(&world, SystemTime::now()).as_deref(), expected, "{release}");
     }
-}
 
-#[test]
-fn a_dismissed_release_is_silent_until_a_later_one() {
     let world = Arc::new(World::default());
     let now = SystemTime::now();
     world.publish(Some("0.3.0"));
-    assert!(announced(&world, now).is_some());
-
     DismissUpdate::new(world.clone()).execute("0.3.0".parse().expect("a version")).expect("remembered");
+    assert_eq!(announced(&world, now), None);
     assert_eq!(announced(&world, now + HOUR), None);
-    assert_eq!(announced(&world, now + 25 * HOUR), None);
 
     world.publish(Some("0.3.1"));
-    assert_eq!(announced(&world, now + 50 * HOUR).as_deref(), Some("0.3.1"));
+    assert_eq!(announced(&world, now + 25 * HOUR).as_deref(), Some("0.3.1"));
 }
 
 #[test]
-fn github_is_asked_once_a_day_and_the_answer_is_kept_meanwhile() {
+fn github_is_asked_once_a_day_even_after_a_clock_put_back() {
     let world = Arc::new(World::default());
     let now = SystemTime::now();
     world.publish(Some("0.3.0"));
 
     for later in [Duration::ZERO, HOUR, 23 * HOUR] {
-        assert_eq!(announced(&world, now + later).as_deref(), Some("0.3.0"));
+        assert_eq!(announced(&world, now + later).as_deref(), Some("0.3.0"), "the answer is kept meanwhile");
     }
     assert_eq!(world.release_requests(), 1);
 
     announced(&world, now + 24 * HOUR);
     assert_eq!(world.release_requests(), 2);
-}
 
-#[test]
-fn a_clock_put_back_does_not_stop_the_checks() {
-    let world = Arc::new(World::default());
-    let now = SystemTime::now();
-    announced(&world, now + 1000 * HOUR);
-
-    announced(&world, now);
-    announced(&world, now + HOUR);
-
-    assert_eq!(world.release_requests(), 2);
+    announced(&world, now - 1000 * HOUR);
+    announced(&world, now - 999 * HOUR);
+    assert_eq!(world.release_requests(), 3);
 }
 
 #[test]

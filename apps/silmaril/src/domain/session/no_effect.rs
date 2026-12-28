@@ -103,51 +103,48 @@ mod tests {
         reason(key, settings, Some(session)).is_some()
     }
 
+    /// Each setting where it changes nothing, then the nearest case where it does.
     #[test]
-    fn a_size_limit_only_matters_above_1080_lines() {
-        let before = Settings::default();
-        let after = Settings { order: Order::repaired([Block::Upscale, Block::Neural]), ..Settings::default() };
-
-        assert!(told(SettingKey::SizeLimit, &before, &session()));
-        assert!(!told(SettingKey::SizeLimit, &before, &SessionStatus { source: (2560, 1440), ..session() }));
-        assert!(!told(SettingKey::SizeLimit, &after, &session()), "it gets the enlarged picture");
-        assert!(reason(SettingKey::SizeLimit, &before, None).is_none(), "the video is not known");
-    }
-
-    #[test]
-    fn a_limit_the_video_never_reaches_is_told() {
+    fn a_setting_that_gives_the_same_picture_says_so() {
+        use SettingKey as Key;
+        let plain = Settings::default();
+        let enlarged_first =
+            Settings { order: Order::repaired([Block::Upscale, Block::Neural]), ..Settings::default() };
         let limited = |limit| Settings { frame_limit: Some(limit), ..Settings::default() };
-
-        assert!(told(SettingKey::FrameLimit, &limited(60), &session()));
-        assert!(!told(SettingKey::FrameLimit, &limited(24), &session()));
-        assert!(!told(SettingKey::FrameLimit, &limited(60), &SessionStatus { fps: 0.0, ..session() }), "paused");
-    }
-
-    #[test]
-    fn a_video_shown_smaller_than_the_output_size_is_told() {
-        let settings = Settings { output_size: OutputSize::Lines1440, ..Settings::default() };
-        let small = SessionStatus { output: (1920, 1080), ..session() };
-
-        assert!(told(SettingKey::OutputSize, &settings, &small));
-        assert!(told(SettingKey::Upscaler, &settings, &small), "and it is not enlarged");
-        assert!(!told(SettingKey::OutputSize, &settings, &session()));
-    }
-
-    #[test]
-    fn a_height_equal_to_the_one_found_is_told() {
-        let found = SessionStatus { video_height: Some(1080), ..session() };
+        let output = Settings { output_size: OutputSize::Lines1440, ..Settings::default() };
         let by_hand = Settings { source_height: SourceHeight::Lines(720), ..Settings::default() };
+        let mut same_skin = Settings::default();
+        same_skin.neural.skin_texture = same_skin.neural.texture;
 
-        assert!(told(SettingKey::SourceHeight, &Settings::default(), &found));
-        assert!(!told(SettingKey::SourceHeight, &by_hand, &found));
-    }
+        let larger = SessionStatus { source: (2560, 1440), ..session() };
+        let paused = SessionStatus { fps: 0.0, ..session() };
+        let small = SessionStatus { output: (1920, 1080), ..session() };
+        let exact = SessionStatus { output: (2560, 1440), ..session() };
+        let found = SessionStatus { video_height: Some(1080), ..session() };
 
-    #[test]
-    fn skin_that_equals_texture_is_told() {
-        let mut settings = Settings::default();
-        settings.neural.skin_texture = settings.neural.texture;
-
-        assert!(told(SettingKey::SkinTexture, &settings, &session()));
-        assert!(!told(SettingKey::SkinTexture, &Settings::default(), &session()));
+        for (key, settings, session) in [
+            (Key::SizeLimit, &plain, session()),
+            (Key::FrameLimit, &limited(60), session()),
+            (Key::OutputSize, &output, small.clone()),
+            (Key::Upscaler, &output, small),
+            (Key::SourceHeight, &plain, found.clone()),
+            (Key::SkinTexture, &same_skin, session()),
+        ] {
+            assert!(told(key, settings, &session), "{}", key.name());
+        }
+        for (key, settings, session) in [
+            (Key::SizeLimit, &plain, larger),
+            (Key::SizeLimit, &enlarged_first, session()),
+            (Key::FrameLimit, &limited(24), session()),
+            (Key::FrameLimit, &limited(60), paused),
+            (Key::OutputSize, &output, session()),
+            (Key::OutputSize, &output, exact),
+            (Key::Upscaler, &output, session()),
+            (Key::SourceHeight, &by_hand, found),
+            (Key::SkinTexture, &plain, session()),
+        ] {
+            assert!(!told(key, settings, &session), "{} has an effect", key.name());
+        }
+        assert!(reason(Key::SizeLimit, &plain, None).is_none(), "the video is not known");
     }
 }

@@ -108,7 +108,7 @@ mod tests {
 
     /// A reminder of a command that does not exist would be worse than none.
     #[test]
-    fn every_key_has_a_command_that_exists() {
+    fn every_key_has_a_command_that_exists_written_as_the_desktop_wants_it() {
         for key in Step::Shortcuts.keys() {
             let command = command(key).unwrap_or_else(|| panic!("{} does nothing", key.name()));
             assert!(Cli::try_parse_from(command.split(' ')).is_ok(), "{command}");
@@ -119,20 +119,14 @@ mod tests {
                 setting.write_text(&mut Settings::default(), value).expect("a value it takes");
             }
         }
-    }
 
-    #[test]
-    fn the_typed_keys_are_written_as_the_desktop_wants_them() {
+        let line = |keys: KeyBindings, typed| keys.line(typed, "silmaril toggle");
         let typed = "SUPER+ SHIFT + F9";
-
+        assert_eq!(line(KeyBindings::HyprlandConf, typed), "bind = SUPER SHIFT, F9, exec, silmaril toggle");
         assert_eq!(
-            KeyBindings::HyprlandConf.line(typed, "silmaril toggle"),
-            "bind = SUPER SHIFT, F9, exec, silmaril toggle"
-        );
-        assert_eq!(
-            KeyBindings::HyprlandLua.line(typed, "silmaril toggle"),
+            line(KeyBindings::HyprlandLua, typed),
             "hl.bind(\"SUPER + SHIFT + F9\", hl.dsp.exec_cmd(\"silmaril toggle\"))"
         );
-        assert_eq!(KeyBindings::HyprlandConf.line("", "silmaril toggle"), "silmaril toggle");
+        assert_eq!(line(KeyBindings::HyprlandConf, ""), "silmaril toggle");
     }
 }

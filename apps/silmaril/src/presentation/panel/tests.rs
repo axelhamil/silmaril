@@ -38,8 +38,12 @@ pub struct Screen {
 }
 
 fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
+    open_in([width, 9000.0], state)
+}
+
+fn open_in(size: [f32; 2], state: PanelState) -> Harness<'static, Screen> {
     let screen = Screen { state, intents: Vec::new() };
-    let mut harness = Harness::builder().with_size([width, 9000.0]).with_context_setup(theme::install).build_ui_state(
+    let mut harness = Harness::builder().with_size(size).with_context_setup(theme::install).build_ui_state(
         |ui, screen: &mut Screen| {
             let intents = view::show(ui, &mut screen.state, KeyBindings::HyprlandLua);
             screen.intents.extend(intents);
@@ -76,35 +80,27 @@ fn sharpened(sharpness: f32) -> PanelState {
 }
 
 #[test]
-fn a_changed_setting_can_be_reset_alone() {
-    let mut state = sharpened(0.1);
-    state.settings.detail.grain = 0.4;
-    let mut harness = open(420.0, state);
-
-    harness.get_all_by_label("Reset Sharpness").next().expect("the button of the setting").click();
-    harness.run();
-
-    let detail = &harness.state().state.settings.detail;
-    assert_eq!(detail.sharpness, Settings::default().detail.sharpness);
-    assert_eq!(detail.grain, 0.4);
-}
-
-#[test]
-fn a_step_is_reset_as_a_whole_and_undo_brings_it_back() {
+fn a_step_is_reset_as_a_whole_or_one_setting_alone_and_undo_brings_it_back() {
     let mut settings = Settings::default();
     settings.color.warmth = 0.3;
     settings.color.contrast = -0.2;
     settings.detail.grain = 0.4;
+    settings.detail.sharpness = 0.1;
     let state = PanelState { history: History::starting_at(&settings), settings: settings.clone(), ..ready() };
     let mut harness = open(420.0, state);
 
     harness.get_by_label("Reset Color").click();
     harness.run();
     assert_eq!(harness.state().state.settings.color, Settings::default().color);
-    assert_eq!(harness.state().state.settings.detail.grain, 0.4);
+    assert_eq!(harness.state().state.settings.detail, settings.detail);
 
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
     harness.run();
+    assert_eq!(harness.state().state.settings, settings);
+
+    harness.get_all_by_label("Reset Sharpness").next().expect("the button of the setting").click();
+    harness.run();
+    settings.detail.sharpness = Settings::default().detail.sharpness;
     assert_eq!(harness.state().state.settings, settings);
 }
 
@@ -203,18 +199,12 @@ fn a_long_message_never_pushes_a_control_out_of_reach() {
 #[test]
 fn a_very_long_message_leaves_the_rest_within_reach() {
     let notice = Some(Notice::Problem(LONG_REASON.repeat(5)));
-    let mut panel = Harness::builder().with_size([420.0, 800.0]).with_context_setup(theme::install).build_ui_state(
-        |ui, state: &mut PanelState| {
-            view::show(ui, state, KeyBindings::HyprlandLua);
-        },
-        PanelState { notice, ..ready() },
-    );
-    panel.run();
+    let mut harness = open_in([420.0, 800.0], PanelState { notice, ..ready() });
 
-    panel.get_by_label("Save preset").scroll_to_me();
-    panel.run();
+    harness.get_by_label("Save preset").scroll_to_me();
+    harness.run();
 
-    assert!(panel.get_by_label("Save preset").rect().bottom() <= 800.0);
+    assert!(harness.get_by_label("Save preset").rect().bottom() <= 800.0);
 }
 
 /// A disabled control that does not say why is a dead end.
@@ -236,16 +226,11 @@ fn the_settings_of_dlss_5_say_why_they_are_disabled() {
         assert!(node.is_disabled());
         assert!(node.description().is_some_and(|text| text.contains(reason)), "{reason}: {:?}", node.description());
     }
-}
 
-#[test]
-fn the_height_found_is_written_beside_the_automatic_choice() {
-    let session = SessionStatus { phase: Phase::Running, video_height: Some(720), ..SessionStatus::default() };
-    let harness = open(420.0, PanelState { session: Some(session), open_steps: [Step::Source].into(), ..ready() });
-
-    let choice = harness.get_by_role_and_label(Role::ComboBox, "Video height");
-
-    assert_eq!(choice.accesskit_node().value(), Some("Automatic, 720p found".to_owned()));
+    let mut with_small_alone = open(420.0, ready());
+    with_small_alone.get_by_role_and_label(Role::RadioButton, "Full").click();
+    with_small_alone.run();
+    assert_eq!(with_small_alone.state().state.settings.neural.network, Network::Small);
 }
 
 /// Whatever can be clicked, moved or typed in has a tooltip, whose words are also read aloud.
@@ -336,19 +321,6 @@ fn a_graphics_card_is_picked_among_those_of_the_computer() {
 }
 
 #[test]
-fn the_keyboard_opens_the_tooltip_of_a_control() {
-    let mut harness = open(420.0, ready());
-    let hint = SettingKey::Sharpness.definition().when;
-    assert!(harness.query_by_label(hint).is_none());
-
-    harness.get_by_role_and_label(Role::Slider, "Sharpness").focus();
-    harness.key_press(Key::ArrowRight);
-    harness.run();
-
-    assert!(harness.query_by_label(hint).is_some());
-}
-
-#[test]
 fn replacing_or_deleting_a_preset_asks_first() {
     let mut state = ready();
     state.presets.save(PresetName::parse("Evening").expect("a name"), Settings::default()).expect("a free name");
@@ -370,7 +342,7 @@ fn replacing_or_deleting_a_preset_asks_first() {
 }
 
 #[test]
-fn changes_made_to_a_preset_are_named_and_can_be_dropped() {
+fn a_preset_is_applied_by_its_name_and_the_changes_made_to_it_can_be_dropped() {
     let mut harness = open(420.0, ready());
     assert_eq!(harness.state().state.preset.as_deref(), Some("Natural"));
 
@@ -380,22 +352,16 @@ fn changes_made_to_a_preset_are_named_and_can_be_dropped() {
 
     harness.get_by_label("Go back").click();
     harness.run();
-    assert_eq!(harness.state().intents, [Intent::ApplyPreset("Natural".to_owned())]);
-}
-
-#[test]
-fn a_network_that_is_not_imported_cannot_be_picked() {
-    let mut harness = open(420.0, ready());
-
-    harness.get_by_role_and_label(Role::RadioButton, "Full").click();
+    harness.get_by_label("Old video").click();
     harness.run();
-
-    assert_eq!(harness.state().state.settings.neural.network, Network::Small);
+    assert_eq!(harness.state().intents, ["Natural", "old video"].map(|name| Intent::ApplyPreset(name.to_owned())));
 }
 
 #[test]
-fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
-    let mut harness = open(420.0, offered());
+fn rtx_video_is_downloaded_once_its_licence_is_agreed_to_then_chosen_and_tuned() {
+    let mut state = offered();
+    state.settings.upscaler = Upscaler::Fsr;
+    let mut harness = open(420.0, state);
     let method = harness.get_by_role_and_label(Role::RadioButton, "RTX Video");
     let node = method.accesskit_node();
     assert!(node.is_disabled());
@@ -414,6 +380,17 @@ fn rtx_video_is_downloaded_only_once_its_licence_is_agreed_to() {
     harness.get_by_label("I agree, download").click();
     harness.run();
     assert_eq!(harness.state().intents, [Intent::InstallRtxVideo]);
+
+    harness.state_mut().state.receive(Signal::RtxVideoInstalled);
+    harness.run();
+    let quality = harness.get_by_role_and_label(Role::RadioButton, "Ultra");
+    assert!(quality.accesskit_node().description().is_some_and(|text| text.contains("Choose RTX Video")));
+    for choice in ["RTX Video", "Ultra"] {
+        harness.get_by_role_and_label(Role::RadioButton, choice).click();
+        harness.run();
+    }
+    let settings = &harness.state().state.settings;
+    assert_eq!((settings.upscaler, settings.rtx_video_quality), (Upscaler::RtxVideo, VideoQuality::Ultra));
 }
 
 #[test]
@@ -430,71 +407,53 @@ fn a_failed_download_can_be_tried_again() {
 }
 
 #[test]
-fn once_installed_rtx_video_can_be_chosen_then_tuned() {
-    let mut state = offered();
-    state.settings.upscaler = Upscaler::Fsr;
-    state.receive(Signal::RtxVideoInstalled);
-    assert_eq!(state.machine.rtx_video, RtxVideoPackage::Installed);
-    let mut harness = open(420.0, state);
-    let quality = harness.get_by_role_and_label(Role::RadioButton, "Ultra");
-    assert!(quality.accesskit_node().description().is_some_and(|text| text.contains("Choose RTX Video")));
+fn what_the_overlay_reports_is_written_beside_the_settings() {
+    let running = |upscaler, problem: &str| {
+        let session = SessionStatus {
+            phase: Phase::Running,
+            video_height: Some(720),
+            upscaler_off: Some(problem.to_owned()),
+            ..SessionStatus::default()
+        };
+        let mut state = PanelState { session: Some(session), ..offered() };
+        state.settings.upscaler = upscaler;
+        state.machine.rtx_video = RtxVideoPackage::Installed;
+        open(420.0, state)
+    };
 
-    harness.get_by_role_and_label(Role::RadioButton, "RTX Video").click();
-    harness.run();
-    harness.get_by_role_and_label(Role::RadioButton, "Ultra").click();
-    harness.run();
+    let rtx_video = running(Upscaler::RtxVideo, "this GPU cannot run it");
+    let height = rtx_video.get_by_role_and_label(Role::ComboBox, "Video height").accesskit_node().value();
+    assert_eq!(height, Some("Automatic, 720p found".to_owned()));
+    assert!(rtx_video.query_by_label("FSR 1 stands in for RTX Video: this GPU cannot run it.").is_some());
+    assert!(rtx_video.query_by_label("FSR 1 stands in: this GPU cannot run it.").is_some());
+    assert!(rtx_video.query_by_label_contains("with FSR 1 in the place of RTX Video").is_some());
 
-    let settings = &harness.state().state.settings;
-    assert_eq!((settings.upscaler, settings.rtx_video_quality), (Upscaler::RtxVideo, VideoQuality::Ultra));
+    let anime4k = running(Upscaler::Anime4k, "the video is already almost as large as its output");
+    assert!(anime4k.query_by_label_contains("FSR 1 stands in for Anime4K: the video is already").is_some());
+    assert!(anime4k.query_by_label_contains("FSR 1 stands in: ").is_none(), "RTX Video has no problem");
 }
 
 #[test]
-fn an_upscaler_that_cannot_run_says_why() {
-    let upscaler_off = Some("this GPU cannot run it".to_owned());
-    let session = SessionStatus { phase: Phase::Running, upscaler_off, ..SessionStatus::default() };
-    let settings = Settings { upscaler: Upscaler::RtxVideo, ..Settings::default() };
-    let harness = open(420.0, PanelState { session: Some(session), settings, ..offered() });
-
-    assert!(harness.query_by_label("FSR 1 stands in for RTX Video: this GPU cannot run it.").is_some());
-    assert!(harness.query_by_label_contains("with FSR 1 in the place of RTX Video").is_some());
-}
-
-#[test]
-fn a_video_that_hardly_grows_says_why_anime4k_rests() {
-    let upscaler_off = Some("the video is already almost as large as its output".to_owned());
-    let session = SessionStatus { phase: Phase::Running, upscaler_off, ..SessionStatus::default() };
-    let settings = Settings { upscaler: Upscaler::Anime4k, ..Settings::default() };
-    let harness = open(420.0, PanelState { session: Some(session), settings, ..ready() });
-
-    assert!(harness.query_by_label_contains("FSR 1 stands in for Anime4K: the video is already").is_some());
-}
-
-#[test]
-fn a_preset_asks_to_be_applied_by_its_name() {
-    let mut harness = open(420.0, ready());
-
-    harness.get_by_label("Old video").click();
-    harness.run();
-
-    assert_eq!(harness.state().intents, [Intent::ApplyPreset("old video".to_owned())]);
-}
-
-#[test]
-fn start_becomes_stop_as_soon_as_it_is_asked() {
+fn start_becomes_stop_as_soon_as_it_is_asked_until_the_overlay_fails() {
     let mut harness = open(420.0, ready());
     harness.get_by_label("Start").click();
     harness.run();
     assert_eq!(harness.state().intents, [Intent::Start]);
 
     harness.state_mut().state.is_launching = true;
+    harness.state_mut().state.receive(Signal::Session(None));
     harness.run();
-
-    assert!(harness.query_by_label("Start").is_none());
+    assert!(harness.query_by_label("Start").is_none(), "the overlay needs a moment to appear");
     assert!(harness.query_by_label("Stop").is_some());
+
+    harness.state_mut().state.receive(Signal::OverlayEnded(Some("no window matches".to_owned())));
+    harness.run();
+    assert!(harness.query_by_label("no window matches").is_some());
+    assert!(harness.query_by_label("Start").is_some());
 }
 
 #[test]
-fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
+fn the_keyboard_alone_starts_the_overlay_moves_a_slider_and_opens_its_tooltip() {
     let mut harness = open(420.0, ready());
     harness.get_by_label("Start").focus();
     harness.run();
@@ -503,12 +462,15 @@ fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
     assert_eq!(harness.state().intents, [Intent::Start]);
 
     let before = harness.state().state.settings.detail.sharpness;
+    let hint = SettingKey::Sharpness.definition().when;
+    assert!(harness.query_by_label(hint).is_none());
     harness.get_by_role_and_label(Role::Slider, "Sharpness").focus();
     harness.run();
     harness.key_press(Key::ArrowRight);
     harness.run();
 
     assert!(harness.state().state.settings.detail.sharpness > before);
+    assert!(harness.query_by_label(hint).is_some());
 }
 
 /// Nothing may be cut off: every named control stays inside the window.
@@ -539,18 +501,6 @@ fn everything_fits_from_the_narrowest_width_to_two_columns() {
             }
         }
     }
-}
-
-#[test]
-fn an_overlay_that_fails_to_start_says_why_and_can_be_started_again() {
-    let mut state = PanelState { is_launching: true, ..ready() };
-
-    state.receive(Signal::Session(None));
-    assert!(state.is_active(), "the overlay needs a moment to appear");
-    state.receive(Signal::OverlayEnded(Some("no window matches".to_owned())));
-
-    assert!(!state.is_active());
-    assert!(open(420.0, state).query_by_label("no window matches").is_some());
 }
 
 #[test]
@@ -603,17 +553,27 @@ fn folded() -> PanelState {
 }
 
 #[test]
-fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
+fn a_step_is_dragged_to_another_place_unless_escape_is_pressed() {
     let mut harness = open(360.0, folded());
     let grip = harness.get_by_label("Move DLSS 5").rect().center();
-    let target = harness.get_by_label("Move Sharpness").rect().center();
+    let under_sharpness = harness.get_by_label("Move Sharpness").rect().center() + egui::vec2(0.0, 40.0);
+    let drag = |harness: &mut Harness<'static, Screen>| {
+        harness.drag_at(grip);
+        harness.run();
+        harness.hover_at(under_sharpness);
+        harness.run();
+    };
 
-    harness.drag_at(grip);
+    drag(&mut harness);
+    harness.key_press(Key::Escape);
     harness.run();
-    harness.hover_at(target + egui::vec2(0.0, 40.0));
+    harness.drop_at(under_sharpness);
     harness.run();
+    assert_eq!(order(&harness), Block::ALL);
+
+    drag(&mut harness);
     assert_eq!(order(&harness), Block::ALL, "nothing moves before it is let go");
-    harness.drop_at(target + egui::vec2(0.0, 40.0));
+    harness.drop_at(under_sharpness);
     harness.run();
     assert_eq!(
         order(&harness),
@@ -668,54 +628,28 @@ fn a_point_is_added_dragged_and_removed_on_a_curve() {
 }
 
 #[test]
-fn escape_gives_a_drag_up() {
+fn the_arrows_and_the_buttons_move_a_step_and_the_order_is_reset_in_one_click() {
     let mut harness = open(420.0, folded());
-    let grip = harness.get_by_label("Move DLSS 5").rect().center();
-    let far = harness.get_by_label("Move Color").rect().center() + egui::vec2(0.0, 40.0);
-
-    harness.drag_at(grip);
-    harness.run();
-    harness.hover_at(far);
-    harness.run();
-    harness.key_press(Key::Escape);
-    harness.run();
-    harness.drop_at(far);
-    harness.run();
-
-    assert_eq!(order(&harness), Block::ALL);
-}
-
-#[test]
-fn the_arrows_move_a_step_which_keeps_the_focus() {
-    let mut harness = open(420.0, folded());
+    let position = |harness: &Harness<'static, Screen>, block| harness.state().state.settings.order.position(block);
+    assert!(harness.query_by_label("Reset order").is_none());
 
     harness.get_by_role_and_label(Role::Button, "Move DLSS 5").focus();
     harness.run();
-    for _ in 0..2 {
-        harness.key_press(Key::ArrowDown);
+    for (key, expected) in [(Key::ArrowDown, 3), (Key::ArrowDown, 4), (Key::ArrowUp, 3)] {
+        harness.key_press(key);
         harness.run();
+        assert_eq!(position(&harness, Block::Neural), expected);
+        assert!(harness.get_by_role_and_label(Role::Button, "Move DLSS 5").is_focused());
     }
-
-    assert_eq!(harness.state().state.settings.order.position(Block::Neural), 4);
-    assert!(harness.get_by_role_and_label(Role::Button, "Move DLSS 5").is_focused());
-
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert_eq!(harness.state().state.settings.order.position(Block::Neural), 3);
-}
-
-#[test]
-fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
-    let mut harness = open(420.0, ready());
-    assert!(harness.query_by_label("Reset order").is_none());
-    assert!(harness.get_by_label("Move Edge smoothing up").accesskit_node().is_disabled());
-
-    harness.get_by_label("Move Color up").click();
-    harness.run();
-    assert_eq!(harness.state().state.settings.order.position(Block::Color), 5);
-    assert!(harness.query_by_label_contains("with your changes: Order").is_some());
-
     harness.get_by_label("Reset order").click();
     harness.run();
     assert_eq!(order(&harness), Block::ALL);
+
+    harness.state_mut().state.open_steps = Step::in_order(Order::default()).collect();
+    harness.run();
+    assert!(harness.get_by_label("Move Edge smoothing up").accesskit_node().is_disabled());
+    harness.get_by_label("Move Color up").click();
+    harness.run();
+    assert_eq!(position(&harness, Block::Color), 5);
+    assert!(harness.query_by_label_contains("with your changes: Order").is_some());
 }

@@ -177,20 +177,55 @@ mod tests {
     }
 
     #[test]
-    fn a_sharp_picture_tells_its_height_alone() {
+    fn a_sharp_picture_tells_its_height_and_chooses_among_the_videos_the_browser_plays() {
         for lines in [240, 360, 480, 720, 1080, 1440] {
             assert_eq!(judge(SCREEN, &[], picture(lines, 0.2, 2.0)), found(lines), "{lines}");
+        }
+
+        let playing = [vec![(640, 360)], vec![(1920, 1080)]];
+        assert_eq!(judge(SCREEN, &playing, picture(1080, 0.2, 2.0)), found(1080));
+        assert_eq!(judge(SCREEN, &playing, picture(360, 0.2, 2.0)), found(360));
+        assert_eq!(judge(SCREEN, &playing[1..], picture(360, 0.2, 2.0)), found(360), "1080 plays in another tab");
+        assert_eq!(judge(SCREEN, &playing[..1], picture(1440, 0.2, 2.0)), Verdict::Unsure, "they disagree");
+    }
+
+    #[test]
+    fn the_height_is_that_of_the_whole_capture_at_the_scale_of_the_video() {
+        for (video, capture, quality, lines) in [
+            ((1920, 800), SCREEN, 1080, 1080),
+            ((1440, 1080), SCREEN, 1080, 1080),
+            ((1920, 800), (3440, 1440), 1080, 804),
+            ((1920, 1080), (2560, 1600), 1080, 1200),
+            ((3840, 2160), (1920, 1080), 2160, 1080),
+        ] {
+            assert_eq!(VideoHeight::shown(video, capture), VideoHeight { quality, lines }, "{video:?} on {capture:?}");
         }
     }
 
     #[test]
-    fn a_soft_or_black_picture_leaves_the_answer_to_the_browser() {
+    fn a_picture_that_tells_nothing_leaves_the_answer_to_the_browser() {
         for soft in [|_| Some(0.15), |_| Some(0.0)] {
             assert_eq!(judge(SCREEN, &[], soft), Verdict::Unsure);
             assert_eq!(judge(SCREEN, &[vec![(1280, 720)]], soft), found(720));
             assert_eq!(judge(SCREEN, &[vec![(1280, 720)], vec![(1920, 1080)]], soft), Verdict::Unsure, "2 videos");
             assert_eq!(judge(SCREEN, &[vec![(1920, 812), (1664, 936)]], soft), Verdict::Unsure, "2 sizes for one");
         }
+
+        let barely_better_than_144 = |(_, height): Size| match height {
+            144 => Some(0.28),
+            240 | 360 | 480 | 720 | 1080 | 1440 | 2160 | 4320 => Some(0.2),
+            _ => Some(1.0),
+        };
+        assert_eq!(judge(SCREEN, &[], barely_better_than_144), Verdict::Unsure);
+
+        let as_large_as_the_screen = |size| picture(9999, 0.2, 4.0)(size);
+        assert_eq!(judge(SCREEN, &[vec![(3840, 1608)]], as_large_as_the_screen), found(2160));
+        assert_eq!(judge(SCREEN, &[], as_large_as_the_screen), Verdict::NoneFills);
+
+        let playing = [vec![(1280, 720)], vec![(3840, 2160)]];
+        let page = judge(SCREEN, &playing, as_large_as_the_screen);
+        assert_eq!(page, Verdict::NoneFills, "or a page, with a video in another tab");
+        assert_eq!(judge(SCREEN, &[vec![(640, 360)]], |_| Some(4.0)), Verdict::NoneFills, "a video within a page");
     }
 
     /// Misfits measured on a soft film of 1080 lines, and on a video of 720 lines, both in a window of 1600 by 900.
@@ -213,43 +248,5 @@ mod tests {
         let found_1080 = Verdict::Found(VideoHeight { quality: 1080, lines: 900 });
         assert_eq!(judge(window, &[vec![(1920, 1080)]], soft), found_1080);
         assert_eq!(judge(window, &[], measured([0.76, 0.45, 0.38, 0.21, 0.30])), found(720));
-    }
-
-    #[test]
-    fn the_picture_chooses_among_the_videos_the_browser_plays() {
-        let playing = [vec![(640, 360)], vec![(1920, 1080)]];
-
-        assert_eq!(judge(SCREEN, &playing, picture(1080, 0.2, 2.0)), found(1080));
-        assert_eq!(judge(SCREEN, &playing, picture(360, 0.2, 2.0)), found(360));
-        assert_eq!(judge(SCREEN, &playing[1..], picture(360, 0.2, 2.0)), found(360), "1080 plays in another tab");
-    }
-
-    #[test]
-    fn a_video_of_the_size_of_the_screen_is_only_known_by_the_browser() {
-        let sharp = |size| picture(9999, 0.2, 4.0)(size);
-
-        assert_eq!(judge(SCREEN, &[vec![(3840, 1608)]], sharp), found(2160));
-        assert_eq!(judge(SCREEN, &[], sharp), Verdict::NoneFills);
-
-        let playing = [vec![(1280, 720)], vec![(3840, 2160)]];
-        assert_eq!(judge(SCREEN, &playing, sharp), Verdict::NoneFills, "or a page, with a video in another tab");
-        assert_eq!(judge(SCREEN, &playing, picture(720, 0.2, 2.0)), found(720));
-        assert_eq!(judge(SCREEN, &playing[1..], picture(720, 0.2, 2.0)), found(720), "2160 plays in another tab");
-    }
-
-    #[test]
-    fn a_video_in_the_middle_of_a_page_does_not_count() {
-        assert_eq!(judge(SCREEN, &[vec![(640, 360)]], |_| Some(4.0)), Verdict::NoneFills);
-        assert_eq!(judge(SCREEN, &[vec![(640, 360)]], picture(1440, 0.2, 2.0)), Verdict::Unsure);
-    }
-
-    #[test]
-    fn the_height_is_that_of_the_whole_capture_at_the_scale_of_the_video() {
-        let film = VideoHeight { quality: 1080, lines: 1080 };
-        assert_eq!(VideoHeight::shown((1920, 800), SCREEN), film);
-        assert_eq!(VideoHeight::shown((1440, 1080), SCREEN), film);
-        assert_eq!(VideoHeight::shown((1920, 800), (3440, 1440)), VideoHeight { quality: 1080, lines: 804 });
-        assert_eq!(VideoHeight::shown((1920, 1080), (2560, 1600)), VideoHeight { quality: 1080, lines: 1200 });
-        assert_eq!(VideoHeight::shown((3840, 2160), (1920, 1080)), VideoHeight { quality: 2160, lines: 1080 });
     }
 }

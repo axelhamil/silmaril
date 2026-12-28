@@ -205,16 +205,23 @@ mod tests {
     }
 
     #[test]
-    fn a_command_crosses_the_socket_with_every_setting() {
+    fn a_command_crosses_the_socket_and_a_watcher_hears_every_change() {
         let running = running();
         let mut settings = Settings { source_height: SourceHeight::Capture, ..Settings::default() };
         settings.color.warmth = -0.35;
 
         running.client.apply(settings.clone()).expect("delivered");
         let received = running.commands.recv_timeout(Duration::from_secs(1)).expect("received");
-
         assert!(matches!(received, Command::Apply(received) if *received == settings));
         assert_eq!(running.client.status().expect("answers").map(|status| status.window), Some("Twitch".to_owned()));
+
+        let mut watcher = running.client.connect().expect("connects").expect("listens");
+        watcher.send(&Request::Watch).expect("sent");
+        let first = watcher.next().expect("answers");
+        running.live.publish(SessionStatus { phase: Phase::Hidden, ..running.live.status() });
+        let second = watcher.next().expect("answers");
+        assert!(matches!(first, Some(Reply::Status(status)) if status.phase == Phase::Starting));
+        assert!(matches!(second, Some(Reply::Status(status)) if status.phase == Phase::Hidden));
     }
 
     #[test]
@@ -246,20 +253,6 @@ mod tests {
     }
 
     #[test]
-    fn a_watcher_gets_the_status_now_then_every_change() {
-        let running = running();
-        let mut watcher = running.client.connect().expect("connects").expect("listens");
-        watcher.send(&Request::Watch).expect("sent");
-
-        let first = watcher.next().expect("answers");
-        running.live.publish(SessionStatus { phase: Phase::Hidden, ..running.live.status() });
-        let second = watcher.next().expect("answers");
-
-        assert!(matches!(first, Some(Reply::Status(status)) if status.phase == Phase::Starting));
-        assert!(matches!(second, Some(Reply::Status(status)) if status.phase == Phase::Hidden));
-    }
-
-    #[test]
     fn nonsense_is_refused_without_ending_the_conversation() {
         let running = running();
         let mut stream = UnixStream::connect(&running.server.path).expect("connects");
@@ -279,6 +272,29 @@ mod tests {
 
         assert_eq!(mode(&running.server.path), 0o600);
         assert_eq!(mode(&running.folder.path().join("run")), 0o700);
+    }
+
+    /// It waits for an overlay that is leaving, never for one that stays.
+    #[test]
+    fn there_is_one_overlay_at_a_time() {
+        let running = running();
+        let path = running.server.path.clone();
+        let open = || {
+            let (live, _commands) = LiveSession::new(SessionStatus::default());
+            SocketServer::open(&path, Arc::new(live))
+        };
+
+        let refusal = open().err().expect("the first one stays");
+        assert_eq!(refusal.to_string(), "another overlay is already running");
+        assert!(running.client.status().expect("answers").is_some(), "the first one is still reached");
+
+        let server = running.server;
+        let leaving = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(200));
+            drop(server);
+        });
+        open().expect("the place is free");
+        leaving.join().expect("left");
     }
 
     #[test]

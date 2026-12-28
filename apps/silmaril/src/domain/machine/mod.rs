@@ -145,31 +145,21 @@ mod tests {
     #[test]
     fn stability_says_why_it_cannot_work() {
         let blind = Machine { lacks_optical_flow: true, ..ready() };
-
         for key in [SettingKey::StabilityMethod, SettingKey::Stability, SettingKey::StabilityTolerance] {
             assert!(blind.blocks(key, &Settings::default()).is_some());
             assert!(ready().blocks(key, &Settings::default()).is_none());
         }
-    }
 
-    #[test]
-    fn the_strength_only_serves_taa() {
-        let blocks = |method| ready().blocks(SettingKey::Stability, &settings(method, 1)).is_some();
+        for other in [StabilityMethod::Nvidia, StabilityMethod::Off] {
+            assert!(ready().blocks(SettingKey::Stability, &settings(other, 1)).is_some(), "it only serves TAA");
+        }
 
-        assert!(!blocks(StabilityMethod::Taa));
-        assert!(blocks(StabilityMethod::Nvidia));
-        assert!(blocks(StabilityMethod::Off));
-    }
-
-    #[test]
-    fn the_method_of_nvidia_excludes_several_passes() {
-        let option = |passes| {
+        let nvidia = |passes| {
             ready().blocks_option(SettingKey::StabilityMethod, "nvidia", &settings(StabilityMethod::Taa, passes))
         };
-
-        assert!(option(1).is_none());
-        assert!(option(2).is_some());
+        assert!(nvidia(1).is_none());
+        assert!(nvidia(2).is_some(), "it only works with 1 pass");
         assert!(ready().blocks(SettingKey::Passes, &settings(StabilityMethod::Nvidia, 1)).is_some());
-        assert!(ready().blocks(SettingKey::Passes, &settings(StabilityMethod::Nvidia, 2)).is_none());
+        assert!(ready().blocks(SettingKey::Passes, &settings(StabilityMethod::Nvidia, 2)).is_none(), "the way back");
     }
 }

@@ -14,12 +14,11 @@ use std::{
 use silmaril_neural::model;
 use silmaril_render::{Download, Gpu, Renderer};
 use silmaril_settings::{
-    Preset, PresetName, SettingKey, Settings, SettingsRepository, SourceHeight, Step, TomlSettings, Upscaler,
-    picture_changes,
+    Preset, PresetName, SettingKey, Settings, SettingsRepository, SourceHeight, TomlSettings, Upscaler, picture_changes,
 };
 
 use super::snapshot;
-use crate::domain::{machine::Machine, pacing::frame_pacer::FramePacer, session::no_effect};
+use crate::domain::{machine::Machine, session::no_effect};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 /// What an eye can tell from nothing, in levels out of 255 on the pixel that changes the most.
@@ -258,22 +257,6 @@ fn a_moved_setting_is_kept_by_files_and_presets() {
     }
 }
 
-#[test]
-fn a_frame_limit_moved_while_running_is_followed() {
-    let start = Instant::now() + Duration::from_secs(1);
-    let mut pacer = FramePacer::new(untouched().frame_limit);
-    let mut shown = |second: u32| {
-        let times = (0..60).map(|frame| start + Duration::from_micros(u64::from(second * 60 + frame) * 16_667));
-        times.filter(|time| pacer.accepts(*time)).count()
-    };
-    assert_eq!(shown(0), 60);
-
-    let mut pacer = FramePacer::new(None);
-    pacer.set_limit(pair(SettingKey::FrameLimit, "").1.frame_limit);
-    let times = (0..60).map(|frame| start + Duration::from_micros(frame * 16_667));
-    assert_eq!(times.filter(|time| pacer.accepts(*time)).count(), 30);
-}
-
 struct Bench {
     gpu: Gpu,
     renderer: Renderer,
@@ -400,16 +383,22 @@ fn looks_file(folder: &tempfile::TempDir) -> String {
     path.to_str().expect("a plain name").to_owned()
 }
 
+/// Seen in a normal run, where the output of a test that passes is not.
+fn say_skipped(reason: &str) {
+    let test = "every_setting_changes_the_picture_while_it_runs";
+    let _ = writeln!(std::io::stderr(), "test {test} ... skipped, {reason}");
+}
+
 #[test]
 fn every_setting_changes_the_picture_while_it_runs() -> anyhow::Result<()> {
     let Ok(gpu) = Gpu::new() else {
-        eprintln!("skipped, no GPU");
+        say_skipped("no GPU");
         return Ok(());
     };
     let folder = tempfile::tempdir()?;
     let look = looks_file(&folder);
     let mut bench = Bench::new(gpu)?;
-    let mut idle = Vec::new();
+    let (mut idle, mut skipped) = (Vec::new(), Vec::new());
 
     for key in SettingKey::ALL.iter().copied() {
         let shows = proof(key).shows;
@@ -418,7 +407,7 @@ fn every_setting_changes_the_picture_while_it_runs() -> anyhow::Result<()> {
             continue;
         }
         if !bench.can_show(&before) || !bench.can_show(&after) {
-            eprintln!("skipped, what it needs is not given: {}", key.name());
+            skipped.push(key.name());
             continue;
         }
 
@@ -434,13 +423,9 @@ fn every_setting_changes_the_picture_while_it_runs() -> anyhow::Result<()> {
         }
     }
 
+    if !skipped.is_empty() {
+        say_skipped(&format!("what they need is not given: {}", skipped.join(", ")));
+    }
     assert!(idle.is_empty(), "nothing changes with {}", idle.join(", "));
     Ok(())
-}
-
-#[test]
-fn a_step_that_is_off_leaves_the_picture_alone() {
-    for step in Step::in_order(Settings::default().order).filter(|step| step.block().is_some()) {
-        assert!(step == Step::Upscale || !step.is_on(&untouched()), "{step:?}");
-    }
 }

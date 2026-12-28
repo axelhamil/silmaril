@@ -1,7 +1,11 @@
 //! Pictures of the panel in its main states, drawn off screen into the folder `PANEL_SHOTS`:
 //! `PANEL_SHOTS=/tmp/panel cargo test -p silmaril --features screenshots -- screenshots`.
 
-use std::{env, path::PathBuf};
+use std::{
+    env,
+    io::{self, Write},
+    path::PathBuf,
+};
 
 use egui::{Key, Vec2, accesskit::Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
@@ -316,6 +320,7 @@ fn take(shot: Shot, size: Vec2, scale: f32, folder: &std::path::Path) {
 #[test]
 fn screenshots() {
     let Some(folder) = env::var_os("PANEL_SHOTS").map(PathBuf::from) else {
+        let _ = writeln!(io::stderr(), "test screenshots ... skipped, PANEL_SHOTS is not given");
         return;
     };
     std::fs::create_dir_all(&folder).expect("a folder");
