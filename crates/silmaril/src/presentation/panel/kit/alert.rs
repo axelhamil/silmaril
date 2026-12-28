@@ -1,4 +1,4 @@
-use egui::{CornerRadius, Frame, Margin, Sense, Stroke, Ui, Vec2, vec2};
+use egui::{CornerRadius, Frame, Label, Margin, Sense, Stroke, Ui, Vec2, vec2};
 
 use super::{button::Button, icon::Icon, tooltip::WithTooltip};
 use crate::presentation::panel::theme::{self, Weight, color, height, radius};
@@ -22,7 +22,8 @@ pub fn alert(ui: &mut Ui, text: &str, is_problem: bool) -> bool {
                 let width = ui.available_width() - height::SM - theme::GAP;
                 ui.allocate_ui(vec2(width, 0.0), |ui| {
                     ui.set_width(width);
-                    ui.label(theme::text(text, theme::SM, Weight::Regular).color(ink));
+                    // A row never breaks a text on its own.
+                    ui.add(Label::new(theme::text(text, theme::SM, Weight::Regular).color(ink)).wrap());
                 });
                 Button::icon(Icon::X, "Close").show(ui).tooltip("Hides this message.").clicked()
             })
