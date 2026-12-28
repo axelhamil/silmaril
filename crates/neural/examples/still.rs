@@ -82,10 +82,10 @@ mod linux {
         println!("import: {:.0?}", started.elapsed());
         let model = model::find(models, network).context("the DLL lacks this network")?;
 
-        let gpu = Gpu::new()?;
+        let gpu = Gpu::new(1)?;
         let started = Instant::now();
         // SAFETY: the device was created for the engine, is used by this thread only and outlives the pass.
-        let mut pass = unsafe { NeuralPass::new(gpu.handles(), &model, picture.width, picture.height) }?;
+        let mut pass = unsafe { NeuralPass::new(gpu.handles(0), &model, picture.width, picture.height) }?;
         println!("start: {:.0?}", started.elapsed());
 
         let proxy: Vec<f32> = picture.rgb.chunks_exact(3).flat_map(to_proxy).collect();

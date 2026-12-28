@@ -2,24 +2,38 @@
 
 #include <algorithm>
 #include <cstring>
+#include <mutex>
 
 namespace vk {
 
 namespace {
 constexpr VkDeviceSize kStagingBytes = 32ull << 20;  // 32 MiB staging window, held for the life of the context
 
-// Entry points of the loader, not of one device: they dispatch on the handle, so two contexts on two devices of an
-// instance can coexist.
-void loadEntryPoints(VkInstance instance) {
-  if (volkInitialize() != VK_SUCCESS) throw std::runtime_error("the Vulkan loader is unavailable");
-  volkLoadInstance(instance);
-}
+std::mutex entryPointsMutex;
+VkInstance entryPointsInstance = VK_NULL_HANDLE;
+uint32_t entryPointsUsers = 0;
 }  // namespace
 
+EntryPoints::EntryPoints(VkInstance instance) {
+  std::lock_guard<std::mutex> lock(entryPointsMutex);
+  if (entryPointsUsers && entryPointsInstance != instance)
+    throw std::runtime_error("another Vulkan instance is already running the engine");
+  if (!entryPointsUsers) {
+    if (volkInitialize() != VK_SUCCESS) throw std::runtime_error("the Vulkan loader is unavailable");
+    volkLoadInstance(instance);
+    entryPointsInstance = instance;
+  }
+  ++entryPointsUsers;
+}
+
+EntryPoints::~EntryPoints() {
+  std::lock_guard<std::mutex> lock(entryPointsMutex);
+  --entryPointsUsers;
+}
+
 Context::Context(VkInstance instance, VkPhysicalDevice physical, VkDevice device, uint32_t queueFamily, uint32_t queueIndex)
-    : Context(Adopt{}) {
-  loadEntryPoints(instance);
-  instance_ = instance; physical_ = physical; device_ = device; queueFamily_ = queueFamily; queueIndex_ = queueIndex;
+    : Context(instance) {
+  physical_ = physical; device_ = device; queueFamily_ = queueFamily; queueIndex_ = queueIndex;
   VkPhysicalDeviceProperties2 properties{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2};
   VkPhysicalDeviceSubgroupProperties subgroup{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES};
   VkPhysicalDeviceShaderSMBuiltinsPropertiesNV smBuiltins{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_SM_BUILTINS_PROPERTIES_NV};
@@ -74,7 +88,8 @@ void Context::initCommon() {
 
 Context::~Context() {
   if (!device_) return;
-  vkDeviceWaitIdle(device_);
+  // Not vkDeviceWaitIdle: the other queues of the adopted device belong to other threads.
+  if (queue_) vkQueueWaitIdle(queue_);
   for (VkShaderModule module : modules_) vkDestroyShaderModule(device_, module, nullptr);
   destroyBuffer(dummy_);
   destroyBuffer(staging_);

@@ -4,7 +4,8 @@
 
 - The caller creates the Vulkan device. `DeviceFeatures::enable` goes last on the create info, never in wgpu-hal's `open_with_callback`: wgpu-hal pushes its structs after the callback, and a repeated `sType` is invalid.
 - A new feature goes in both `FEATURE_STRUCTS` and `FEATURES`, with its `VulkanXXFeatures` alias if it was promoted.
-- The engine submits only on the queue it is given, while another thread renders on queue 0. Never `vkDeviceWaitIdle`, which needs every queue idle: use `vkQueueWaitIdle`. `~SilmarilPass` and `vk::Context::~Context` still break this, and a failed build runs them on the worker thread.
+- The engine submits only on the queue it is given, while another thread renders on queue 0. Never `vkDeviceWaitIdle`, which needs every queue idle: use `vkQueueWaitIdle`. `tests/shared_device.rs` proves it, by hand (ignored by default): run it after any change to the lifetime of a pass.
+- Passes alive at the same time share one Vulkan instance: volk's entry points are process globals.
 - Input and output buffers belong to the pass. wgpu wraps them with `from_raw_externally_owned` (`from_raw` destroys them) and drops them first.
 - `NeuralPass::new` takes a noticeable time: never in a frame.
 

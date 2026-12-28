@@ -53,6 +53,16 @@ struct Pipeline {
   const char* label = "";
 };
 
+// volk's entry points are globals of the process, so they are written when the first context appears and left alone
+// until the last one is gone. They dispatch on the handle: contexts on several devices of an instance can coexist.
+class EntryPoints {
+ public:
+  explicit EntryPoints(VkInstance instance);
+  ~EntryPoints();
+  EntryPoints(const EntryPoints&) = delete;
+  EntryPoints& operator=(const EntryPoints&) = delete;
+};
+
 class Context {
  public:
   // Adopt a device created elsewhere with the extensions and features of Silmaril's src/device.rs; the instance and
@@ -123,8 +133,9 @@ class Context {
   uint32_t maxComputeSharedMemory() const { return maxSharedMemory_; }
 
  private:
-  struct Adopt {};
-  explicit Context(Adopt) {}   // target of the adopting constructor, so that a throw past it runs the destructor
+  // Target of the adopting constructor, so that a throw past it runs the destructor.
+  explicit Context(VkInstance instance) : entryPoints_(instance), instance_(instance) {}
+  EntryPoints entryPoints_;   // first, to be the last one released
   uint32_t findMemoryType(uint32_t typeBits, VkMemoryPropertyFlags required);
   VkInstance instance_ = VK_NULL_HANDLE;
   VkPhysicalDevice physical_ = VK_NULL_HANDLE;

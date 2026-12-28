@@ -21,6 +21,8 @@ Then, for Silmaril:
 - the command line tool, the verification, the demo and the code that creates a device are left out;
 - `src/assets.h` is new: kernels come from a table embedded in the binary, never from a path;
 - `vk::Context` and `nr::Model` free what they hold when their constructor throws, and are not copyable;
+- destroying a `vk::Context` waits for its own queue, not for the device, whose other queues belong to other threads;
+- `vk::EntryPoints` writes volk's global function pointers once for all live contexts, never under a running one;
 - a buffer whose allocation fails is destroyed;
 - the staging buffer is 32 MiB instead of 256;
 - timestamps are reset from a command buffer, so `hostQueryReset` is not needed;

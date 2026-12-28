@@ -20,7 +20,8 @@ pub use device::{DeviceFeatures, Unsupported, check_device, required_extensions}
 pub const SUPPORTED: bool = cfg!(target_os = "linux");
 
 /// The Vulkan device the caller already created, with [`required_extensions`] and [`DeviceFeatures`] enabled.
-/// Everything must outlive the pass.
+/// Everything must outlive the pass. The engine only touches the queue given here: with a queue of its own, the others
+/// of the device stay free for any thread. All the passes alive at a time must share one instance.
 #[derive(Clone, Copy)]
 pub struct VulkanHandles {
     pub instance: vk::Instance,
@@ -54,8 +55,10 @@ impl NeuralPass {
     /// Loads the weights, uploads them and warms the pipelines up. Takes seconds: never call it per frame.
     ///
     /// # Safety
-    /// `handles` must be live, created with the required extensions and features, and outlive the pass. The queue must
-    /// not be used by another thread during the call, nor while the pass is dropped.
+    /// `handles` must be live, created with the required extensions and features, and outlive the pass. The queue
+    /// `handles` names must not be used by another thread during the call, even if it fails, nor while the pass is
+    /// dropped. Before the drop, the caller's own work on [`Self::input`] and [`Self::output`] must be complete: the
+    /// drop frees them and only waits for the engine's queue.
     pub unsafe fn new(handles: VulkanHandles, model: &model::Model, width: u32, height: u32) -> anyhow::Result<Self> {
         // SAFETY: the same contract.
         let pass = unsafe { engine::Pass::new(handles, model, width, height) }?;
@@ -87,7 +90,7 @@ impl NeuralPass {
     /// submitted before may write the input and one submitted after may read the output.
     ///
     /// # Safety
-    /// The queue must not be used by another thread during the call.
+    /// The queue of the pass must not be used by another thread during the call.
     pub unsafe fn run(&mut self, conditioning: &Conditioning, seed: u32) -> anyhow::Result<()> {
         // SAFETY: the same contract.
         self.gpu_time = unsafe { self.pass.run(conditioning, seed) }?;

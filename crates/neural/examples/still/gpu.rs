@@ -18,7 +18,8 @@ struct Staging {
 }
 
 impl Gpu {
-    pub fn new() -> anyhow::Result<Self> {
+    /// Opens a device with `queues` queues. The copies use the first one.
+    pub fn new(queues: u32) -> anyhow::Result<Self> {
         // SAFETY: the loader is a trusted system library.
         let entry = unsafe { ash::Entry::load() }?;
         let application = vk::ApplicationInfo::default().api_version(vk::API_VERSION_1_3);
@@ -27,7 +28,7 @@ impl Gpu {
         let instance = unsafe { entry.create_instance(&info, None) }?;
 
         let physical_device = supported_device(&instance)?;
-        let device = create_device(&instance, physical_device)?;
+        let device = create_device(&instance, physical_device, queues)?;
         let info =
             vk::CommandPoolCreateInfo::default().flags(vk::CommandPoolCreateFlags::TRANSIENT).queue_family_index(0);
         // SAFETY: the device has a queue of family 0.
@@ -36,13 +37,13 @@ impl Gpu {
         Ok(Self { device, instance, physical_device, pool, _entry: entry })
     }
 
-    pub fn handles(&self) -> VulkanHandles {
+    pub fn handles(&self, queue_index: u32) -> VulkanHandles {
         VulkanHandles {
             instance: self.instance.handle(),
             physical_device: self.physical_device,
             device: self.device.handle(),
             queue_family: 0,
-            queue_index: 0,
+            queue_index,
         }
     }
 
@@ -169,8 +170,12 @@ fn supported_device(instance: &ash::Instance) -> anyhow::Result<vk::PhysicalDevi
     Err(reason)
 }
 
-fn create_device(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> anyhow::Result<ash::Device> {
-    let priorities = [1.0];
+fn create_device(
+    instance: &ash::Instance,
+    physical_device: vk::PhysicalDevice,
+    queues: u32,
+) -> anyhow::Result<ash::Device> {
+    let priorities = vec![1.0; queues as usize];
     let queues = [vk::DeviceQueueCreateInfo::default().queue_family_index(0).queue_priorities(&priorities)];
     let extensions: Vec<_> = required_extensions().iter().map(|name| name.as_ptr()).collect();
     let info = vk::DeviceCreateInfo::default().queue_create_infos(&queues).enabled_extension_names(&extensions);

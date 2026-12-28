@@ -66,7 +66,7 @@ struct SilmarilPass {
         network_(context_) {}
 
   ~SilmarilPass() {
-    vkDeviceWaitIdle(context_.device());
+    vkQueueWaitIdle(context_.queue());   // a frame that timed out may still be running
     if (fence_) vkDestroyFence(context_.device(), fence_, nullptr);
     if (timestamps_) vkDestroyQueryPool(context_.device(), timestamps_, nullptr);
     context_.destroyBuffer(input_);
