@@ -24,6 +24,7 @@ mod processing;
 mod recorder;
 mod renderer;
 mod row_reader;
+mod settling;
 mod stability;
 mod targets;
 mod text;

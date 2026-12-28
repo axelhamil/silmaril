@@ -5,6 +5,8 @@ mod frame_loop;
 mod frame_pacer;
 mod height_finder;
 mod held_frame;
+#[cfg(target_os = "linux")]
+mod open_files;
 mod screen;
 
 use std::{any::Any, sync::Arc};
@@ -45,6 +47,9 @@ impl InProcessOverlay {
     }
 
     fn run(&self, window: &WindowChoice, settings: Settings) -> anyhow::Result<()> {
+        #[cfg(target_os = "linux")]
+        open_files::raise_limit();
+
         let target = to_target(window);
         let name = window_name(window);
         let (live, commands) = LiveSession::new(SessionStatus { window: name.clone(), ..SessionStatus::default() });

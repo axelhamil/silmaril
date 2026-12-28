@@ -7,7 +7,7 @@
 - wgpu does not know about the engine's queue, nor about CUDA: submit and wait before `NeuralPass::run` and `SuperResolution::run`, and put a memory barrier before what reads its output.
 - An engine that cannot open or run degrades to a picture without it, with a reason for the UI. It never fails the frame.
 - While `Renderer::is_building_network`, never configure nor drop a surface: wgpu calls `vkDeviceWaitIdle` there, which races with the submissions of the build and loses the GPU.
-- At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the setting to settle.
+- At most one network exists: the old one is freed before the next is built, for video memory. A resize waits for the size to settle (`settling.rs`), for the network and for RTX Video.
 - WGSL is prefixed with `shaders/common.wgsl`, whose `Params` must match `params.rs` byte for byte.
 
 ## Picture

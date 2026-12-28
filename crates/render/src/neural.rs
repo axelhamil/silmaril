@@ -11,9 +11,7 @@ use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
 use crate::gpu::{Gpu, interop};
 use crate::layout::Size;
 use crate::passes::Passes;
-
-/// A slider being dragged asks for a new size at every step: only the one it stops on is worth seconds of build.
-const SETTLE: Duration = Duration::from_millis(300);
+use crate::settling::Settling;
 
 /// Fixed, or the grain the network draws would boil from one frame to the next.
 const SEED: u32 = 0;
@@ -43,7 +41,7 @@ pub(crate) struct NeuralStage {
     engine: Option<Engine>,
     build: Option<(Key, BackgroundLoad<NeuralPass>)>,
     failure: Option<(Key, String)>,
-    pending: Option<(Key, Instant)>,
+    settling: Settling<Key>,
     device: wgpu::Device,
 }
 
@@ -55,7 +53,15 @@ impl NeuralStage {
                 interop::neural_handles(&gpu.device).ok_or_else(|| "the GPU is not driven through Vulkan".to_owned())
             }
         };
-        Self { models, access, engine: None, build: None, failure: None, pending: None, device: gpu.device.clone() }
+        Self {
+            models,
+            access,
+            engine: None,
+            build: None,
+            failure: None,
+            settling: Settling::default(),
+            device: gpu.device.clone(),
+        }
     }
 
     /// Moves towards the network the settings ask for, and returns the one to run on this frame. While a slider moves,
@@ -99,22 +105,16 @@ impl NeuralStage {
         let is_current = self.engine.as_ref().is_some_and(|engine| engine.key == wanted);
         let has_failed = self.failure.as_ref().is_some_and(|(key, _)| *key == wanted);
         if is_current || has_failed || self.build.is_some() || self.access.is_err() {
-            self.pending = None;
+            self.settling.stop();
             return false;
         }
 
-        match self.pending {
-            Some((key, since)) if key == wanted => since.elapsed() >= SETTLE,
-            _ => {
-                self.pending = Some((wanted, Instant::now()));
-                self.engine.is_none()
-            }
-        }
+        self.settling.has_settled(wanted, Instant::now()) || self.engine.is_none()
     }
 
     /// The previous network goes first: two of them would not fit in the memory of every card.
     fn start_build(&mut self, key: Key) {
-        self.pending = None;
+        self.settling.stop();
         self.failure = None;
         self.engine = None;
 

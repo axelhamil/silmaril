@@ -11,6 +11,7 @@ use crate::gpu::interop;
 use crate::layout::Size;
 use crate::passes::{DrawPass, Passes, shader};
 use crate::recorder::Recorder;
+use crate::settling::Settling;
 use crate::targets::Targets;
 
 /// What the network takes and gives.
@@ -24,6 +25,7 @@ pub(super) struct RtxVideo {
     access: Result<(VulkanDevice, Package), String>,
     quality: VideoQuality,
     stage: Stage,
+    settling: Settling<Job>,
     quantize: DrawPass,
     stand_in: Fsr,
     device: wgpu::Device,
@@ -49,6 +51,7 @@ impl RtxVideo {
             access: access(device, package),
             quality,
             stage: Stage::Idle,
+            settling: Settling::default(),
             quantize: passes.create_draw(device, "quantize", shader!("quantize"), FORMAT, &[]),
             stand_in: Fsr::new(device, passes),
             device: device.clone(),
@@ -61,15 +64,10 @@ impl RtxVideo {
             && let Some(effect) = load.take()
         {
             let loading = *loading;
-            self.stage = self.settle(loading, effect);
+            self.stage = self.finish(loading, effect);
         }
-
-        let is_settled = match &self.stage {
-            Stage::Idle => false,
-            Stage::Loading(..) => true,
-            Stage::Ready(current, _) | Stage::Failed(current, _) => *current == job,
-        };
-        if !is_settled {
+        if self.should_load(job) {
+            self.settling.stop();
             // The previous effect goes first, for video memory.
             self.stage = Stage::Idle;
             self.stage = self.load(job);
@@ -78,6 +76,21 @@ impl RtxVideo {
         match &mut self.stage {
             Stage::Ready(current, engine) if *current == job => Some(engine),
             _ => None,
+        }
+    }
+
+    /// The first load does not wait, the next ones do: each keeps a few file descriptors for ever, and a window being
+    /// resized would chain them.
+    fn should_load(&mut self, job: Job) -> bool {
+        match &self.stage {
+            Stage::Idle => true,
+            Stage::Ready(current, _) | Stage::Failed(current, _) if *current != job => {
+                self.settling.has_settled(job, Instant::now())
+            }
+            _ => {
+                self.settling.stop();
+                false
+            }
         }
     }
 
@@ -101,7 +114,7 @@ impl RtxVideo {
         }
     }
 
-    fn settle(&self, job: Job, effect: anyhow::Result<SuperResolution>) -> Stage {
+    fn finish(&self, job: Job, effect: anyhow::Result<SuperResolution>) -> Stage {
         match effect.and_then(|effect| Engine::new(&self.device, effect, job)) {
             Ok(engine) => Stage::Ready(job, Box::new(engine)),
             Err(error) => fail(job, &error),
@@ -143,7 +156,9 @@ impl Upscale for RtxVideo {
 
     fn state(&self) -> EngineState {
         match (&self.access, &self.stage) {
-            (Err(reason), _) | (_, Stage::Failed(_, reason)) => EngineState::Unavailable(reason.clone()),
+            (Err(reason), _) => EngineState::Unavailable(reason.clone()),
+            _ if self.settling.is_waiting() => EngineState::Loading,
+            (_, Stage::Failed(_, reason)) => EngineState::Unavailable(reason.clone()),
             (_, Stage::Loading(..)) => EngineState::Loading,
             _ => EngineState::Running,
         }
