@@ -3,9 +3,11 @@
 pub mod chain_advice;
 pub mod choice;
 pub mod cost;
+pub mod fold;
 pub mod frame_budget;
 pub mod history;
 pub mod machine;
+pub mod no_effect;
 pub mod preset;
 pub mod preset_book;
 pub mod session;

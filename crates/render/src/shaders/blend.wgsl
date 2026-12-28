@@ -25,11 +25,8 @@ fn change(position: vec2f) -> vec3f {
   return mix(top, bottom, part.y);
 }
 
-fn to_srgb(color: vec3f) -> vec3f {
-  return select(1.055 * pow(color, vec3f(1.0 / 2.4)) - 0.055, color * 12.92, color <= vec3f(0.0031308));
-}
-
-// The light of `lit` with the hue and saturation of `tinted`, brought back in gamut by fading to grey.
+// The light of `lit` with the hue and saturation of `tinted`: its exposure, then SetLum and ClipColor of the W3C
+// Compositing and Blending module, in linear light.
 fn recolor(tinted: vec3f, lit: vec3f) -> vec3f {
   let base = to_linear(tinted);
   let light = dot(to_linear(lit), LUMA);
@@ -42,11 +39,20 @@ fn recolor(tinted: vec3f, lit: vec3f) -> vec3f {
   return to_srgb(max(mix(vec3f(light), color, kept), vec3f(0.0)));
 }
 
+// Each part of the change, light up, light down and color, times its own factor.
+fn weigh(change: vec3f) -> vec3f {
+  let light = dot(change, LUMA);
+  return light * select(params.darken, params.lighten, light > 0.0) + (change - light) * params.chroma;
+}
+
 fn apply(change: vec3f, at: vec2f) -> vec4f {
   let source = clamp(load(picture, vec2i(at)), vec3f(0.0), vec3f(1.0));
-  let neural = clamp(source + change, vec3f(0.0), vec3f(1.0));
+  // Above 1, extrapolation from the source through the picture of the network, as Haeberli and Voorhies (1994). It comes
+  // before the colors are put back, which holds them however strong it gets.
+  let pushed = weigh(change) * max(params.intensity, 1.0);
+  let neural = clamp(source + pushed, vec3f(0.0), vec3f(1.0));
   let toned = mix(neural, recolor(source, neural), params.keep_colors);
-  return vec4f(mix(source, toned, params.intensity), 1.0);
+  return vec4f(mix(source, toned, min(params.intensity, 1.0)), 1.0);
 }
 
 @fragment

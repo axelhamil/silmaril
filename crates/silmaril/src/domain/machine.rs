@@ -5,6 +5,8 @@ use super::{choice::Choice, session::SessionStatus, setting_catalog::SettingKey,
 /// What this computer brings to the steps that need NVIDIA.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Machine {
+    /// By name.
+    pub graphics_cards: Vec<String>,
     /// Why DLSS 5 can never run here.
     pub neural_obstacle: Option<String>,
     /// The networks found in the model of the user.
@@ -135,7 +137,7 @@ impl RtxVideoPackage {
             Self::Installed => None,
             Self::Missing => Some(OptionObstacle {
                 short: "Not installed yet",
-                detail: "RTX Video needs a package from NVIDIA. Install it from the top of this step.",
+                detail: "RTX Video needs a package from NVIDIA. Install it from the status card, at the top of the panel.",
             }),
             Self::Unsupported => Some(OptionObstacle {
                 short: "Not on this computer",

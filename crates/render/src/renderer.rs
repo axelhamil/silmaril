@@ -7,6 +7,7 @@ use silmaril_vsr::Package;
 use crate::anime4k::{Loader, RESTORE};
 use crate::engine::EngineState;
 use crate::gpu::Gpu;
+use crate::grade::{Grading, has_grade};
 use crate::layout::{Size, letterbox, source_size, work_size};
 use crate::neural::{Key, NeuralStage};
 use crate::params::{FrameContext, Params};
@@ -48,11 +49,13 @@ pub struct Renderer {
     restore: Option<Loader>,
     neural: NeuralStage,
     stability: Stability,
+    /// Made when a setting first needs it, and dropped with the last one.
+    grading: Option<Grading>,
     wanted: Option<Key>,
     timer: Option<Timer>,
     timings: Vec<Timing>,
     stats: Stats,
-    in_present: Vec<Block>,
+    sharpens_in_output: bool,
     line: StatsLine,
     frames: u32,
 }
@@ -70,6 +73,7 @@ impl Renderer {
             retired: Vec::new(),
             restore: None,
             stability: Stability::new(&gpu.device, &passes),
+            grading: None,
             settings: settings.sanitized(),
             format,
             passes,
@@ -79,7 +83,7 @@ impl Renderer {
             timer: Timer::new(&gpu.device, &gpu.queue),
             timings: Vec::new(),
             stats: Stats::default(),
-            in_present: Vec::new(),
+            sharpens_in_output: false,
             line: StatsLine::new(),
             frames: 0,
         })
@@ -107,9 +111,9 @@ impl Renderer {
         &self.timings
     }
 
-    /// The blocks the final draw does on its way, which have no time of their own.
-    pub fn blocks_in_output(&self) -> &[Block] {
-        &self.in_present
+    /// Whether the final draw sharpened on its way, without a time of its own.
+    pub fn sharpens_in_output(&self) -> bool {
+        self.sharpens_in_output
     }
 
     /// Where the network stands, as of the last rendered frame. `None` when the settings do not ask for it.
@@ -126,11 +130,17 @@ impl Renderer {
         }
     }
 
+    /// Where the look of the file stands. The picture goes without it until it runs. `None` when none is asked for.
+    pub fn look_state(&self) -> Option<EngineState> {
+        self.grading.as_ref()?.look_state()
+    }
+
     /// Whether something the settings ask for is still loading: the same frame will look different once it is there.
     pub fn is_loading(&self) -> bool {
         let restore = self.restore.as_ref().map(Loader::state);
 
-        [self.neural_state(), Some(self.upscaler_state()), restore].contains(&Some(EngineState::Loading))
+        [self.neural_state(), Some(self.upscaler_state()), restore, self.look_state()]
+            .contains(&Some(EngineState::Loading))
     }
 
     /// Whether another thread submits to the device, on a queue of its own.
@@ -156,10 +166,11 @@ impl Renderer {
         self.is_upscaling = plan.size_at(Block::Upscale).is_some_and(|size| self.upscale.has_work(size, plan.output));
         self.wanted = self.wanted_network(&plan);
         self.frames = self.frames.wrapping_add(1);
+        self.follow_grading(gpu);
 
         let engine = self.neural.advance(&self.passes, self.wanted);
         let stability = match &engine {
-            Some(engine) => self.stability.follow(gpu, &self.settings.neural, engine.key),
+            Some(engine) => self.stability.follow(gpu, &self.settings, engine.key),
             None => 0.0,
         };
         let context = FrameContext {
@@ -187,6 +198,7 @@ impl Renderer {
             upscale: self.upscale.as_mut(),
             restore: self.restore.as_mut(),
             stability: &mut self.stability,
+            grading: self.grading.as_ref(),
         };
         let captured = Picture { view: view.clone(), size: frame_size };
         let (picture, neural) = processing.run(&mut recorder, captured, source, engine);
@@ -198,7 +210,7 @@ impl Renderer {
 
         self.targets.trim();
         self.update_stats(source, plan.output, neural, cpu);
-        self.in_present = plan.in_present;
+        self.sharpens_in_output = plan.sharpens_in_present;
         Ok(())
     }
 
@@ -227,6 +239,16 @@ impl Renderer {
         } else if self.restore.is_none() {
             self.restore = Some(Loader::new(&gpu.device, &RESTORE));
         }
+    }
+
+    fn follow_grading(&mut self, gpu: &Gpu) {
+        if !self.settings.enabled || !has_grade(&self.settings) {
+            self.grading = None;
+            return;
+        }
+
+        let grading = self.grading.get_or_insert_with(|| Grading::new(&gpu.device, &self.passes));
+        grading.follow(&gpu.device, &self.settings);
     }
 
     fn create_upscaler(&mut self, gpu: &Gpu) {

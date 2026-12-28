@@ -78,6 +78,18 @@ fn tuned() -> PanelState {
     PanelState { history, settings, preset: Some("Natural".to_owned()), ..running() }
 }
 
+fn graded() -> PanelState {
+    let mut state = tuned();
+    state.open_steps = [Step::Color].into();
+    let settings = &mut state.settings;
+    settings.color.warmth = 0.1;
+    settings.curves.luma = "0 0, 0.25 0.18, 0.75 0.84, 1 1".parse().expect("a curve");
+    settings.wheels.shadows_hue = 210.0;
+    settings.wheels.shadows_saturation = 0.3;
+    settings.lut.file = "/home/someone/looks/Evening film.cube".to_owned();
+    state
+}
+
 fn shots() -> Vec<Shot> {
     let nothing: fn(&mut Panel) = |_| ();
     let mut no_window = ready();
@@ -116,7 +128,7 @@ fn shots() -> Vec<Shot> {
     first.is_guided = true;
 
     let mut reordered = tuned();
-    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Denoise, Block::Deband];
+    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Edges, Block::Deband];
     reordered.settings.order = Order::repaired(order);
     reordered.settings.color.warmth = 0.2;
     reordered.settings.output_size = OutputSize::Lines1440;
@@ -159,7 +171,7 @@ fn shots() -> Vec<Shot> {
             name: "09-tooltip",
             state: PanelState { open_steps: [Step::Neural].into(), ..tuned() },
             act: |panel| {
-                scroll_to(panel, "How much of the DLSS 5 picture is mixed with the original.");
+                scroll_to(panel, "How strong the work of DLSS 5 is. Above 100%, what it changed is multiplied.");
                 panel.get_by_role_and_label(Role::Slider, "Intensity").hover();
                 panel.run_steps(10);
             },
@@ -192,6 +204,19 @@ fn shots() -> Vec<Shot> {
             state: PanelState { search: "cheese".to_owned(), ..ready() },
             act: |panel| scroll_to(panel, "Show every step"),
         },
+        Shot {
+            name: "25-color",
+            state: graded(),
+            act: |panel| {
+                for fold in ["Look from a file", "Color wheels", "Curves"] {
+                    scroll_to(panel, fold);
+                    panel.get_by_role_and_label(Role::Button, fold).click();
+                    panel.run_steps(20);
+                }
+                scroll_to(panel, "Curve of the 3 colors");
+            },
+        },
+        Shot { name: "26-color-folds", state: graded(), act: |panel| scroll_to(panel, "Reset Color") },
         Shot { name: "14-no-window", state: no_window, act: nothing },
         Shot { name: "15-unsupported", state: unsupported, act: |panel| scroll_to(panel, "Network") },
         Shot { name: "16-dlss5-stopped", state: stopped, act: nothing },
@@ -235,8 +260,8 @@ fn scroll_to(panel: &mut Panel, label: &str) {
 /// The messages that come from elsewhere, as long as they get.
 fn long_messages() -> impl Iterator<Item = Shot> {
     with_long_messages().into_iter().map(|(name, state)| Shot {
-        name: name.to_owned().leak(),
-        state: PanelState { open_steps: [Step::Upscale].into(), ..state },
+        name,
+        state: PanelState { open_steps: [Step::Upscale, Step::Color].into(), ..state },
         act: |_| (),
     })
 }

@@ -1,13 +1,22 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
+mod amounts;
+mod change;
+mod curve;
+mod grade;
 mod order;
+mod shortcuts;
 mod source_height;
 
 use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
+pub use change::Change;
+pub use curve::{Curve, Spline};
+pub use grade::{Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
 pub use order::{Block, Order};
+pub use shortcuts::Shortcuts;
 pub use source_height::SourceHeight;
 
 /// The look the network was taught to give.
@@ -61,6 +70,18 @@ pub enum VideoQuality {
     Ultra,
 }
 
+/// How the motion of the picture is searched, for what the network changes to follow it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum MotionSearch {
+    /// No search: only what does not move is averaged.
+    Off,
+    Fast,
+    #[default]
+    Balanced,
+    Precise,
+}
+
 /// What the network's work scale is a share of.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -103,6 +124,17 @@ impl OutputSize {
     }
 }
 
+/// The range of levels the video was written with.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SourceRange {
+    /// Black at 0 and white at 255, as a window is drawn.
+    #[default]
+    Full,
+    /// Black at 16 and white at 235, which some players forget to stretch.
+    Limited,
+}
+
 /// A missing field takes its default, so an older file always loads.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
@@ -110,6 +142,7 @@ pub struct Settings {
     /// False shows the capture untouched.
     pub enabled: bool,
     pub source_height: SourceHeight,
+    pub source_range: SourceRange,
     /// The order of the blocks between the source and the output.
     pub order: Order,
     pub upscaler: Upscaler,
@@ -119,11 +152,22 @@ pub struct Settings {
     /// Frames per second to process at most. `None` follows the source.
     pub frame_limit: Option<u32>,
     pub neural: Neural,
+    pub repeat: Repeat,
+    pub change: Change,
     pub detail: Detail,
     pub color: Color,
+    pub tone: Tone,
+    pub curves: Curves,
+    pub mixer: Mixer,
+    pub wheels: Wheels,
+    pub primaries: Primaries,
+    pub lut: Lut,
     pub compare: Compare,
     /// Shows the frame rate and the GPU time in a corner.
     pub show_stats: bool,
+    /// Part of the name of the graphics card to work on. Empty for the fastest one.
+    pub graphics_card: String,
+    pub shortcuts: Shortcuts,
 }
 
 /// The DLSS 5 pass.
@@ -132,7 +176,7 @@ pub struct Settings {
 pub struct Neural {
     pub enabled: bool,
     pub network: Network,
-    /// Blend towards the network's picture.
+    /// Blend towards the network's picture. Above 1, what it changed is multiplied.
     pub intensity: f32,
     /// How many times the network runs on its own result. Each pass costs as much as the first.
     pub passes: u32,
@@ -150,24 +194,47 @@ pub struct Neural {
     pub keep_colors: f32,
     /// How much the network's change is averaged over time, so that detail stops shimmering. 0 skips the passes.
     pub stability: f32,
+    /// Only with `stability`.
+    pub motion: MotionSearch,
+}
+
+/// What the passes of the network after the first one are asked for, when `custom` is on. Otherwise, the same as it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "kebab-case")]
+pub struct Repeat {
+    pub custom: bool,
+    pub pass_style: Style,
+    pub pass_light: f32,
+    pub pass_texture: f32,
+    pub pass_skin_texture: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Detail {
-    /// RCAS strength, 0..=1. 0 skips the pass.
+    /// 0..=2, each part of it as visible as the others. 0 skips the pass. See [`Self::sharpness_strength`].
     pub sharpness: f32,
-    /// Removes compression noise, 0..=1. 0 skips the pass.
-    pub denoise: f32,
+    /// Smooths the stairs of slanted edges, 0..=1.
+    pub edge_smoothing: f32,
+    /// How contrasted an edge must be to be smoothed.
+    pub edge_threshold: f32,
     /// Firms up the soft lines of animation with a small network of Anime4K. False skips the pass.
     pub restore: bool,
-    /// Hides the banding of flat gradients, 0..=1. 0 skips the pass.
+    /// Hides the banding of flat gradients, 0..=2. 0 skips the pass.
     pub deband: f32,
-    /// Film grain, 0..=1.
+    /// How far around the bands are looked for, against the usual reach.
+    pub deband_range: f32,
+    /// Film grain, 0..=2.
     pub grain: f32,
+    /// Size of the grain, against the usual one.
+    pub grain_size: f32,
+    /// 0 for a grain of light alone, 1 for one of color.
+    pub grain_color: f32,
+    /// Darkens the corners, or lightens them below 0.
+    pub vignette: f32,
 }
 
-/// Grading of the result. Every value is neutral at 0 and goes from -1 to 1.
+/// Grading of the result. Every value is neutral at 0.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Color {
@@ -195,16 +262,27 @@ impl Default for Settings {
         Self {
             enabled: true,
             source_height: SourceHeight::default(),
+            source_range: SourceRange::default(),
             order: Order::default(),
             upscaler: Upscaler::default(),
             rtx_video_quality: VideoQuality::default(),
             output_size: OutputSize::default(),
             frame_limit: None,
             neural: Neural::default(),
+            repeat: Repeat::default(),
+            change: Change::default(),
             detail: Detail::default(),
             color: Color::default(),
+            tone: Tone::default(),
+            curves: Curves::default(),
+            mixer: Mixer::default(),
+            wheels: Wheels::default(),
+            primaries: Primaries::default(),
+            lut: Lut::default(),
             compare: Compare::default(),
             show_stats: false,
+            graphics_card: String::new(),
+            shortcuts: Shortcuts::default(),
         }
     }
 }
@@ -214,7 +292,7 @@ impl Default for Neural {
         Self {
             enabled: true,
             network: Network::default(),
-            intensity: 0.7,
+            intensity: 0.85,
             passes: 1,
             style: Style::default(),
             size_limit: SizeLimit::default(),
@@ -224,13 +302,38 @@ impl Default for Neural {
             skin_texture: -1.0,
             keep_colors: 1.0,
             stability: 0.8,
+            motion: MotionSearch::default(),
+        }
+    }
+}
+
+impl Default for Repeat {
+    fn default() -> Self {
+        let Neural { style, light, texture, skin_texture, .. } = Neural::default();
+        Self {
+            custom: false,
+            pass_style: style,
+            pass_light: light,
+            pass_texture: texture,
+            pass_skin_texture: skin_texture,
         }
     }
 }
 
 impl Default for Detail {
     fn default() -> Self {
-        Self { sharpness: 0.6, denoise: 0.0, restore: false, deband: 0.0, grain: 0.0 }
+        Self {
+            sharpness: 0.35,
+            edge_smoothing: 0.0,
+            edge_threshold: 0.12,
+            deband_range: 1.0,
+            grain_size: 1.0,
+            grain_color: 0.0,
+            vignette: 0.0,
+            restore: true,
+            deband: 0.0,
+            grain: 0.0,
+        }
     }
 }
 
@@ -241,24 +344,49 @@ impl Default for Compare {
 }
 
 impl Neural {
-    pub const INTENSITY: RangeInclusive<f32> = 0.0..=1.0;
-    pub const PASSES: RangeInclusive<u32> = 1..=4;
-    pub const WORK_SCALE: RangeInclusive<f32> = 0.25..=1.0;
-    pub const LIGHT: RangeInclusive<f32> = -1.0..=1.0;
-    pub const TEXTURE: RangeInclusive<f32> = 0.0..=1.0;
-    pub const SKIN_TEXTURE: RangeInclusive<f32> = -1.0..=1.0;
+    pub const INTENSITY: RangeInclusive<f32> = 0.0..=5.0;
+    pub const PASSES: RangeInclusive<u32> = 1..=6;
+    pub const WORK_SCALE: RangeInclusive<f32> = 0.1..=1.0;
+    pub const LIGHT: RangeInclusive<f32> = -1.0..=2.0;
+    pub const TEXTURE: RangeInclusive<f32> = 0.0..=2.0;
+    pub const SKIN_TEXTURE: RangeInclusive<f32> = -1.0..=2.5;
     pub const KEEP_COLORS: RangeInclusive<f32> = 0.0..=1.0;
     pub const STABILITY: RangeInclusive<f32> = 0.0..=1.0;
 }
 
 impl Detail {
+    /// How much less RCAS shows at half its strength than half of what it shows at full strength: its result is
+    /// `strength / (1 - BEND * strength)`, measured on films and streams enlarged from 1080 to 2160 lines.
+    const BEND: f32 = 2.0 / 3.0;
+
+    /// The strength RCAS is given. Its own scale hardly shows anything on its first half.
+    pub fn sharpness_strength(&self) -> f32 {
+        let shown = self.sharpness;
+        if shown >= 1.0 { shown } else { shown / (1.0 - Self::BEND + Self::BEND * shown) }
+    }
+
+    /// The sharpness that gives the picture of this strength of RCAS, which is what the files once held.
+    pub fn sharpness_of_strength(strength: f32) -> f32 {
+        if strength >= 1.0 { strength } else { strength * (1.0 - Self::BEND) / (1.0 - Self::BEND * strength) }
+    }
+
     /// Of every amount.
-    pub const AMOUNT: RangeInclusive<f32> = 0.0..=1.0;
+    pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
+    pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
+    pub const EDGE_THRESHOLD: RangeInclusive<f32> = 0.02..=0.3;
+    pub const DEBAND_RANGE: RangeInclusive<f32> = 0.25..=4.0;
+    pub const GRAIN_SIZE: RangeInclusive<f32> = 0.5..=4.0;
+    pub const VIGNETTE: RangeInclusive<f32> = -1.0..=1.0;
 }
 
 impl Color {
-    /// Of every amount.
-    pub const AMOUNT: RangeInclusive<f32> = -1.0..=1.0;
+    /// Of most amounts.
+    pub const AMOUNT: RangeInclusive<f32> = -1.0..=2.0;
+    pub const BRIGHTNESS: RangeInclusive<f32> = -2.0..=2.0;
+    /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
+    pub const CONTRAST: RangeInclusive<f32> = -1.0..=1.0;
+    pub const WARMTH: RangeInclusive<f32> = -2.0..=2.0;
+    pub const SHADOWS: RangeInclusive<f32> = -1.0..=1.0;
 }
 
 impl Compare {
@@ -277,8 +405,16 @@ impl Settings {
             self.frame_limit.map(|limit| limit.clamp(*Self::FRAME_LIMIT.start(), *Self::FRAME_LIMIT.end()));
         fix(&mut self.compare.position, Compare::POSITION, default.compare.position);
         self.neural.sanitize(&default.neural);
+        self.repeat.sanitize(&default.repeat);
+        self.change.sanitize();
         self.detail.sanitize(&default.detail);
         self.color.sanitize(&default.color);
+        self.tone.sanitize();
+        self.mixer.sanitize();
+        self.wheels.sanitize();
+        self.primaries.sanitize();
+        self.lut.sanitize();
+        self.shortcuts.sanitize();
 
         self
     }
@@ -297,23 +433,36 @@ impl Neural {
     }
 }
 
+impl Repeat {
+    fn sanitize(&mut self, default: &Self) {
+        fix(&mut self.pass_light, Neural::LIGHT, default.pass_light);
+        fix(&mut self.pass_texture, Neural::TEXTURE, default.pass_texture);
+        fix(&mut self.pass_skin_texture, Neural::SKIN_TEXTURE, default.pass_skin_texture);
+    }
+}
+
 impl Detail {
     fn sanitize(&mut self, default: &Self) {
         fix(&mut self.sharpness, Self::AMOUNT, default.sharpness);
-        fix(&mut self.denoise, Self::AMOUNT, default.denoise);
         fix(&mut self.deband, Self::AMOUNT, default.deband);
+        fix(&mut self.edge_smoothing, Self::SHARE, default.edge_smoothing);
+        fix(&mut self.edge_threshold, Self::EDGE_THRESHOLD, default.edge_threshold);
+        fix(&mut self.deband_range, Self::DEBAND_RANGE, default.deband_range);
+        fix(&mut self.grain_size, Self::GRAIN_SIZE, default.grain_size);
+        fix(&mut self.grain_color, Self::SHARE, default.grain_color);
+        fix(&mut self.vignette, Self::VIGNETTE, default.vignette);
         fix(&mut self.grain, Self::AMOUNT, default.grain);
     }
 }
 
 impl Color {
     fn sanitize(&mut self, default: &Self) {
-        fix(&mut self.brightness, Self::AMOUNT, default.brightness);
-        fix(&mut self.contrast, Self::AMOUNT, default.contrast);
+        fix(&mut self.brightness, Self::BRIGHTNESS, default.brightness);
+        fix(&mut self.contrast, Self::CONTRAST, default.contrast);
         fix(&mut self.saturation, Self::AMOUNT, default.saturation);
         fix(&mut self.vibrance, Self::AMOUNT, default.vibrance);
-        fix(&mut self.warmth, Self::AMOUNT, default.warmth);
-        fix(&mut self.shadows, Self::AMOUNT, default.shadows);
+        fix(&mut self.warmth, Self::WARMTH, default.warmth);
+        fix(&mut self.shadows, Self::SHADOWS, default.shadows);
     }
 }
 

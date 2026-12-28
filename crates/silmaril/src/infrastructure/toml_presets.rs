@@ -108,14 +108,17 @@ mod tests {
     }
 
     #[test]
-    fn a_file_that_shadows_a_built_in_preset_is_refused() {
+    fn a_preset_whose_name_became_built_in_is_kept_under_another() {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("presets.toml");
-        fs::write(&path, "[[preset]]\nname = \"natural\"\n").expect("written");
+        let own = "[[preset]]\nname = \"Youtube\"\n[preset.settings.detail]\ngrain = 0.5\n";
+        fs::write(&path, format!("{own}[[preset]]\nname = \"youtube (mine)\"\n")).expect("written");
 
-        let error = TomlPresets::new(path).load().expect_err("refused").to_string();
+        let book = TomlPresets::new(path).load().expect("loaded");
 
-        assert!(error.contains("built-in"), "{error}");
+        let names: Vec<&str> = book.user().iter().map(|preset| preset.name.as_str()).collect();
+        assert_eq!(names, ["Youtube (mine 2)", "youtube (mine)"]);
+        assert_eq!(book.user()[0].settings.detail.grain, 0.5);
     }
 
     /// The panel keeps a book in memory, but only gives names to these use cases.

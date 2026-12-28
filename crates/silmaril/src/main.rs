@@ -28,14 +28,15 @@ use crate::{
             import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
             preview_settings::PreviewSettings, remove_rtx_video::RemoveRtxVideo, rename_preset::RenamePreset,
             save_preset::SavePreset, save_settings::SaveSettings, start_session::StartSession,
-            stop_session::StopSession, toggle_compare::ToggleCompare, toggle_session::ToggleSession,
-            update_setting::UpdateSetting,
+            stop_session::StopSession, take_screenshot::TakeScreenshot, toggle_compare::ToggleCompare,
+            toggle_session::ToggleSession, update_setting::UpdateSetting,
         },
     },
     infrastructure::{
         desktop::Desktop, detached_overlay::DetachedOverlay, guide_mark::GuideMark, model_folder::ModelFolder,
-        overlay::InProcessOverlay, paths::Paths, rtx_video_folder::RtxVideoFolder, session_watch::SessionWatch,
-        socket_client::SocketClient, toml_presets::TomlPresets, toml_settings::TomlSettings,
+        overlay::InProcessOverlay, paths::Paths, picture_album::PictureAlbum, rtx_video_folder::RtxVideoFolder,
+        session_watch::SessionWatch, socket_client::SocketClient, toml_presets::TomlPresets,
+        toml_settings::TomlSettings,
     },
     presentation::{
         cli::{Cli, CliController},
@@ -80,6 +81,7 @@ struct Adapters {
     session: Arc<dyn SessionControl>,
     socket: SocketClient,
     desktop: Arc<Desktop>,
+    album: Arc<PictureAlbum>,
 }
 
 impl Adapters {
@@ -96,6 +98,7 @@ impl Adapters {
             session: Arc::new(socket.clone()),
             socket,
             desktop: Arc::new(Desktop),
+            album: Arc::new(PictureAlbum::new(paths.pictures.clone())),
         }
     }
 
@@ -109,6 +112,10 @@ impl Adapters {
 
     fn stop(&self) -> StopSession {
         StopSession::new(self.session.clone())
+    }
+
+    fn take_screenshot(&self) -> TakeScreenshot {
+        TakeScreenshot::new(self.session.clone(), self.album.clone())
     }
 
     fn list_windows(&self) -> ListWindows {
@@ -161,6 +168,7 @@ fn cli_controller(adapters: &Adapters, paths: &Paths) -> CliController {
         compare: ToggleCompare::new(adapters.live_settings()),
         update: UpdateSetting::new(adapters.live_settings()),
         apply_preset: adapters.apply_preset(),
+        take_screenshot: adapters.take_screenshot(),
         windows: adapters.list_windows(),
         import_model: adapters.import_model(),
         models: adapters.models.clone(),
@@ -180,6 +188,7 @@ fn panel_use_cases(adapters: &Adapters, paths: &Paths, emit: Emit) -> anyhow::Re
     Ok(PanelUseCases {
         start: adapters.start(Arc::new(launcher)),
         stop: adapters.stop(),
+        take_screenshot: adapters.take_screenshot(),
         windows: adapters.list_windows(),
         preview: PreviewSettings::new(adapters.session.clone()),
         save: SaveSettings::new(adapters.live_settings()),

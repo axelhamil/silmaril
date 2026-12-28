@@ -1,7 +1,7 @@
 use std::{
     io::{BufRead, BufReader, ErrorKind, Write},
     os::unix::net::UnixStream,
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -18,6 +18,8 @@ use crate::{
 };
 
 const REPLY_TIMEOUT: Duration = Duration::from_secs(2);
+/// A 4K picture is read back, compressed and written.
+const PICTURE_TIMEOUT: Duration = Duration::from_secs(15);
 /// The GPU may be busy building a neural pass, which takes seconds.
 const EXIT_TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -63,6 +65,17 @@ impl SocketClient {
         match self.ask(request).map_err(AppError::Session)? {
             Some(Reply::Refused(reason)) => Err(AppError::Session(anyhow::Error::msg(reason))),
             _ => Ok(()),
+        }
+    }
+
+    fn save_and_wait(&self, path: &Path) -> anyhow::Result<()> {
+        let mut conversation = self.connect()?.context("the overlay has left")?;
+        conversation.stream.get_ref().set_read_timeout(Some(PICTURE_TIMEOUT))?;
+
+        match conversation.ask(&Request::SavePicture(path.to_owned()))? {
+            Some(Reply::Done) => Ok(()),
+            Some(Reply::Refused(reason)) => Err(anyhow::Error::msg(reason)),
+            Some(Reply::Status(_)) | None => anyhow::bail!("the overlay left before the picture was written"),
         }
     }
 
@@ -136,6 +149,10 @@ impl SessionControl for SocketClient {
 
     fn reload_models(&self) -> AppResult<()> {
         self.tell(&Request::ReloadModels)
+    }
+
+    fn save_picture(&self, path: &Path) -> AppResult<()> {
+        self.save_and_wait(path).map_err(AppError::Session)
     }
 
     fn stop(&self) -> AppResult<bool> {

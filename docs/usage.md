@@ -11,8 +11,9 @@
 | `silmaril stop` | stops the overlay |
 | `silmaril toggle [--window <text>]` | stops the overlay, or starts it when none runs |
 | `silmaril compare` | shows the original next to the result, or stops showing it |
-| `silmaril set <setting> <value>` | changes a setting, now and for the next time |
-| `silmaril preset <name>` | applies a preset |
+| `silmaril set <setting> <value>` | changes a setting, now and for the next time. `toggle` turns one that is `on` or `off` the other way |
+| `silmaril preset <name>`, `next`, `previous` | applies a preset, or goes to the one beside it |
+| `silmaril screenshot [<file>]` | saves what the overlay shows as a new PNG file, in `Silmaril` in your Pictures folder unless you name one, and prints where |
 | `silmaril windows` | lists the windows that can be enhanced, `*` marks the focused one |
 | `silmaril model import <dll>`, `silmaril model status` | imports [the DLSS 5 model](model.md), or says what is imported |
 | `silmaril rtx-video install`, `remove`, `status` | downloads [RTX Video](rtx-video.md) from NVIDIA once you agree to its licence, deletes it, or says whether it is there |
@@ -29,6 +30,9 @@ In `hyprland.lua`:
 ```lua
 hl.bind("SUPER + F9", hl.dsp.exec_cmd("silmaril toggle"))
 hl.bind("SUPER + F10", hl.dsp.exec_cmd("silmaril compare"))
+hl.bind("SUPER + F11", hl.dsp.exec_cmd("silmaril preset next"))
+hl.bind("SUPER + F12", hl.dsp.exec_cmd("silmaril set neural.enabled toggle"))
+hl.bind("SUPER + F8", hl.dsp.exec_cmd("silmaril screenshot"))
 ```
 
 With the older `hyprland.conf`:
@@ -38,7 +42,7 @@ bind = SUPER, F9, exec, silmaril toggle
 bind = SUPER, F10, exec, silmaril compare
 ```
 
-On another compositor or on macOS, bind `silmaril toggle` and `silmaril compare` in the system settings. **Keyboard shortcuts**, at the bottom of the panel, copies these lines and two more: a preset and one setting.
+On another compositor or on macOS, bind these commands in the system settings. **Keyboard shortcuts**, at the bottom of the panel, writes the 5 lines with the keys you type and copies them. Silmaril listens to no key and never touches the settings of your desktop: a line works once you put it there.
 
 ## Control panel
 
@@ -48,12 +52,12 @@ A window at least 860 px wide shows 2 columns, the steps on the right. A narrowe
 2. Press **Start**. That is the only on and off: **Stop** gives the original back.
 3. Under **Presets**, pick the one that matches the video. Each says what it is best for and what it costs.
 
-The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**.
+The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. Its **RTX Video** line says whether NVIDIA's package is installed, installs it once you agree to the licence, and names the reason when FSR 1 stands in. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**. **Save a picture** keeps what you see, comparison and figures included.
 
-**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, denoise, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
+**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, smooth edges, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
 - Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
-- Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
+- Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why. A setting that would change nothing now, because another is at 0 or because of the size of the video, says so under its line.
 - A bar on the left marks a setting that is not at its default. The arrow beside it resets it, and each step has its own reset.
 - `Ctrl Z` or the arrow at the top takes the last change back. `Ctrl F` goes to the search. On macOS, it is `Cmd`.
 - When you change a preset, the panel names what changed. **Go back** drops the changes. **Update** saves them in a preset of yours.
@@ -61,7 +65,9 @@ The status card says what happens now: **Off**, **Starting**, **On** or **Waitin
 
 ## Settings
 
-Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`.
+Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`. A name that is no setting is left out, with a warning that names it.
+
+The file holds `format = 2`, and so do the settings of each preset. Keep that line, and write it in a file made by hand: without it, `detail.sharpness` is read on its older scale, where 0.6 is the 0.35 of today, and converted.
 
 ### Video
 
@@ -69,11 +75,13 @@ Change them in the control panel, on the command line or in the settings file. T
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
 | `source-height` | `auto`, `auto-1080`, `none`, 144 to 4320 | `auto` | Height the picture is brought down to first, the real height of the video. `auto` [finds it](#the-height-of-the-video); `auto-1080` too, but never goes below 1080. `none` keeps the capture as it is |
+| `source-range` | `full`, `limited` | `full` | `limited` stretches a video whose black is at 16 and white at 235, which some players show grey and pale |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
-| `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
+| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after all those it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
+| `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
 
 #### The height of the video
 
@@ -92,31 +100,68 @@ These need [the model](model.md).
 | `neural.enabled` | `on`, `off` | `on` | Runs the network |
 | `neural.network` | `small`, `full` | `small` | `full` has a stronger effect and takes about 1.7 times as long |
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Which of the 3 looks the network learned. `bold` has more contrast and warmer faces, `cool` has deeper shadows. Both go far from the original |
-| `neural.intensity` | 0 to 1 | 0.7 | Blend towards the picture of the network |
+| `neural.intensity` | 0 to 5 | 0.85 | Blend towards the picture of the network. Above 1, what the network changed is multiplied; above 2, faces turn hard |
 | `neural.keep-colors` | 0 to 1 | 1 | How much of the hue and saturation of the source is kept |
 | `neural.stability` | 0 to 1 | 0.8 | Averages what the network changes over time, so that detail stops shimmering. 0 turns it off. Uses the optical flow hardware of the card |
-| `neural.passes` | 1 to 4 | 1 | Runs the network again on its own result; each pass costs as much as the first |
+| `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | How carefully `neural.stability` looks for where things went. `off` only steadies what does not move |
+| `neural.passes` | 1 to 6 | 1 | Runs the network again on its own result; each pass costs as much as the first |
 | `neural.size-limit` | `auto`, `source` | `auto` | Size the network works at. `auto` is the source up to 1080 lines, and 1080 lines above. `source` has no limit: almost 4 times slower on a 4K video, or after an upscale to 4K. The picture itself is never reduced |
-| `neural.work-scale` | 0.25 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
-| `neural.light` | -1 to 1 | 1 | Conditioning of the network: light |
-| `neural.texture` | 0 to 1 | 1 | Conditioning of the network: detail |
-| `neural.skin-texture` | -1 to 1 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.texture` |
+| `neural.work-scale` | 0.1 to 1 | 1 | Share of the size limit. Lower is faster. NVIDIA stays between 0.5 and 1 |
+| `neural.light` | -1 to 2 | 1 | Conditioning of the network: light |
+| `neural.texture` | 0 to 2 | 1 | Conditioning of the network: detail. Above 1, it often gets softer again |
+| `neural.skin-texture` | -1 to 2.5 | -1 | Conditioning of the network: detail on skin. 0 gives smoother faces, below 0 skin follows `neural.texture` |
+
+### The change of DLSS 5
+
+What the network changed, its picture minus the source, can be shaped before it is put back. By default, nothing is. These are factors: at 0 the source keeps that part, at 1 the network has it, above 1 it is amplified. `change.chroma` only shows when `neural.keep-colors` is below 1, which otherwise puts the colours of the source back.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `change.lighten` | 0 to 3.5 | 1 | What gets lighter |
+| `change.darken` | 0 to 3.5 | 1 | What gets darker |
+| `change.chroma` | 0 to 3.5 | 1 | The change of saturation |
+
+`repeat.custom on` gives the passes after the first one settings of their own, with the values of those of the first: `repeat.pass-style`, `repeat.pass-light`, `repeat.pass-texture` and `repeat.pass-skin-texture`.
 
 ### Detail
 
-From 0 to 1, but `detail.restore`, which is `on` or `off`. At 0 or `off`, the pass does not run.
+At 0 or `off`, a pass does not run.
 
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `detail.sharpness` | 0.6 | Sharpens the picture (RCAS) |
-| `detail.denoise` | 0 | Removes compression noise |
-| `detail.restore` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
-| `detail.deband` | 0 | Hides the bands in flat gradients |
-| `detail.grain` | 0 | Adds film grain |
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `detail.sharpness` | 0 to 2 | 0.35 | Sharpens the picture (RCAS), as much on each part of the scale |
+| `detail.edge-smoothing` | 0 to 1 | 0 | Smooths the stairs of slanted lines, as in games (FXAA) |
+| `detail.edge-threshold` | 0.02 to 0.3 | 0.12 | How contrasted a line must be to be smoothed |
+| `detail.restore` | `on`, `off` | `on` | Firms up soft lines. Turn it off if a very sharp video looks overdrawn, since it moves a little away from the source, and with `anime4k`, which loses detail after it |
+| `detail.deband` | 0 to 2 | 0 | Hides the bands in flat gradients |
+| `detail.deband-range` | 0.25 to 4 | 1 | How far around the bands are looked for |
+| `detail.grain` | 0 to 2 | 0 | Adds film grain |
+| `detail.grain-size` | 0.5 to 4 | 1 | Size of the grain |
+| `detail.grain-color` | 0 to 1 | 0 | 0 is a grain of light alone, 1 a grain of colour |
+| `detail.vignette` | -1 to 1 | 0 | Darkens the corners, or lightens them below 0 |
 
 ### Colour
 
-From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturation`, `color.vibrance` (dull colours only), `color.warmth` and `color.shadows` (lifts or crushes them).
+Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` and `color.shadows` (lifts or crushes them) from -1 to 1, `color.saturation` and `color.vibrance` (dull colours only) from -1 to 2. `color.brightness` is a gamma: black and white stay where they are.
+
+The settings below are finer, and all neutral by default. They work after the ones above, in this order: light, colours, look.
+
+| Setting | Values | Default | What it does |
+| --- | --- | --- | --- |
+| `tone.exposure` | -5 to 5 | 0 | In stops |
+| `tone.highlights`, `tone.whites`, `tone.blacks` | -1 to 1 | 0 | The light areas, the very lightest, the very darkest |
+| `tone.black-point`, `tone.white-point` | 0 to 0.45 | 0 | What is this close to black, or to white, becomes black, or white |
+| `tone.tint` | -2 to 2 | 0 | Towards green, or magenta |
+| `tone.hue` | -180 to 180 | 0 | Turns every hue, in degrees |
+| `curves.luma`, `.all`, `.red`, `.green`, `.blue` | 2 to 16 points | `0 0, 1 1` | What comes out for what comes in. `luma` moves the light and keeps the saturation, `all` moves the 3 colours together |
+| `mixer.<colour>-hue`, `-saturation`, `-light` | -1 to 1 | 0 | One colour alone: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
+| `wheels.<part>-hue`, `-saturation`, `-light` | 0 to 360, 0 to 1, -1 to 1 | 0 | A colour and a light for the `shadows`, the `midtones`, the `highlights` or everything (`global`) |
+| `primaries.<primary>-hue`, `-saturation` | -1 to 1 | 0 | What `red`, `green` and `blue` are, in the whole picture. |
+| `lut.file` | `none`, a full path | `none` | Look of a `.cube` file, 3D, up to 129 steps a side. A file that is not one is left out, and the panel says why |
+| `lut.strength` | 0 to 1 | 1 | How much of the look is mixed in |
+| `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | How the file expects the picture: as on a screen, as a film scan, or in HDR |
+
+A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 ### View
 
@@ -126,19 +171,35 @@ From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturat
 | `compare.position` | 0 to 1 | 0.5 | Where the split is |
 | `show-stats` | `on`, `off` | `off` | Frame rate and GPU time in a corner |
 
+### Keys
+
+`shortcuts.start`, `shortcuts.compare`, `shortcuts.next-preset`, `shortcuts.neural` and `shortcuts.screenshot` hold the keys the panel writes in [the lines to copy](#key-bindings), such as `SUPER + F9`, or `none`. They bind nothing by themselves.
+
 ## Presets
 
 | Preset | For |
 | --- | --- |
-| Natural | the defaults |
-| Sharp | more detail and a little more contrast |
-| Cinema | the full network, held back to keep the light of the film, with grain, less banding and a warmer picture |
-| Animation | cartoons and anime: little network, crisp lines, smooth flat areas |
-| Old CGI | early 2000s effects: the full network at full strength and full sharpness, close to the [before and after pictures](../README.md#before-and-after) |
-| Old video | low quality sources: noise and banding removed |
-| Performance | the network at half its usual size: 540 lines, on a 4K video too |
+| **Everyday** | |
+| Natural | most videos, and the default settings |
+| **Where you watch** | |
+| YouTube | 1080p that was compressed, often with a face: more detail, natural skin, fewer stripes |
+| Twitch | live games: detail as steady as it gets, smooth edges, blocks and stripes held back |
+| Netflix | clean films: the full network, bright areas kept, open shadows, no stripes in the dark |
+| Prime Video | the small picture browsers get on Linux: rebuilt gently, so that faces stay right |
+| Disney+ | bright films and animation: smooth skin and flat areas, firm lines, livelier colors |
+| **What you watch** | |
+| Cinema | the mood of a film: the full network at work on light, warm tones, bright areas kept, a little grain |
+| Sharp | sport and gameplay: a strong effect, very crisp edges, livelier colors |
+| Animation | cartoons and anime: firm lines, smooth flat areas, the light of the drawing |
+| Old CGI | early 2000s effects: the full network past full strength and full sharpness, the closest to the [before and after pictures](../README.md#before-and-after) |
+| Old video | low quality uploads: detail rebuilt, stripes hidden, colors brought back |
+| **What your graphics card can hold** | |
+| Maximum | the strongest: the full network twice, for films at 24 frames per second on a fast card |
+| Performance | a modest card: the network at half its usual size, 540 lines, on a 4K video too |
 
-These 7 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare` and `show-stats`. Their names have at most 40 characters, case ignored.
+The service presets are settings chosen for the kind of picture each one sends. Silmaril is not affiliated with these services. A protected video is captured black on macOS; on Linux, no subscription was used to check it.
+
+These 13 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.
 
 ## Files
 

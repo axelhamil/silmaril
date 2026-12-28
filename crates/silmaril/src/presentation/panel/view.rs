@@ -54,7 +54,7 @@ fn one_column(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: &
             separator(ui);
             chain_view::show(ui, state, intents);
             separator(ui);
-            shortcuts_view::show(ui, keys);
+            shortcuts_view::show(ui, keys, state, intents);
         });
     });
 }
@@ -66,7 +66,7 @@ fn two_columns(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: 
             guide_view::show(ui, state, intents);
             presets_view::show(ui, state, intents);
             separator(ui);
-            shortcuts_view::show(ui, keys);
+            shortcuts_view::show(ui, keys, state, intents);
         });
     });
 

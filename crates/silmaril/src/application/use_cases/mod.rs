@@ -12,6 +12,7 @@ pub mod save_preset;
 pub mod save_settings;
 pub mod start_session;
 pub mod stop_session;
+pub mod take_screenshot;
 pub mod toggle_compare;
 pub mod toggle_session;
 pub mod update_setting;

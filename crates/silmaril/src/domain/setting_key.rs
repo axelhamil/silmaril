@@ -1,6 +1,7 @@
 use std::ops::RangeInclusive;
+use std::path::Path;
 
-use silmaril_settings::{Block, Order, Settings, SourceHeight};
+use silmaril_settings::{Block, Curve, Order, Settings, Shortcuts, SourceHeight};
 
 use super::{choice::Choice, setting_catalog::SettingKey, step::Step};
 
@@ -17,13 +18,28 @@ pub enum SettingError {
 /// Where a setting lives, with the values it accepts.
 pub enum Slot<'a> {
     Toggle(&'a mut bool),
+    /// A share, shown in percent.
     Amount(&'a mut f32, RangeInclusive<f32>),
+    /// A number with a unit.
+    Measure(&'a mut f32, RangeInclusive<f32>, &'static Unit),
     Count(&'a mut u32, RangeInclusive<u32>),
     Height(&'a mut SourceHeight, &'static Scale),
     /// A number, or nothing when the setting follows the source.
     Limit(&'a mut Option<u32>, RangeInclusive<u32>, &'static Scale),
     Choice(&'a mut dyn Choice),
     Order(&'a mut Order),
+    Curve(&'a mut Curve),
+    /// The full path of a file. Empty for none.
+    File(&'a mut String),
+    /// The name of a graphics card, or a part of it. Empty for the fastest one.
+    Card(&'a mut String),
+    /// Keys pressed together. Empty for none.
+    Keys(&'a mut String),
+}
+
+/// How a number is shown.
+pub struct Unit {
+    pub suffix: &'static str,
 }
 
 /// How a limit is shown.
@@ -36,6 +52,9 @@ pub struct Scale {
 
 /// How a limit that is not set is written, on the command line and in the files.
 pub const NO_LIMIT: &str = "none";
+
+/// The value that turns what is on off, and the other way round: one key is enough for both.
+const OTHER_WAY: &str = "toggle";
 
 impl SettingKey {
     pub fn name(self) -> &'static str {
@@ -87,9 +106,11 @@ impl SettingKey {
     /// Whether it leaves the picture as it is.
     pub fn is_neutral(self, settings: &Settings) -> bool {
         match self.slot(&mut settings.clone()) {
-            Slot::Amount(value, _) => *value == 0.0,
+            Slot::Amount(value, _) | Slot::Measure(value, ..) => *value == 0.0,
             Slot::Toggle(value) => !*value,
             Slot::Limit(value, ..) => value.is_none(),
+            Slot::Curve(value) => value.is_neutral(),
+            Slot::File(value) | Slot::Card(value) | Slot::Keys(value) => value.is_empty(),
             Slot::Count(..) | Slot::Height(..) | Slot::Choice(_) | Slot::Order(_) => false,
         }
     }
@@ -107,10 +128,15 @@ impl SettingKey {
         match (self.slot(settings), self.slot(&mut Settings::default())) {
             (Slot::Toggle(value), Slot::Toggle(default)) => *value = *default,
             (Slot::Amount(value, _), Slot::Amount(default, _)) => *value = *default,
+            (Slot::Measure(value, ..), Slot::Measure(default, ..)) => *value = *default,
             (Slot::Count(value, _), Slot::Count(default, _)) => *value = *default,
             (Slot::Height(value, _), Slot::Height(default, _)) => *value = *default,
             (Slot::Limit(value, ..), Slot::Limit(default, ..)) => *value = *default,
             (Slot::Order(value), Slot::Order(default)) => *value = *default,
+            (Slot::Curve(value), Slot::Curve(default)) => value.clone_from(default),
+            (Slot::File(value), Slot::File(default))
+            | (Slot::Card(value), Slot::Card(default))
+            | (Slot::Keys(value), Slot::Keys(default)) => value.clone_from(default),
             (Slot::Choice(value), Slot::Choice(default)) => {
                 value.select(default.selected().name);
             }
@@ -126,14 +152,22 @@ impl SettingKey {
 impl Slot<'_> {
     fn write(&mut self, text: &str) -> Option<()> {
         match self {
+            Self::Toggle(value) if text == OTHER_WAY => **value = !**value,
             Self::Toggle(value) => **value = parse_toggle(text)?,
-            Self::Amount(value, range) => **value = parse_amount(text)?.clamp(*range.start(), *range.end()),
+            Self::Amount(value, range) | Self::Measure(value, range, _) => {
+                **value = parse_amount(text)?.clamp(*range.start(), *range.end());
+            }
             Self::Count(value, range) => **value = parse_count(text, range)?,
             Self::Height(value, _) => **value = text.parse().ok()?,
             Self::Limit(value, ..) if text == NO_LIMIT => **value = None,
             Self::Limit(value, range, _) => **value = Some(parse_count(text, range)?),
             Self::Choice(value) => value.select(text)?,
             Self::Order(value) => **value = parse_order(text)?,
+            Self::Curve(value) => **value = text.parse().ok()?,
+            Self::File(value) | Self::Card(value) | Self::Keys(value) if text == NO_LIMIT => value.clear(),
+            Self::File(value) => **value = Path::new(text).is_absolute().then(|| text.to_owned())?,
+            Self::Card(value) => **value = (!text.is_empty()).then(|| text.to_owned())?,
+            Self::Keys(value) => **value = Shortcuts::is_valid(text).then(|| text.to_owned())?,
         }
 
         Some(())
@@ -143,12 +177,15 @@ impl Slot<'_> {
         match self {
             Self::Toggle(true) => "on".to_owned(),
             Self::Toggle(false) => "off".to_owned(),
-            Self::Amount(value, _) => value.to_string(),
+            Self::Amount(value, _) | Self::Measure(value, ..) => value.to_string(),
             Self::Count(value, _) => value.to_string(),
             Self::Height(value, _) => value.to_string(),
             Self::Limit(value, ..) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
             Self::Choice(value) => value.selected().name.to_owned(),
             Self::Order(value) => joined(value.blocks().map(Block::name)),
+            Self::Curve(value) => value.to_string(),
+            Self::File(value) | Self::Card(value) | Self::Keys(value) if value.is_empty() => NO_LIMIT.to_owned(),
+            Self::File(value) | Self::Card(value) | Self::Keys(value) => value.to_string(),
         }
     }
 
@@ -157,18 +194,27 @@ impl Slot<'_> {
             Self::Toggle(true) => "On".to_owned(),
             Self::Toggle(false) => "Off".to_owned(),
             Self::Amount(value, range) => shown_share(**value, range),
+            Self::Measure(value, range, unit) => unit.shown(**value, range),
             Self::Count(value, _) => value.to_string(),
             Self::Height(value, scale) => scale.shown_height(**value),
             Self::Limit(value, _, scale) => scale.shown(**value),
             Self::Choice(value) => value.selected().label.to_owned(),
             Self::Order(value) => joined(value.blocks().map(|block| Step::of(block).words().title)),
+            Self::Curve(value) if value.is_neutral() => "Straight".to_owned(),
+            Self::Curve(value) => format!("{} points", value.points().len()),
+            Self::Card(value) if value.is_empty() => "Automatic".to_owned(),
+            Self::File(value) | Self::Keys(value) if value.is_empty() => "None".to_owned(),
+            Self::Card(value) | Self::Keys(value) => value.to_string(),
+            Self::File(value) => file_name(value).to_owned(),
         }
     }
 
     fn expected(&self) -> String {
         match self {
-            Self::Toggle(_) => "on or off".to_owned(),
-            Self::Amount(_, range) => format!("a number from {} to {}", range.start(), range.end()),
+            Self::Toggle(_) => format!("on, off or {OTHER_WAY}"),
+            Self::Amount(_, range) | Self::Measure(_, range, _) => {
+                format!("a number from {} to {}", range.start(), range.end())
+            }
             Self::Count(_, range) => format!("a whole number from {} to {}", range.start(), range.end()),
             Self::Height(..) => SourceHeight::EXPECTED.to_owned(),
             Self::Limit(_, range, _) => {
@@ -178,8 +224,20 @@ impl Slot<'_> {
                 let names: Vec<&str> = value.options().iter().map(|option| option.name).collect();
                 format!("one of {}", names.join(", "))
             }
+            Self::Curve(_) => Curve::EXPECTED.to_owned(),
+            Self::File(_) => format!("{NO_LIMIT}, or the full path of a file"),
+            Self::Card(_) => format!("{NO_LIMIT}, or the name of a graphics card, or a part of it"),
+            Self::Keys(_) => format!("{NO_LIMIT}, or keys joined by +, such as SUPER + F9"),
             Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
         }
+    }
+}
+
+impl Unit {
+    pub fn shown(&self, value: f32, range: &RangeInclusive<f32>) -> String {
+        let sign = if *range.start() < 0.0 && value > 0.0 { "+" } else { "" };
+
+        format!("{sign}{value:.1}{}", self.suffix)
     }
 }
 
@@ -196,6 +254,11 @@ impl Scale {
     pub fn shown(&self, value: Option<u32>) -> String {
         value.map_or_else(|| self.none.to_owned(), |value| format!("{value}{}", self.unit))
     }
+}
+
+/// Without its folders.
+pub fn file_name(path: &str) -> &str {
+    Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or(path)
 }
 
 /// In percent, with its sign when the range has a negative side.
@@ -251,13 +314,53 @@ mod tests {
     }
 
     #[test]
+    fn a_curve_and_a_file_are_typed_or_refused() {
+        let mut settings = Settings::default();
+
+        SettingKey::CurveLuma.write_text(&mut settings, "0 0, 0.5 0.6, 1 1").expect("a curve");
+        assert_eq!(SettingKey::CurveLuma.shown_value(&settings), "3 points");
+        assert!(SettingKey::CurveLuma.write_text(&mut settings, "0 0").is_err());
+
+        SettingKey::LutFile.write_text(&mut settings, "/looks/warm.cube").expect("a full path");
+        assert_eq!(SettingKey::LutFile.shown_value(&settings), "warm.cube");
+        assert!(SettingKey::LutFile.write_text(&mut settings, "warm.cube").is_err());
+        SettingKey::LutFile.write_text(&mut settings, NO_LIMIT).expect("no file");
+        SettingKey::CurveLuma.reset(&mut settings);
+        assert_eq!(settings, Settings::default());
+    }
+
+    #[test]
+    fn keys_cannot_carry_anything_else_into_the_settings_of_the_desktop() {
+        let mut settings = Settings::default();
+
+        SettingKey::KeysScreenshot.write_text(&mut settings, "SUPER + SHIFT + S").expect("keys");
+        for text in ["SUPER, S, exec, rm", "S\") hl.quit()", "S\nbind = x"] {
+            assert!(SettingKey::KeysScreenshot.write_text(&mut settings, text).is_err(), "{text}");
+        }
+        assert_eq!(settings.shortcuts.screenshot, "SUPER + SHIFT + S");
+
+        SettingKey::KeysScreenshot.write_text(&mut settings, NO_LIMIT).expect("no key");
+        assert_eq!(SettingKey::KeysScreenshot.shown_value(&settings), "None");
+    }
+
+    #[test]
+    fn one_key_turns_a_setting_on_and_off() {
+        let mut settings = Settings::default();
+
+        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("the other way");
+        assert!(!settings.neural.enabled);
+        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("and back");
+        assert_eq!(settings, Settings::default());
+    }
+
+    #[test]
     fn an_order_is_typed_as_a_list_of_names() {
         let mut settings = Settings::default();
 
         SettingKey::Order.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
         assert_eq!(
             SettingKey::Order.value_text(&settings),
-            "denoise, restore, upscale, sharpness, color, neural, deband"
+            "edges, restore, upscale, neural, deband, sharpness, color"
         );
         assert!(!SettingKey::Order.is_default(&settings));
         assert!(SettingKey::Order.write_text(&mut settings, "denoise,uspcale").is_err());

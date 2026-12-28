@@ -48,7 +48,7 @@ fn main() -> anyhow::Result<()> {
     let arguments = Arguments::parse();
     let settings: Settings = serde_json::from_str(&arguments.settings).context("invalid settings")?;
 
-    let gpu = Gpu::new(None)?;
+    let gpu = Gpu::new()?;
     let capture = read_capture(&arguments.input, arguments.capture)?;
     let (width, height) = arguments.size.unwrap_or((capture.width, capture.height));
     let frame = upload(&gpu, &capture);

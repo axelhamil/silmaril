@@ -2,7 +2,7 @@ use silmaril_settings::Settings;
 
 use super::{
     history::picture_changes,
-    preset::{BuiltIn, Preset, PresetError, PresetName},
+    preset::{BuiltIn, Neighbor, Preset, PresetError, PresetName},
     setting_catalog::SettingKey,
 };
 
@@ -13,12 +13,17 @@ pub struct PresetBook {
 }
 
 impl PresetBook {
-    /// Rebuilds the book from what was stored. An entry that breaks a rule is refused, so a file edited by hand cannot
-    /// shadow a built-in preset.
+    /// Rebuilds the book from what was stored. An entry that breaks a rule is refused. One that has the name of a
+    /// built-in preset, which a newer version may have brought, is kept under a name close to it.
     pub fn from_stored(presets: Vec<Preset>) -> Result<Self, PresetError> {
         let mut book = Self::default();
+        let taken: Vec<PresetName> = presets.iter().map(|preset| preset.name.clone()).collect();
 
-        for preset in presets {
+        for mut preset in presets {
+            if built_in(&preset.name).is_some() {
+                let mut names = (1..).map(|count| preset.name.variant(count));
+                preset.name = names.find(|name| !taken.contains(name)).unwrap_or(preset.name);
+            }
             book.refuse_taken(&preset.name)?;
             book.user.push(preset);
         }
@@ -74,6 +79,30 @@ impl PresetBook {
         Ok(self.user[index].applied_to(current))
     }
 
+    /// The preset beside the one these settings are, the first or the last when they are none. Of several that give the
+    /// same settings, only the first counts: the others would be taken for it, and what follows them never reached.
+    pub fn neighbor(&self, settings: &Settings, side: Neighbor) -> Option<PresetName> {
+        let mut looks: Vec<(PresetName, Settings)> = Vec::new();
+        for name in self.names() {
+            let look = self.apply(&name, settings).ok()?;
+            if looks.iter().all(|(_, other)| *other != look) {
+                looks.push((name, look));
+            }
+        }
+        if side == Neighbor::Previous {
+            looks.reverse();
+        }
+
+        let next = looks.iter().position(|(_, look)| look == settings).map_or(0, |current| current + 1);
+        looks.into_iter().map(|(name, _)| name).cycle().nth(next)
+    }
+
+    fn names(&self) -> Vec<PresetName> {
+        let built_in = BuiltIn::ALL.into_iter().filter_map(|preset| PresetName::parse(preset.words().label).ok());
+
+        built_in.chain(self.user.iter().map(|preset| preset.name.clone())).collect()
+    }
+
     /// The name of the preset these settings are, or come from: a changed one is still told from `last`, the one they
     /// were before.
     pub fn recognize(&self, settings: &Settings, last: Option<&str>) -> Option<String> {
@@ -103,11 +132,6 @@ impl PresetBook {
         Some(if is_preferred(&first) { first } else { names.find(is_preferred).unwrap_or(first) })
     }
 
-    /// Whether the name is that of a preset no file holds.
-    pub fn is_built_in(name: &PresetName) -> bool {
-        built_in(name).is_some()
-    }
-
     fn has(&self, name: &str) -> bool {
         self.has_user(name) || BuiltIn::named(name.trim()).is_some()
     }
@@ -135,6 +159,10 @@ fn built_in(name: &PresetName) -> Option<BuiltIn> {
 }
 
 fn refuse_built_in(name: &PresetName) -> Result<(), PresetError> {
+    if Neighbor::named(name.as_str()).is_some() {
+        return Err(PresetError::Reserved(name.clone()));
+    }
+
     match built_in(name) {
         Some(_) => Err(PresetError::BuiltIn(name.clone())),
         None => Ok(()),

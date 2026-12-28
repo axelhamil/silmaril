@@ -41,8 +41,12 @@ pub fn to_target(window: &WindowChoice) -> Target {
 }
 
 impl GpuProbe for Desktop {
-    fn probe(&self) -> AppResult<GpuReport> {
-        let gpu = Gpu::new(None).map_err(AppError::Gpu)?;
+    fn cards(&self) -> Vec<String> {
+        silmaril_render::graphics_cards()
+    }
+
+    fn probe(&self, card: &str) -> AppResult<GpuReport> {
+        let gpu = Gpu::open(None, card).map_err(AppError::Gpu)?;
         let neural_unavailable = if silmaril_neural::SUPPORTED {
             gpu.neural_unavailable
         } else {

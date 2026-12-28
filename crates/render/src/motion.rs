@@ -2,6 +2,7 @@
 
 use anyhow::Context;
 use silmaril_neural::OpticalFlow;
+use silmaril_settings::MotionSearch;
 
 use crate::engine::wait_for_last_frames;
 use crate::gpu::{Gpu, interop};
@@ -30,44 +31,65 @@ impl MotionPasses {
 
 /// The motion of pictures of one size. The buffers belong to the flow, so they are declared, and dropped, before it.
 pub(crate) struct Motion {
-    input: wgpu::BindGroup,
+    search: Option<Search>,
     /// Vectors from now to the previous picture, once [`Self::wait`] returned. See [`OpticalFlow::output`].
     pub vectors: wgpu::BindGroup,
-    _buffers: (wgpu::Buffer, wgpu::Buffer),
-    flow: OpticalFlow,
     device: wgpu::Device,
 }
 
+struct Search {
+    input: wgpu::BindGroup,
+    _buffers: (wgpu::Buffer, wgpu::Buffer),
+    flow: OpticalFlow,
+}
+
 impl Motion {
-    pub fn new(gpu: &Gpu, passes: &MotionPasses, size: Size) -> anyhow::Result<Self> {
+    pub fn new(gpu: &Gpu, passes: &MotionPasses, size: Size, search: MotionSearch) -> anyhow::Result<Self> {
         let device = &gpu.device;
-        let flow = interop::open_flow(device, size)?;
+        if search == MotionSearch::Off {
+            let vectors = bind_buffers(device, &passes.vectors_layout, &[&no_motion(device, size)]);
+            return Ok(Self { search: None, vectors, device: device.clone() });
+        }
+
+        let flow = interop::open_flow(device, size, search)?;
         let (input, output) = interop::import_flow_buffers(device, &flow, size)?;
-        Ok(Self {
-            input: bind_buffers(device, &passes.input_layout, &[&input]),
-            vectors: bind_buffers(device, &passes.vectors_layout, &[&output]),
-            _buffers: (input, output),
-            flow,
-            device: device.clone(),
-        })
+        let vectors = bind_buffers(device, &passes.vectors_layout, &[&output]);
+        let input_group = bind_buffers(device, &passes.input_layout, &[&input]);
+        let search = Search { input: input_group, _buffers: (input, output), flow };
+        Ok(Self { search: Some(search), vectors, device: device.clone() })
     }
 
     /// Records what gives a picture to the hardware. It must be over before [`Self::start`].
     pub fn show(&self, recorder: &mut Recorder<'_>, passes: &MotionPasses, pictures: &wgpu::BindGroup, size: Size) {
-        recorder.compute(&passes.show, &[pictures, &self.input], size);
+        if let Some(search) = &self.search {
+            recorder.compute(&passes.show, &[pictures, &search.input], size);
+        }
     }
 
     /// Starts the search, which runs beside the network and slows nothing down.
     pub fn start(&mut self) -> anyhow::Result<()> {
+        let Some(search) = &mut self.search else { return Ok(()) };
         // SAFETY: the caller waited for the pass of `show`.
-        unsafe { self.flow.start() }.context("the optical flow did not start")
+        unsafe { search.flow.start() }.context("the optical flow did not start")
     }
 
     pub fn wait(&mut self, recorder: &mut Recorder<'_>) -> anyhow::Result<()> {
-        self.flow.wait()?;
+        let Some(search) = &mut self.search else { return Ok(()) };
+        search.flow.wait()?;
         recorder.see_other_queue();
         Ok(())
     }
+}
+
+/// Vectors that all say that nothing moves. wgpu fills a new buffer with zeros.
+fn no_motion(device: &wgpu::Device, (width, height): Size) -> wgpu::Buffer {
+    let squares = u64::from(width.div_ceil(OpticalFlow::GRID)) * u64::from(height.div_ceil(OpticalFlow::GRID));
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("no motion"),
+        size: squares * 4,
+        usage: wgpu::BufferUsages::STORAGE,
+        mapped_at_creation: false,
+    })
 }
 
 impl Drop for Motion {

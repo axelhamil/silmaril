@@ -41,7 +41,7 @@
 - **Anime4K**, optional, an upscaler for cartoons and anime that can also firm up soft lines, on any graphics card.
 - **The real height of the video**, found by itself: it follows the quality you pick in the player.
 - **Your own order.** Drag the steps to run DLSS 5 before or after the upscale, and pick the size of the result.
-- **Noise, banding, grain and colours**, and a split view to compare with the original.
+- **Banding, grain and colours**, down to curves, a colour mixer, colour wheels and `.cube` looks, and a split view to compare with the original.
 
 It is made for video, not for games. For games on Windows, see [DLSS 5 Manager](https://github.com/NODIX-TECH/DLSS-5-MANAGER), a separate project: the two complement each other.
 
@@ -76,7 +76,7 @@ Silmaril is still in 0.x: options and commands may change between releases. The 
 Play a video, run `silmaril`, pick a preset and press **Start**.
 
 <p align="center">
-  <img src="assets/panel.webp" alt="The control panel: on the left, the window, the status and 7 presets; on the right, the 9 steps of the picture, 7 of them with a handle to move them" width="100%">
+  <img src="assets/panel.webp" alt="The control panel: on the left, the window, the status and the presets; on the right, the 9 steps of the picture, 7 of them with a handle to move them" width="100%">
 </p>
 
 Or from a terminal, with a part of the window title or of the application name:
@@ -140,7 +140,7 @@ For my taste, DLSS 5 adds far more than it takes away. The art direction is resp
 
 **[See many more comparisons in the gallery](https://github.com/axelhamil/silmaril-gallery)**, film by film.
 
-It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
+It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Relighting** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
 <sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work scale 67 %, Sharpness 100 %, enlarged by FSR 1. The **Old CGI** preset comes closest: it uses RTX Video once installed, and steadies the detail. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
 
@@ -242,6 +242,9 @@ Start with the [development guide](docs/development.md); [docs/README.md](docs/R
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) by maan, the open implementation of the network, under MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD, under MIT.
 - [Anime4K](https://github.com/bloc97/Anime4K) by bloc97, under MIT.
+- The FXAA of [three.js](https://github.com/mrdoob/three.js), by Jasper Flick and Dave Hoskins, under MIT.
+- Colours after [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), under BSD-3-Clause, and [SweetFX](https://github.com/CeeJayDK/SweetFX) by CeeJay.dk, under MIT.
+- The debanding of [ReShade](https://github.com/crosire/reshade-shaders) by Niklas Haas and JPulowski, and the noise of [webgl-noise](https://github.com/stegu/webgl-noise), under MIT.
 - *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions.
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
 - *Star Wars: The Phantom Menace*, © Lucasfilm Ltd.

@@ -1,10 +1,11 @@
 use std::time::Duration;
 
-use silmaril_settings::{Block, Settings};
+use silmaril_settings::{Block, Settings, SourceRange};
 
 use crate::anime4k::Loader;
+use crate::grade::Grading;
 use crate::layout::Size;
-use crate::neural::{Engine, conditioning};
+use crate::neural::{Engine, conditionings};
 use crate::passes::{Draw, Exchange};
 use crate::plan::Plan;
 use crate::recorder::Recorder;
@@ -21,6 +22,7 @@ pub(crate) struct Processing<'a> {
     pub upscale: &'a mut dyn Upscale,
     pub restore: Option<&'a mut Loader>,
     pub stability: &'a mut Stability,
+    pub grading: Option<&'a Grading>,
 }
 
 impl Processing<'_> {
@@ -37,13 +39,14 @@ impl Processing<'_> {
         let mut picture = frame;
         let mut neural = Ok(Duration::ZERO);
 
-        if picture.size != source {
+        let is_limited = self.settings.enabled && self.settings.source_range == SourceRange::Limited;
+        if picture.size != source || is_limited {
             picture = self.step(recorder, Draw::ToSource, Slot::Source, source, &picture);
         }
         for (block, _) in &self.plan.steps {
             recorder.enter(Stage::Block(*block));
             picture = match block {
-                Block::Denoise => self.filter(recorder, Draw::Denoise, Slot::Denoised, &picture),
+                Block::Edges => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
                 Block::Restore => self.restore(recorder, picture),
                 Block::Neural => {
                     let (enhanced, time) = self.enhance(recorder, picture, engine.take());
@@ -53,11 +56,20 @@ impl Processing<'_> {
                 Block::Deband => self.filter(recorder, Draw::Deband, Slot::Debanded, &picture),
                 Block::Upscale => self.scale(recorder, picture),
                 Block::Sharpness => self.filter(recorder, Draw::Sharpness, Slot::Sharpened, &picture),
-                Block::Color => self.filter(recorder, Draw::Color, Slot::Graded, &picture),
+                Block::Color => self.grade(recorder, picture),
             };
         }
 
         (picture.view, neural)
+    }
+
+    fn grade(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
+        if let Some(grading) = self.grading {
+            let graded = self.targets.get(recorder.device(), Slot::Graded, picture.size);
+            grading.record(recorder, &picture.view, &graded);
+            picture.view = graded;
+        }
+        picture
     }
 
     fn restore(&mut self, recorder: &mut Recorder<'_>, picture: Picture) -> Picture {
@@ -118,7 +130,7 @@ impl Processing<'_> {
         work: &wgpu::TextureView,
     ) -> anyhow::Result<Duration> {
         let neural = &self.settings.neural;
-        let conditioning = conditioning(neural);
+        let [first, others] = conditionings(self.settings);
         let pictures = recorder.passes().bind_pictures(recorder.device(), work, work);
         let mut elapsed = Duration::ZERO;
 
@@ -134,7 +146,7 @@ impl Processing<'_> {
             if is_first {
                 self.stability.start()?;
             }
-            let run = engine.run(&conditioning)?;
+            let run = engine.run(if is_first { &first } else { &others })?;
             recorder.add_engine_time("network", run);
             elapsed += run;
             recorder.see_other_queue();
@@ -155,7 +167,7 @@ impl Processing<'_> {
         let blended = self.targets.get(recorder.device(), Slot::Blended, picture.size);
 
         match self.stability.record(recorder, work, &engine.readable)? {
-            Some(steady) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &steady, &blended, &[]),
+            Some(change) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &change, &blended, &[]),
             None => recorder.draw(passes.draw(Draw::Blend), &picture.view, work, &blended, &[&engine.readable]),
         }
         Ok(Picture { view: blended, size: picture.size })

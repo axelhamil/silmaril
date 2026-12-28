@@ -19,12 +19,13 @@ use crate::{
             remove_rtx_video::RemoveRtxVideo,
             start_session::StartSession,
             stop_session::StopSession,
+            take_screenshot::TakeScreenshot,
             toggle_compare::ToggleCompare,
             toggle_session::ToggleSession,
             update_setting::UpdateSetting,
         },
     },
-    domain::{choice::Choice, setting_catalog::SettingKey},
+    domain::{choice::Choice, preset::Neighbor, setting_catalog::SettingKey},
 };
 
 /// Enhances the video playing in a window. Without a command, opens the control panel.
@@ -54,8 +55,16 @@ pub enum Command {
         #[arg(allow_hyphen_values = true)]
         value: String,
     },
-    /// Apply a preset
-    Preset { name: String },
+    /// Apply a preset, or go to the one beside it
+    Preset {
+        /// Its name, or next, or previous
+        name: String,
+    },
+    /// Save what the overlay shows as a PNG file, and print where
+    Screenshot {
+        /// A file that does not exist yet. A new one in the Pictures folder by default
+        path: Option<PathBuf>,
+    },
     /// List the windows that can be enhanced
     Windows,
     /// Import the DLSS 5 model, or show what is imported
@@ -107,6 +116,7 @@ pub struct CliController {
     pub compare: ToggleCompare,
     pub update: UpdateSetting,
     pub apply_preset: ApplyPreset,
+    pub take_screenshot: TakeScreenshot,
     pub windows: ListWindows,
     pub import_model: ImportModel,
     pub models: std::sync::Arc<dyn ModelRepository>,
@@ -129,9 +139,9 @@ impl CliController {
             }
             Command::Compare => self.compare()?,
             Command::Set { key, value } => self.set(&key, &value)?,
-            Command::Preset { name } => {
-                self.apply_preset.execute(&name)?;
-                println!("Preset {name}");
+            Command::Preset { name } => self.preset(&name)?,
+            Command::Screenshot { path } => {
+                println!("{}", self.take_screenshot.execute(path.as_deref())?.display());
             }
             Command::Windows => self.list_windows()?,
             Command::Model(ModelCommand::Import { dll }) => {
@@ -163,6 +173,19 @@ impl CliController {
     fn set(&self, key: &str, value: &str) -> AppResult<()> {
         let updated = self.update.execute(key, value)?;
         println!("{} = {}", updated.key.name(), updated.value);
+
+        Ok(())
+    }
+
+    fn preset(&self, name: &str) -> AppResult<()> {
+        let applied = match Neighbor::named(name) {
+            Some(side) => self.apply_preset.go_to(side)?.to_string(),
+            None => {
+                self.apply_preset.execute(name)?;
+                name.to_owned()
+            }
+        };
+        println!("Preset {applied}");
 
         Ok(())
     }

@@ -101,7 +101,11 @@ impl OpticalFlow {
     /// # Safety
     /// `handles` must be live and outlive the flow. No other thread may use its queue during any call, the drop
     /// included. Before the drop, the caller's own work on [`Self::input`] and [`Self::output`] must be over.
-    pub unsafe fn new(handles: FlowHandles, width: u32, height: u32) -> anyhow::Result<Self> {
+    pub unsafe fn new(
+        handles: FlowHandles,
+        (width, height): (u32, u32),
+        level: vk::OpticalFlowPerformanceLevelNV,
+    ) -> anyhow::Result<Self> {
         // SAFETY: guaranteed by the caller.
         let queue = unsafe { handles.device.get_device_queue(handles.queue_family, 0) };
         let mut flow = Self {
@@ -123,7 +127,7 @@ impl OpticalFlow {
 
         // A failure half way drops `flow`, which frees what was made.
         // SAFETY: guaranteed by the caller.
-        unsafe { flow.prepare() }.context("the optical flow hardware did not start")?;
+        unsafe { flow.prepare(level) }.context("the optical flow hardware did not start")?;
         Ok(flow)
     }
 
@@ -176,7 +180,7 @@ impl OpticalFlow {
 
     /// # Safety
     /// As [`Self::new`].
-    unsafe fn prepare(&mut self) -> anyhow::Result<()> {
+    unsafe fn prepare(&mut self, level: vk::OpticalFlowPerformanceLevelNV) -> anyhow::Result<()> {
         let (width, height) = self.size;
         let (sources, target) = (vk::OpticalFlowUsageFlagsNV::INPUT, vk::OpticalFlowUsageFlagsNV::OUTPUT);
 
@@ -197,7 +201,7 @@ impl OpticalFlow {
                 .image_format(PICTURE_FORMAT)
                 .flow_vector_format(VECTOR_FORMAT)
                 .output_grid_size(vk::OpticalFlowGridSizeFlagsNV::TYPE_4X4)
-                .performance_level(vk::OpticalFlowPerformanceLevelNV::MEDIUM);
+                .performance_level(level);
             self.session = self.create_session(&session)?;
             self.bind(vk::OpticalFlowSessionBindingPointNV::FLOW_VECTOR, &self.vectors)?;
 

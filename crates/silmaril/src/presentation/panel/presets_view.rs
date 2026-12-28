@@ -14,7 +14,7 @@ use super::{
     theme::{self, Weight, height},
 };
 use crate::domain::{
-    preset::{BuiltIn, Preset},
+    preset::{BuiltIn, Preset, PresetGroup},
     setting_catalog::SettingKey,
     step::Step,
 };
@@ -27,10 +27,16 @@ const NAMED_CHANGES: usize = 3;
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     let help = "Ready made settings. Pick the one that matches the video, and change what you like afterwards.";
 
-    Collapsible { title: "Presets", is_open_at_first: true, help }.show(ui, |ui| {
+    Collapsible { title: "Presets", note: "", is_open_at_first: true, help }.show(ui, |ui| {
         let changes = state.changes_to_preset();
         standing_row(ui, &changes, state, intents);
-        built_in(ui, changes.is_empty(), state, intents);
+        for group in PresetGroup::ALL {
+            ui.label(theme::text(group.title(), theme::XS, Weight::Medium));
+            built_in(ui, group, changes.is_empty(), state, intents);
+        }
+        if !state.presets.user().is_empty() {
+            ui.label(theme::text("Yours", theme::XS, Weight::Medium));
+        }
         for preset in state.presets.user().to_vec() {
             ui.horizontal(|ui| user_row(ui, &preset, changes.is_empty(), state, intents));
         }
@@ -81,8 +87,9 @@ fn named(changes: &[SettingKey]) -> String {
     if others == 0 { labels.join(", ") } else { format!("{} and {others} more", labels.join(", ")) }
 }
 
-fn built_in(ui: &mut Ui, is_unchanged: bool, state: &PanelState, intents: &mut Vec<Intent>) {
-    let presets = BuiltIn::ALL.map(|preset| (preset.words(), preset.cost().label()));
+fn built_in(ui: &mut Ui, group: PresetGroup, is_unchanged: bool, state: &PanelState, intents: &mut Vec<Intent>) {
+    let presets = BuiltIn::ALL.into_iter().filter(|preset| preset.group() == group);
+    let presets: Vec<_> = presets.map(|preset| (preset.words(), preset.cost().label())).collect();
     let cards: Vec<RadioCard<'_>> = presets
         .iter()
         .map(|(option, cost)| RadioCard {

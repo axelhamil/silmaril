@@ -2,13 +2,13 @@
 //! shimmer. Everything works at the size of the network, wherever the picture comes from.
 
 use silmaril_neural::Conditioning;
-use silmaril_settings::Neural;
+use silmaril_settings::{MotionSearch, Settings};
 
 use crate::gpu::Gpu;
 use crate::layout::Size;
 use crate::motion::{Motion, MotionPasses};
-use crate::neural::{Key, conditioning};
-use crate::passes::{DrawPass, PICTURE, Passes, shader};
+use crate::neural::{Key, conditionings};
+use crate::passes::{DrawPass, Passes, bind_picture, picture_layout, shader};
 use crate::recorder::Recorder;
 use crate::targets::{WORKING_FORMAT, create_view};
 
@@ -24,7 +24,7 @@ pub(crate) struct Stability {
     past_layout: wgpu::BindGroupLayout,
     history: Option<History>,
     /// The size at which the GPU could not find the motion, not to try again at every frame.
-    refused: Option<Size>,
+    refused: Option<(Size, MotionSearch)>,
 }
 
 /// What the network was asked for. Its changes only average with those made alike.
@@ -32,7 +32,9 @@ pub(crate) struct Stability {
 struct Recipe {
     key: Key,
     passes: u32,
-    conditioning: Conditioning,
+    search: MotionSearch,
+    /// Of the first pass, then of the others.
+    conditionings: [Conditioning; 2],
 }
 
 struct History {
@@ -49,7 +51,7 @@ struct History {
 impl Stability {
     pub fn new(device: &wgpu::Device, passes: &Passes) -> Self {
         let motion = MotionPasses::new(device, passes);
-        let past_layout = past_layout(device);
+        let past_layout = picture_layout(device);
         let groups = [&past_layout, passes.readable_field(), &motion.vectors_layout];
 
         Self {
@@ -63,16 +65,18 @@ impl Stability {
     }
 
     /// Prepares the history of the next frame, and returns how much of it that frame may keep: 0 when it has no past.
-    pub fn follow(&mut self, gpu: &Gpu, neural: &Neural, key: Key) -> f32 {
+    pub fn follow(&mut self, gpu: &Gpu, settings: &Settings, key: Key) -> f32 {
+        let neural = &settings.neural;
         if neural.stability == 0.0 {
             self.history = None;
             return 0.0;
         }
 
-        let recipe = Recipe { key, passes: neural.passes, conditioning: conditioning(neural) };
+        let recipe =
+            Recipe { key, passes: neural.passes, search: neural.motion, conditionings: conditionings(settings) };
         match &mut self.history {
             Some(history) if history.recipe == recipe => {}
-            Some(history) if history.recipe.key.size == key.size => {
+            Some(history) if history.recipe.key.size == key.size && history.recipe.search == recipe.search => {
                 history.recipe = recipe;
                 history.is_empty = true;
             }
@@ -106,7 +110,7 @@ impl Stability {
         history.motion.wait(recorder)?;
 
         let (past, present) = (&history.changes[history.past], &history.changes[1 - history.past]);
-        let past = bind_past(recorder.device(), &self.past_layout, past);
+        let past = bind_picture(recorder.device(), &self.past_layout, past);
         let groups = [&past, field, &history.motion.vectors];
         recorder.draw(&self.stabilize, picture, &history.kept, present, &groups);
         recorder.draw(&self.keep, picture, picture, &history.kept, &[]);
@@ -120,12 +124,13 @@ impl Stability {
     /// Without the motion there is no history, and the picture is shown as the network made it.
     fn open(&mut self, gpu: &Gpu, recipe: Recipe) -> Option<History> {
         let size = recipe.key.size;
-        if self.refused == Some(size) {
+        let wanted = (size, recipe.search);
+        if self.refused == Some(wanted) {
             return None;
         }
 
-        let motion = Motion::new(gpu, &self.motion, size);
-        self.refused = motion.is_err().then_some(size);
+        let motion = Motion::new(gpu, &self.motion, size, recipe.search);
+        self.refused = motion.is_err().then_some(wanted);
         motion
             .inspect_err(|error| log::warn!("no stability at {size:?}: {error:#}"))
             .ok()
@@ -146,24 +151,4 @@ impl History {
             motion,
         }
     }
-}
-
-fn past_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
-    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("past"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: PICTURE,
-            count: None,
-        }],
-    })
-}
-
-fn bind_past(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, past: &wgpu::TextureView) -> wgpu::BindGroup {
-    device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("past"),
-        layout,
-        entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(past) }],
-    })
 }
