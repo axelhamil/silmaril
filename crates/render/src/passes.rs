@@ -18,33 +18,27 @@ pub(crate) use shader;
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Draw {
     ToSource,
-    Denoise,
     SmoothEdges,
     ToWork,
     Blend,
     BlendSteady,
-    TakeChange,
     Deband,
     ToOutput,
     Sharpness,
-    Color,
     Present,
 }
 
 impl Draw {
     /// In the order of the declaration, which indexes the pipelines.
-    const ALL: [Self; 12] = [
+    const ALL: [Self; 9] = [
         Self::ToSource,
-        Self::Denoise,
         Self::SmoothEdges,
         Self::ToWork,
         Self::Blend,
         Self::BlendSteady,
-        Self::TakeChange,
         Self::Deband,
         Self::ToOutput,
         Self::Sharpness,
-        Self::Color,
         Self::Present,
     ];
 
@@ -52,16 +46,13 @@ impl Draw {
     pub fn label(self) -> &'static str {
         match self {
             Self::ToSource => "to_source",
-            Self::Denoise => "denoise",
             Self::SmoothEdges => "smooth_edges",
             Self::ToWork => "to_work",
             Self::Blend => "blend",
             Self::BlendSteady => "blend_steady",
-            Self::TakeChange => "take_change",
             Self::Deband => "deband",
             Self::ToOutput => "to_output",
             Self::Sharpness => "sharpness",
-            Self::Color => "color",
             Self::Present => "present",
         }
     }
@@ -69,11 +60,10 @@ impl Draw {
     fn source(self) -> &'static str {
         match self {
             Self::ToSource | Self::ToWork | Self::ToOutput => shader!("scale"),
-            Self::Denoise => shader!("denoise"),
             Self::SmoothEdges => shader!("edges"),
-            Self::Blend | Self::BlendSteady | Self::TakeChange => shader!("blend"),
+            Self::Blend | Self::BlendSteady => shader!("blend"),
             Self::Deband => shader!("deband"),
-            Self::Sharpness | Self::Color | Self::Present => shader!("present"),
+            Self::Sharpness | Self::Present => concat!(include_str!("shaders/noise.wgsl"), shader!("present")),
         }
     }
 }
@@ -127,7 +117,7 @@ impl Passes {
         let writing = pipeline_layout(device, &[Some(&pictures), Some(&writable_field)]);
 
         let draw = |draw: Draw| {
-            let extra: &[_] = if matches!(draw, Draw::Blend | Draw::TakeChange) { &[&readable_field] } else { &[] };
+            let extra: &[_] = if matches!(draw, Draw::Blend) { &[&readable_field] } else { &[] };
             let format = if matches!(draw, Draw::Present) { target_format } else { WORKING_FORMAT };
             draw_pass(device, &pictures, extra, draw.label(), draw.source(), format)
         };

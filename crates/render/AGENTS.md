@@ -15,9 +15,10 @@
 - No block may count on its place: `plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`EngineState`).
-- The color block runs up to 3 passes: `Draw::Color` (still done by the final draw when it is alone and last), `local.rs`, then `grade/`, one pass whatever is asked. A new color setting goes in `grade`, not in `present.wgsl`.
+- The color block is one pass, `grade/`, whatever is asked. Only the sharpness can be done by the final draw, when it is the last block.
+- No image processing of our own: each algorithm is a port of a published one under a permissive licence, or a formula as published. Its origin and commit open the file, its notice goes in `THIRD_PARTY_NOTICES.md`, and a test compares it with the original (`tests/references`, written by `tooling/references/grade.py`).
 - A `.cube` file comes from anywhere: `grade/cube.rs` checks its size before it allocates, and a bad one leaves the picture as it is, with a reason for the UI.
-- FSR 1, Anime4K and the FXAA of three.js are ported MIT code: their notices (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
+- The notices of ported code (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
 - `shaders/anime4k` is written by `tooling/anime4k/convert.py` from a pinned commit: change the script, never the shaders.
 
 ## Stability
@@ -26,7 +27,7 @@
 - `stability.rs` averages what the network changed, never the picture: the source goes through untouched, so nothing of it can trail. Giving the network its own past, as NVIDIA's runtime does, was measured with the same motion: on film it shimmers more and trails more, alone or added to the average.
 - It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.
 - Nothing detects a cut: the shader trusts the past pixel by pixel, where the moved picture matches the new one. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
-- What becomes of the change afterwards (`change.*`, in `split.rs` and `blend.wgsl`) is not in `Recipe`: it applies once the change is averaged.
+- What becomes of the change afterwards (`change.*`, in `blend.wgsl`) is not in `Recipe`: it applies once the change is averaged.
 
 ## Testing
 

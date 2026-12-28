@@ -32,7 +32,7 @@ mod tests {
     #[test]
     fn a_setting_is_found_by_what_is_seen_on_screen() {
         assert_eq!(search("STRIPES"), [SettingKey::Deband, SettingKey::DebandRange]);
-        assert_eq!(search("stains of color"), [SettingKey::ColorNoise]);
+        assert_eq!(search("stairs"), [SettingKey::EdgeSmoothing]);
         assert!(search("fsr").contains(&SettingKey::Upscaler), "an option is found too");
         assert!(search("color").contains(&SettingKey::Warmth), "a whole step is found by its title");
         assert!(search("cheese").is_empty());

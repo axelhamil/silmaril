@@ -40,7 +40,6 @@ Le panneau fait la même chose : ouvrez **Upscale** dans les réglages fins, cli
 Activez `show-stats` pour voir ce qu'il coûte sur votre carte.
 
 - Quand la vidéo a déjà la taille de la sortie, RTX Video tourne quand même, pour retirer les défauts. En 4K, c'est là que `auto` prend `medium`, plus léger. Un niveau que vous choisissez est toujours gardé. FSR 1 n'a rien à y faire.
-- `detail.denoise` fait un travail proche avant l'agrandissement. Laissez-le à 0 avec RTX Video, sauf pour une source très bruitée.
 - Avec DLSS 5, le réseau travaille d'abord, sur la vidéo, et RTX Video agrandit son résultat, sauf si vous [changez l'ordre des étapes](usage.fr.md#panneau-de-contrôle).
 
 ## Quand il ne peut pas tourner

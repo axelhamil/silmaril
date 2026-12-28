@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 
 pub use change::Change;
 pub use curve::{Curve, Spline};
-pub use grade::{Curves, Gray, Local, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
+pub use grade::{Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels};
 pub use order::{Block, Order};
 pub use shortcuts::Shortcuts;
 pub use source_height::SourceHeight;
@@ -157,10 +157,8 @@ pub struct Settings {
     pub detail: Detail,
     pub color: Color,
     pub tone: Tone,
-    pub local: Local,
     pub curves: Curves,
     pub mixer: Mixer,
-    pub gray: Gray,
     pub wheels: Wheels,
     pub primaries: Primaries,
     pub lut: Lut,
@@ -216,18 +214,10 @@ pub struct Repeat {
 pub struct Detail {
     /// RCAS strength, 0..=2. 0 skips the pass.
     pub sharpness: f32,
-    /// Keeps the sharpening within the lights around each pixel, 0..=1, so that it draws no bright outline.
-    pub sharpness_limit: f32,
     /// Smooths the stairs of slanted edges, 0..=1.
     pub edge_smoothing: f32,
     /// How contrasted an edge must be to be smoothed.
     pub edge_threshold: f32,
-    /// Removes compression noise, 0..=2. 0 skips the pass.
-    pub denoise: f32,
-    /// Removes more of it in dark areas, 0..=2.
-    pub low_light: f32,
-    /// Removes the stains of color alone, 0..=2.
-    pub color_noise: f32,
     /// Firms up the soft lines of animation with a small network of Anime4K. False skips the pass.
     pub restore: bool,
     /// Hides the banding of flat gradients, 0..=2. 0 skips the pass.
@@ -284,10 +274,8 @@ impl Default for Settings {
             detail: Detail::default(),
             color: Color::default(),
             tone: Tone::default(),
-            local: Local::default(),
             curves: Curves::default(),
             mixer: Mixer::default(),
-            gray: Gray::default(),
             wheels: Wheels::default(),
             primaries: Primaries::default(),
             lut: Lut::default(),
@@ -336,16 +324,12 @@ impl Default for Detail {
     fn default() -> Self {
         Self {
             sharpness: 0.6,
-            sharpness_limit: 0.0,
             edge_smoothing: 0.0,
             edge_threshold: 0.12,
             deband_range: 1.0,
             grain_size: 1.0,
             grain_color: 0.0,
             vignette: 0.0,
-            denoise: 0.0,
-            low_light: 0.0,
-            color_noise: 0.0,
             restore: false,
             deband: 0.0,
             grain: 0.0,
@@ -387,6 +371,7 @@ impl Color {
     /// Past 1 the curve would turn back, and dark areas would get lighter than those around them.
     pub const CONTRAST: RangeInclusive<f32> = -1.0..=1.0;
     pub const WARMTH: RangeInclusive<f32> = -2.0..=2.0;
+    pub const SHADOWS: RangeInclusive<f32> = -1.0..=1.0;
 }
 
 impl Compare {
@@ -410,9 +395,7 @@ impl Settings {
         self.detail.sanitize(&default.detail);
         self.color.sanitize(&default.color);
         self.tone.sanitize();
-        self.local.sanitize();
         self.mixer.sanitize();
-        self.gray.sanitize();
         self.wheels.sanitize();
         self.primaries.sanitize();
         self.lut.sanitize();
@@ -446,11 +429,7 @@ impl Repeat {
 impl Detail {
     fn sanitize(&mut self, default: &Self) {
         fix(&mut self.sharpness, Self::AMOUNT, default.sharpness);
-        fix(&mut self.denoise, Self::AMOUNT, default.denoise);
-        fix(&mut self.low_light, Self::AMOUNT, default.low_light);
-        fix(&mut self.color_noise, Self::AMOUNT, default.color_noise);
         fix(&mut self.deband, Self::AMOUNT, default.deband);
-        fix(&mut self.sharpness_limit, Self::SHARE, default.sharpness_limit);
         fix(&mut self.edge_smoothing, Self::SHARE, default.edge_smoothing);
         fix(&mut self.edge_threshold, Self::EDGE_THRESHOLD, default.edge_threshold);
         fix(&mut self.deband_range, Self::DEBAND_RANGE, default.deband_range);
@@ -468,7 +447,7 @@ impl Color {
         fix(&mut self.saturation, Self::AMOUNT, default.saturation);
         fix(&mut self.vibrance, Self::AMOUNT, default.vibrance);
         fix(&mut self.warmth, Self::WARMTH, default.warmth);
-        fix(&mut self.shadows, Self::AMOUNT, default.shadows);
+        fix(&mut self.shadows, Self::SHADOWS, default.shadows);
     }
 }
 

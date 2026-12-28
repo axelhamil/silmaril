@@ -1,11 +1,10 @@
 //! What a frame goes through: the blocks that have something to do, in the order of the settings, and the size of the
 //! picture each one gets.
 
-use silmaril_settings::{Block, Color, Detail, Settings};
+use silmaril_settings::{Block, Settings};
 
 use crate::grade::has_grade;
 use crate::layout::{Size, output_size};
-use crate::local::has_local;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Plan {
@@ -13,15 +12,15 @@ pub(crate) struct Plan {
     pub steps: Vec<(Block, Size)>,
     /// The size once [`Block::Upscale`] ran.
     pub output: Size,
-    /// The last blocks, when the final draw can do them on its way.
-    pub in_present: Vec<Block>,
+    /// Whether the final draw sharpens on its way, when that is the last block.
+    pub sharpens_in_present: bool,
 }
 
 impl Plan {
     /// `shown` is the size the picture takes in the target.
     pub fn new(settings: &Settings, source: Size, shown: Size) -> Self {
         if !settings.enabled {
-            return Self { steps: Vec::new(), output: shown, in_present: Vec::new() };
+            return Self { steps: Vec::new(), output: shown, sharpens_in_present: false };
         }
 
         let output = output_size(shown, settings.output_size.lines());
@@ -34,56 +33,34 @@ impl Plan {
             }
         }
 
-        let mut in_present = Vec::new();
-        for block in [Block::Color, Block::Sharpness] {
-            // The final draw also stretches the picture, and sharpening needs the pixels as they were before.
-            let is_possible = match block {
-                Block::Color => !has_own_grade(settings),
-                _ => output == shown,
-            };
-            if is_possible && steps.pop_if(|(last, _)| *last == block).is_some() {
-                in_present.push(block);
-            }
-        }
-        Self { steps, output, in_present }
+        // The final draw also stretches the picture, and sharpening needs the pixels as they were before.
+        let sharpens_in_present = output == shown && steps.pop_if(|(last, _)| *last == Block::Sharpness).is_some();
+        Self { steps, output, sharpens_in_present }
     }
 
     /// The size of the picture `block` is given, when it runs.
     pub fn size_at(&self, block: Block) -> Option<Size> {
         self.steps.iter().find(|(other, _)| *other == block).map(|(_, size)| *size)
     }
-
-    pub fn is_in_present(&self, block: Block) -> bool {
-        self.in_present.contains(&block)
-    }
 }
 
 /// The upscaler decides by itself, from the sizes.
 fn has_work(block: Block, settings: &Settings) -> bool {
-    let Settings { neural, detail, color, .. } = settings;
+    let Settings { neural, detail, .. } = settings;
     match block {
-        Block::Denoise => has_noise_to_remove(detail) || detail.edge_smoothing > 0.0,
+        Block::Edges => detail.edge_smoothing > 0.0,
         Block::Restore => detail.restore,
         Block::Neural => neural.enabled && neural.intensity > 0.0,
         Block::Deband => detail.deband > 0.0,
         Block::Upscale => true,
         Block::Sharpness => detail.sharpness > 0.0,
-        Block::Color => *color != Color::default() || has_own_grade(settings),
+        Block::Color => has_grade(settings),
     }
-}
-
-pub(crate) fn has_noise_to_remove(detail: &Detail) -> bool {
-    detail.denoise + detail.low_light + detail.color_noise > 0.0
-}
-
-/// Whether the colors need passes of their own, which the final draw cannot do.
-fn has_own_grade(settings: &Settings) -> bool {
-    has_local(&settings.local) || has_grade(settings)
 }
 
 #[cfg(test)]
 mod tests {
-    use silmaril_settings::{Order, OutputSize};
+    use silmaril_settings::{Color, Detail, Order, OutputSize};
 
     use super::*;
 
@@ -93,20 +70,18 @@ mod tests {
     fn everything(order: &[Block]) -> Settings {
         Settings {
             order: Order::repaired(order.iter().copied()),
-            detail: Detail { denoise: 0.5, restore: true, deband: 0.5, ..Detail::default() },
+            detail: Detail { edge_smoothing: 0.5, restore: true, deband: 0.5, ..Detail::default() },
             color: Color { warmth: 0.5, ..Color::default() },
             ..Settings::default()
         }
     }
 
     #[test]
-    fn by_default_the_final_draw_sharpens_and_grades() {
-        let plan = Plan::new(&everything(&[]), HD, UHD);
+    fn sharpening_last_is_left_to_the_final_draw() {
+        let plan = Plan::new(&everything(&[Block::Upscale, Block::Color, Block::Sharpness]), HD, UHD);
 
-        let steps =
-            [Block::Denoise, Block::Restore, Block::Neural, Block::Deband, Block::Upscale].map(|block| (block, HD));
-        assert_eq!(plan.steps, steps);
-        assert_eq!(plan.in_present, [Block::Color, Block::Sharpness]);
+        assert_eq!(plan.steps.last(), Some(&(Block::Color, UHD)));
+        assert!(plan.sharpens_in_present);
     }
 
     #[test]
@@ -116,7 +91,7 @@ mod tests {
             Block::Upscale,
             Block::Neural,
             Block::Color,
-            Block::Denoise,
+            Block::Edges,
             Block::Restore,
             Block::Deband,
         ];
@@ -125,7 +100,7 @@ mod tests {
 
         let sizes = [HD, HD, UHD, UHD, UHD, UHD, UHD];
         assert_eq!(plan.steps, order.into_iter().zip(sizes).collect::<Vec<_>>());
-        assert!(plan.in_present.is_empty());
+        assert!(!plan.sharpens_in_present);
     }
 
     #[test]
@@ -134,8 +109,9 @@ mod tests {
 
         let plan = Plan::new(&settings, HD, UHD);
 
-        assert_eq!(plan.steps.last(), Some(&(Block::Sharpness, (2560, 1440))));
-        assert_eq!(plan.in_present, [Block::Color]);
+        let stretched = (2560, 1440);
+        assert_eq!(plan.steps[5..], [(Block::Sharpness, stretched), (Block::Color, stretched)]);
+        assert!(!plan.sharpens_in_present);
     }
 
     #[test]
@@ -145,6 +121,6 @@ mod tests {
         let plan = Plan::new(&settings, HD, UHD);
 
         assert_eq!(plan.steps, [(Block::Neural, HD), (Block::Upscale, HD)]);
-        assert!(plan.in_present.is_empty());
+        assert!(!plan.sharpens_in_present);
     }
 }

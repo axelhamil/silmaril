@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{Download, EngineState, Gpu, Renderer, graphics_cards};
 use silmaril_settings::{
-    Block, Change, Color, Compare, Curve, Curves, Detail, Local, Lut, LutInput, Mixer, MotionSearch, Neural, Order,
-    OutputSize, Primaries, Repeat, Settings, SourceHeight, SourceRange, Upscaler, Wheels,
+    Block, Change, Color, Compare, Curve, Curves, Detail, Lut, LutInput, Mixer, MotionSearch, Neural, Order,
+    OutputSize, Primaries, Repeat, Settings, SourceHeight, SourceRange, Upscaler,
 };
 
 use support::{FORMAT, Picture, create_target, download, upload};
@@ -37,7 +37,7 @@ fn neutral() -> Settings {
     Settings {
         source_height: SourceHeight::Capture,
         neural: Neural { enabled: false, ..Default::default() },
-        detail: Detail { sharpness: 0.0, ..Default::default() },
+        detail: Detail { sharpness: 0.0, restore: false, ..Default::default() },
         ..Default::default()
     }
 }
@@ -73,7 +73,14 @@ fn turned_off_everything_else_is_ignored() -> anyhow::Result<()> {
     let settings = Settings {
         enabled: false,
         source_height: SourceHeight::Lines(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, deband: 1.0, grain: 1.0, restore: true, ..Default::default() },
+        detail: Detail {
+            sharpness: 1.0,
+            edge_smoothing: 1.0,
+            deband: 1.0,
+            grain: 1.0,
+            restore: true,
+            ..Default::default()
+        },
         color: gray(),
         compare: Compare { enabled: true, position: 0.5 },
         ..Default::default()
@@ -118,7 +125,7 @@ fn no_filter_shifts_the_level_of_a_flat_picture() -> anyhow::Result<()> {
     let color = [90, 140, 200, 255];
     let settings = Settings {
         source_height: SourceHeight::Lines(144),
-        detail: Detail { sharpness: 1.0, denoise: 1.0, ..Default::default() },
+        detail: Detail { sharpness: 1.0, edge_smoothing: 1.0, deband: 1.0, ..neutral().detail },
         ..neutral()
     };
 
@@ -149,7 +156,7 @@ fn every_filter() -> Settings {
     Settings {
         source_height: SourceHeight::Lines(144),
         upscaler: Upscaler::Fsr,
-        detail: Detail { sharpness: 0.7, denoise: 0.6, deband: 0.6, grain: 0.2, ..Default::default() },
+        detail: Detail { sharpness: 0.7, edge_smoothing: 0.6, deband: 0.6, grain: 0.2, ..neutral().detail },
         color: Color { warmth: 0.3, contrast: 0.1, vibrance: 0.2, brightness: -0.1, ..Default::default() },
         ..neutral()
     }
@@ -164,10 +171,10 @@ fn largest_difference(one: &Picture, other: &Picture) -> u8 {
     levels.map(|(a, b)| a.abs_diff(*b)).max().unwrap_or(0)
 }
 
-/// The picture was made before the order could change. `SILMARIL_REDRAW` makes it again, after a filter changed on
+/// `SILMARIL_REDRAW` makes it again, after a filter changed on
 /// purpose. Another graphics card may round otherwise, hence the level of tolerance.
 #[test]
-fn the_default_order_draws_what_the_fixed_one_did() -> anyhow::Result<()> {
+fn every_filter_draws_what_it_did() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/pictures/default-order.png");
 
@@ -184,18 +191,17 @@ fn the_default_order_draws_what_the_fixed_one_did() -> anyhow::Result<()> {
 }
 
 #[test]
-fn a_block_does_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Result<()> {
+fn sharpness_is_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let frame = pattern(160, 90);
-    let settings = Settings { detail: every_filter().detail, color: every_filter().color, ..neutral() };
-    let settings = Settings { detail: Detail { denoise: 0.0, deband: 0.0, ..settings.detail }, ..settings };
+    let settings = Settings { detail: Detail { sharpness: 0.7, ..neutral().detail }, ..neutral() };
 
     let in_final_draw = render(&gpu, settings.clone(), &frame, (160, 90))?;
-    // Nothing to enlarge, so only the passes change.
-    let order = order(&[Block::Sharpness, Block::Color, Block::Upscale]);
-    let in_own_passes = render(&gpu, Settings { order, ..settings }, &frame, (160, 90))?;
+    // Nothing to enlarge and nothing to color, so only the passes change.
+    let order = order(&[Block::Sharpness, Block::Upscale]);
+    let in_its_own_pass = render(&gpu, Settings { order, ..settings }, &frame, (160, 90))?;
 
-    let step = largest_difference(&in_final_draw, &in_own_passes);
+    let step = largest_difference(&in_final_draw, &in_its_own_pass);
     assert!(step <= 1, "{step} levels");
     Ok(())
 }
@@ -220,7 +226,7 @@ fn blocks_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
     }
 
     let labels: Vec<_> = renderer.timings().iter().map(|timing| timing.label).collect();
-    assert_eq!(labels, ["to_source", "color", "sharpness", "easu", "deband", "denoise", "present"]);
+    assert_eq!(labels, ["to_source", "color", "sharpness", "easu", "deband", "smooth_edges", "present"]);
     Ok(())
 }
 
@@ -672,7 +678,7 @@ fn sharpness_keeps_growing_above_one() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let frame = square_at(100);
     let changed = |sharpness| {
-        let settings = Settings { detail: Detail { sharpness, ..Default::default() }, ..neutral() };
+        let settings = Settings { detail: Detail { sharpness, ..neutral().detail }, ..neutral() };
         let output = render(&gpu, settings, &frame, (frame.width, frame.height))?;
         anyhow::Ok(mean_difference(&output, &frame))
     };
@@ -705,27 +711,10 @@ fn strong(change: Change) -> Settings {
 fn every_setting_of_the_change_is_seen() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     type Set = fn(&mut Change);
-    let settings: [(&str, Set); 20] = [
+    let settings: [(&str, Set); 3] = [
         ("lighten", |change| change.lighten = 0.0),
         ("darken", |change| change.darken = 0.0),
-        ("lightness", |change| change.lightness = 0.0),
         ("chroma", |change| change.chroma = 0.0),
-        ("hue", |change| change.hue = 0.0),
-        ("in-shadows", |change| change.in_shadows = 0.0),
-        ("in-midtones", |change| change.in_midtones = 0.0),
-        ("in-highlights", |change| change.in_highlights = 0.0),
-        ("broad", |change| change.broad = 0.0),
-        ("medium", |change| change.medium = 0.0),
-        ("fine", |change| change.fine = 0.0),
-        ("radius", |change| (change.fine, change.radius) = (0.0, 4.0)),
-        ("max-lighten", |change| change.max_lighten = 0.1),
-        ("max-darken", |change| change.max_darken = 0.1),
-        ("max-color", |change| change.max_color = 0.01),
-        ("neutral-tint", |change| change.neutral_tint = 1.0),
-        ("compression", |change| change.compression = 1.0),
-        ("dark-halo", |change| change.dark_halo = 1.0),
-        ("bright-halo", |change| change.bright_halo = 1.0),
-        ("automatic", |change| change.automatic = 1.0),
     ];
     let frame = colorful();
     let target = create_target(&gpu, frame.width, frame.height);
@@ -738,14 +727,12 @@ fn every_setting_of_the_change_is_seen() -> anyhow::Result<()> {
         download(&gpu, &target)
     };
     let untouched = draw(strong(Change::default()))?;
-    let without_fine = draw(strong(Change { fine: 0.0, ..Default::default() }))?;
 
     for (name, set) in settings {
         let mut change = Change::default();
         set(&mut change);
-        let reference = if name == "radius" { &without_fine } else { &untouched };
 
-        let difference = largest_difference(&draw(strong(change))?, reference);
+        let difference = largest_difference(&draw(strong(change))?, &untouched);
 
         assert!(difference > 4, "{name} changes the picture by {difference} levels at most");
     }
@@ -759,14 +746,11 @@ fn every_setting_of_the_change_is_seen() -> anyhow::Result<()> {
 fn a_change_held_back_entirely_leaves_the_source() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let frame = colorful();
-    let nothing = Change { lightness: 0.0, chroma: 0.0, hue: 0.0, ..Default::default() };
-    let no_part = Change { fine: 0.0, medium: 0.0, broad: 0.0, ..Default::default() };
+    let nothing = Change { lighten: 0.0, darken: 0.0, chroma: 0.0 };
 
-    for change in [nothing, no_part] {
-        let output = render_settings_with_network(&gpu, &models, strong(change), &frame)?;
+    let output = render_settings_with_network(&gpu, &models, strong(nothing), &frame)?;
 
-        assert!(mean_difference(&output, &frame) < 0.2);
-    }
+    assert!(mean_difference(&output, &frame) < 0.2);
     Ok(())
 }
 
@@ -786,58 +770,6 @@ fn later_passes_follow_their_own_settings() -> anyhow::Result<()> {
     Ok(())
 }
 
-#[test]
-fn dark_scenes_get_a_stronger_change() -> anyhow::Result<()> {
-    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
-    let bright = colorful();
-    let dark = picture_of(|x, y| {
-        let [red, green, blue, _] = bright.pixels[(y * CLIP.0 + x) as usize];
-        [red / 5, green / 5, blue / 5]
-    });
-    let gain = |frame: &Picture| {
-        let target = create_target(&gpu, frame.width, frame.height);
-        let uploaded = upload(&gpu, frame);
-        let settings = strong(Change { dark_scenes: 1.0, ..Default::default() });
-        let mut renderer = Renderer::new(&gpu, models.clone(), settings, FORMAT)?;
-        run_until_ready(&mut renderer, &gpu, &uploaded, &target)?;
-        for _ in 0..5 {
-            renderer.render(&gpu, &uploaded, &target)?;
-            download(&gpu, &target)?;
-        }
-        let followed = mean_difference(&download(&gpu, &target)?, frame);
-        let steady = render_settings_with_network(&gpu, &models, strong(Change::default()), frame)?;
-        anyhow::Ok(followed / mean_difference(&steady, frame))
-    };
-
-    let (in_the_dark, in_the_light) = (gain(&dark)?, gain(&bright)?);
-
-    assert!(in_the_dark > in_the_light + 0.3, "{in_the_dark} against {in_the_light}");
-    Ok(())
-}
-
-#[test]
-fn noise_in_the_dark_and_noise_of_color_have_their_own_settings() -> anyhow::Result<()> {
-    let Some(gpu) = open_gpu() else { return Ok(()) };
-    let noisy = |light: u8, color: u8| {
-        picture_of(|x, y| {
-            let noise = ((x * 7919 + y * 104_729).wrapping_mul(2_654_435_761) >> 16) as u8;
-            [light + noise % 7, light + noise % 7, light + noise % 7 + (noise % 2) * color]
-        })
-    };
-    let changed = |low_light, color_noise, frame: &Picture| {
-        let detail = Detail { low_light, color_noise, ..neutral().detail };
-        let output = render(&gpu, Settings { detail, ..neutral() }, frame, CLIP)?;
-        anyhow::Ok(mean_difference(&output, frame))
-    };
-
-    let (dark, bright) = (noisy(15, 0), noisy(180, 0));
-    assert!(changed(1.0, 0.0, &dark)? > 1.0);
-    assert_eq!(changed(1.0, 0.0, &bright)?, 0.0);
-    assert!(changed(0.0, 1.0, &noisy(120, 9))? > 1.0);
-    assert!(changed(0.0, 1.0, &bright)? < 0.1);
-    Ok(())
-}
-
 /// Slanted, so that its edge is a staircase of whole pixels.
 fn slanted() -> Picture {
     picture_of(|x, y| if x > 60 + y / 5 { [220; 3] } else { [30; 3] })
@@ -849,15 +781,10 @@ fn every_setting_of_the_picture_is_seen() -> anyhow::Result<()> {
     type Set = fn(&mut Settings);
     let curve = |text: &str| text.parse::<Curve>().expect("a curve");
     let none: Set = |_| {};
-    let sharp: Set = |settings| settings.detail.sharpness = 2.0;
     let debanded: Set = |settings| settings.detail.deband = 2.0;
     let grainy: Set = |settings| settings.detail.grain = 2.0;
-    let grey: Set = |settings| settings.gray.enabled = true;
-    let toned: Set = |settings| (settings.wheels.shadows_hue, settings.wheels.shadows_saturation) = (240.0, 1.0);
-    let ranged: Set = |settings| settings.tone.range_darks = 1.0;
-    let settings: [(&str, Set, Set); 41] = [
+    let settings: [(&str, Set, Set); 23] = [
         ("source-range", none, |settings| settings.source_range = SourceRange::Limited),
-        ("sharpness-limit", sharp, |settings| settings.detail.sharpness_limit = 1.0),
         ("deband-range", debanded, |settings| settings.detail.deband_range = 4.0),
         ("grain-size", grainy, |settings| settings.detail.grain_size = 4.0),
         ("grain-color", grainy, |settings| settings.detail.grain_color = 1.0),
@@ -871,32 +798,15 @@ fn every_setting_of_the_picture_is_seen() -> anyhow::Result<()> {
         ("white-point", none, |settings| settings.tone.white_point = 0.1),
         ("tint", none, |settings| settings.tone.tint = 1.0),
         ("hue", none, |settings| settings.tone.hue = 90.0),
-        ("range-shadows", none, |settings| settings.tone.range_shadows = 1.0),
-        ("range-darks", none, |settings| settings.tone.range_darks = 1.0),
-        ("range-lights", none, |settings| settings.tone.range_lights = 1.0),
-        ("range-highlights", none, |settings| settings.tone.range_highlights = -1.0),
-        ("split-low", ranged, |settings| settings.tone.split_low = 0.05),
-        ("split-middle", ranged, |settings| settings.tone.split_middle = 0.6),
-        ("fine-contrast", none, |settings| settings.local.fine_contrast = 1.0),
-        ("clarity", none, |settings| settings.local.clarity = 1.0),
-        ("dehaze", none, |settings| settings.local.dehaze = 1.0),
-        ("haze", none, |settings| settings.local.dehaze = -1.0),
         ("mixer hue", none, |settings| settings.mixer.red_hue = 1.0),
         ("mixer saturation", none, |settings| settings.mixer.blue_saturation = -1.0),
         ("mixer light", none, |settings| settings.mixer.green_light = 1.0),
-        ("black and white", none, grey),
-        ("light of a grey", grey, |settings| settings.gray.red = 1.0),
-        ("shadows", none, toned),
+        ("shadows", none, |settings| settings.wheels.shadows_light = 1.0),
         ("midtones", none, |settings| settings.wheels.midtones_light = 1.0),
         ("highlights wheel", none, |settings| settings.wheels.highlights_light = -1.0),
         ("global", none, |settings| settings.wheels.global_saturation = 1.0),
-        ("blending", toned, |settings| settings.wheels.blending = 1.0),
-        ("balance", toned, |settings| settings.wheels.balance = -1.0),
-        ("shadow-tint", none, |settings| settings.primaries.shadow_tint = 1.0),
         ("red-hue", none, |settings| settings.primaries.red_hue = 1.0),
         ("blue-saturation", none, |settings| settings.primaries.blue_saturation = 1.0),
-        ("split-high", |settings| settings.tone.range_highlights = -1.0, |settings| settings.tone.split_high = 0.95),
-        ("noise of the dark", none, |settings| settings.detail.low_light = 2.0),
     ];
     let frame = colorful();
     let draw = |settings| render(&gpu, settings, &frame, (frame.width, frame.height));
@@ -927,16 +837,72 @@ fn every_setting_of_the_picture_is_seen() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The expected colors come from the hue curves of OpenColorIO, written by `tooling/references/grade.py`.
+#[test]
+fn the_mixer_turns_hues_as_opencolorio_does() -> anyhow::Result<()> {
+    let Some(gpu) = open_gpu() else { return Ok(()) };
+
+    for line in include_str!("references/hues.txt").lines() {
+        let numbers = |text: &str| text.split_whitespace().map(str::parse).collect::<Result<Vec<f32>, _>>();
+        let [amounts, colors, results] = line.split(" : ").collect::<Vec<_>>()[..] else { panic!("3 parts") };
+        let amounts = numbers(amounts)?;
+        let picture = |levels: Vec<f32>| {
+            let pixel = |color: &[f32; 3]| {
+                let [red, green, blue] = color.map(|level| (level * 255.0).round() as u8);
+                [red, green, blue, 255]
+            };
+            Picture { width: 64, height: 1, pixels: levels.as_chunks::<3>().0.iter().map(pixel).collect() }
+        };
+        let settings = Settings { mixer: mixer(&amounts), ..neutral() };
+
+        let output = render(&gpu, settings, &picture(numbers(colors)?), (64, 1))?;
+
+        // Between two ranges, the splines of OpenColorIO are not the one the amounts go through.
+        let expected = picture(numbers(results)?);
+        let is_far = |(one, other): (&[u8; 4], &[u8; 4])| (0..3).any(|index| one[index].abs_diff(other[index]) > 2);
+        let far = output.pixels.iter().zip(&expected.pixels).filter(|pair| is_far(*pair)).count();
+        let largest = largest_difference(&output, &expected);
+        assert!(far <= 6 && largest <= 20, "{amounts:?}: {far} colors of 64, up to {largest}");
+    }
+    Ok(())
+}
+
+/// Hues, saturations then lights, each from red to magenta.
+fn mixer(amounts: &[f32]) -> Mixer {
+    Mixer {
+        red_hue: amounts[0],
+        orange_hue: amounts[1],
+        yellow_hue: amounts[2],
+        green_hue: amounts[3],
+        aqua_hue: amounts[4],
+        blue_hue: amounts[5],
+        purple_hue: amounts[6],
+        magenta_hue: amounts[7],
+        red_saturation: amounts[8],
+        orange_saturation: amounts[9],
+        yellow_saturation: amounts[10],
+        green_saturation: amounts[11],
+        aqua_saturation: amounts[12],
+        blue_saturation: amounts[13],
+        purple_saturation: amounts[14],
+        magenta_saturation: amounts[15],
+        red_light: amounts[16],
+        orange_light: amounts[17],
+        yellow_light: amounts[18],
+        green_light: amounts[19],
+        aqua_light: amounts[20],
+        blue_light: amounts[21],
+        purple_light: amounts[22],
+        magenta_light: amounts[23],
+    }
+}
+
 /// A setting that asks for almost nothing goes through the pass: the pass itself must not move the picture.
 #[test]
-fn the_pass_of_the_fine_grade_adds_nothing_of_its_own() -> anyhow::Result<()> {
+fn the_pass_of_the_grade_adds_nothing_of_its_own() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let frame = colorful();
-    let settings = Settings {
-        mixer: Mixer { red_hue: 1e-4, ..Default::default() },
-        local: Local { fine_contrast: 1e-4, ..Default::default() },
-        ..neutral()
-    };
+    let settings = Settings { mixer: Mixer { red_hue: 1e-4, ..Default::default() }, ..neutral() };
 
     let output = render(&gpu, settings, &frame, (frame.width, frame.height))?;
 
@@ -950,18 +916,14 @@ fn black_white_and_grey_survive_a_grade_of_the_hues() -> anyhow::Result<()> {
     let settings = Settings {
         mixer: Mixer { red_hue: 1.0, blue_saturation: 1.0, green_light: -1.0, ..Default::default() },
         primaries: Primaries { red_hue: 1.0, blue_saturation: 1.0, ..Default::default() },
-        wheels: Wheels { shadows_saturation: 1.0, highlights_saturation: 1.0, ..Default::default() },
         ..neutral()
     };
 
-    for level in [0, 255] {
+    for level in [0, 128, 255] {
         let frame = flat(64, 36, [level, level, level, 255]);
         let output = render(&gpu, settings.clone(), &frame, (64, 36))?;
         assert!(largest_difference(&output, &frame) <= 1, "{level}");
     }
-    let without_wheels = Settings { wheels: Wheels::default(), ..settings };
-    let output = render(&gpu, without_wheels, &flat(64, 36, [128, 128, 128, 255]), (64, 36))?;
-    assert!(output.pixels.iter().all(is_gray));
     Ok(())
 }
 

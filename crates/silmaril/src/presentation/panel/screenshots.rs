@@ -83,7 +83,6 @@ fn graded() -> PanelState {
     state.open_steps = [Step::Color].into();
     let settings = &mut state.settings;
     settings.color.warmth = 0.1;
-    settings.local.clarity = 0.25;
     settings.curves.luma = "0 0, 0.25 0.18, 0.75 0.84, 1 1".parse().expect("a curve");
     settings.wheels.shadows_hue = 210.0;
     settings.wheels.shadows_saturation = 0.3;
@@ -129,7 +128,7 @@ fn shots() -> Vec<Shot> {
     first.is_guided = true;
 
     let mut reordered = tuned();
-    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Denoise, Block::Deband];
+    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Edges, Block::Deband];
     reordered.settings.order = Order::repaired(order);
     reordered.settings.color.warmth = 0.2;
     reordered.settings.output_size = OutputSize::Lines1440;

@@ -177,7 +177,7 @@ impl BuiltIn {
                 name: "old video",
                 label: "Old video",
                 summary: "Best for low quality uploads",
-                detail: "Removes noise and stripes.",
+                detail: "Rebuilds detail, and hides the stripes left by compression.",
                 cost: None,
                 recommended: false,
             },
@@ -248,7 +248,7 @@ impl BuiltIn {
             ),
             Self::OldVideo => (
                 Neural { intensity: 0.9, ..Neural::default() },
-                Detail { sharpness: 0.5, denoise: 0.6, deband: 0.6, grain: 0.05, ..Detail::default() },
+                Detail { sharpness: 0.5, deband: 0.6, grain: 0.05, ..Detail::default() },
                 Color { contrast: 0.05, vibrance: 0.15, ..Color::default() },
             ),
         }

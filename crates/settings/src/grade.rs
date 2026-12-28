@@ -23,29 +23,6 @@ amounts! {
         tint, TINT: 0.0 in -2.0..=2.0;
         /// Turns every hue, in degrees.
         hue, HUE: 0.0 in -180.0..=180.0;
-        /// Light of the first of 4 ranges, up to `split_low`.
-        range_shadows, RANGE_SHADOWS: 0.0 in -1.0..=1.0;
-        /// Up to `split_middle`.
-        range_darks, RANGE_DARKS: 0.0 in -1.0..=1.0;
-        /// Up to `split_high`.
-        range_lights, RANGE_LIGHTS: 0.0 in -1.0..=1.0;
-        /// Up to white.
-        range_highlights, RANGE_HIGHLIGHTS: 0.0 in -1.0..=1.0;
-        split_low, SPLIT_LOW: 0.25 in 0.05..=0.4;
-        split_middle, SPLIT_MIDDLE: 0.5 in 0.41..=0.6;
-        split_high, SPLIT_HIGH: 0.75 in 0.61..=0.95;
-    }
-}
-
-amounts! {
-    /// Contrast against what is around, not of the whole picture.
-    Local {
-        /// Contrast of small detail.
-        fine_contrast, FINE_CONTRAST: 0.0 in -1.0..=2.0;
-        /// Contrast of shapes.
-        clarity, CLARITY: 0.0 in -1.0..=2.0;
-        /// Takes away the veil of haze, or adds one.
-        dehaze, DEHAZE: 0.0 in -1.0..=1.0;
     }
 }
 
@@ -98,18 +75,12 @@ amounts! {
         global_hue, GLOBAL_HUE: 0.0 in 0.0..=360.0;
         global_saturation, GLOBAL_SATURATION: 0.0 in 0.0..=1.0;
         global_light, GLOBAL_LIGHT: 0.0 in -1.0..=1.0;
-        /// How much the 3 zones overlap.
-        blending, BLENDING: 0.5 in 0.0..=1.0;
-        /// Gives more of the picture to the shadows below 0, to the highlights above.
-        balance, BALANCE: 0.0 in -1.0..=1.0;
     }
 }
 
 amounts! {
     /// What red, green and blue mean, for the whole picture.
     Primaries {
-        /// Green below 0, magenta above, in the shadows.
-        shadow_tint, SHADOW_TINT: 0.0 in -1.0..=1.0;
         red_hue, RED_HUE: 0.0 in -1.0..=1.0;
         red_saturation, RED_SATURATION: 0.0 in -1.0..=1.0;
         green_hue, GREEN_HUE: 0.0 in -1.0..=1.0;
@@ -128,33 +99,6 @@ pub struct Curves {
     pub red: Curve,
     pub green: Curve,
     pub blue: Curve,
-}
-
-/// Black and white, with how light each range of hue gets.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default, rename_all = "kebab-case")]
-pub struct Gray {
-    pub enabled: bool,
-    pub red: f32,
-    pub orange: f32,
-    pub yellow: f32,
-    pub green: f32,
-    pub aqua: f32,
-    pub blue: f32,
-    pub purple: f32,
-    pub magenta: f32,
-}
-
-impl Gray {
-    /// Of every range of hue.
-    pub const AMOUNT: std::ops::RangeInclusive<f32> = -1.0..=1.0;
-
-    pub(crate) fn sanitize(&mut self) {
-        let Self { enabled: _, red, orange, yellow, green, aqua, blue, purple, magenta } = self;
-        for amount in [red, orange, yellow, green, aqua, blue, purple, magenta] {
-            crate::fix(amount, Self::AMOUNT, 0.0);
-        }
-    }
 }
 
 /// How a LUT file expects the picture to be written.

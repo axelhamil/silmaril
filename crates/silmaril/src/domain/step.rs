@@ -13,7 +13,7 @@ pub enum Step {
     /// The order of the others, not a stage itself.
     Order,
     Source,
-    Denoise,
+    Edges,
     Restore,
     Neural,
     Deband,
@@ -44,7 +44,7 @@ impl Step {
 
     pub fn of(block: Block) -> Self {
         match block {
-            Block::Denoise => Self::Denoise,
+            Block::Edges => Self::Edges,
             Block::Restore => Self::Restore,
             Block::Neural => Self::Neural,
             Block::Deband => Self::Deband,
@@ -72,10 +72,10 @@ impl Step {
                 detail: "The browser stretches the video to fill the screen. This step undoes it, so that the next ones \
                          work on real pixels.",
             },
-            Self::Denoise => StepWords {
-                title: "Denoise",
-                hint: "Removes the noise of the video. Leave it off on a clean one.",
-                detail: "It belongs before DLSS 5, which would sharpen the noise.",
+            Self::Edges => StepWords {
+                title: "Smooth edges",
+                hint: "Smooths the stairs of slanted lines, as in games.",
+                detail: "It belongs before DLSS 5, which would sharpen the stairs.",
             },
             Self::Restore => StepWords {
                 title: "Restore lines",
@@ -156,10 +156,7 @@ impl Step {
             Self::Order | Self::Source | Self::Upscale | Self::Output | Self::View | Self::Shortcuts => true,
             Self::Neural => settings.neural.enabled,
             Self::Restore => settings.detail.restore,
-            Self::Denoise => {
-                let detail = &settings.detail;
-                detail.denoise + detail.low_light + detail.color_noise + detail.edge_smoothing > 0.0
-            }
+            Self::Edges => settings.detail.edge_smoothing > 0.0,
             Self::Deband => settings.detail.deband > 0.0,
             Self::Sharpness => settings.detail.sharpness > 0.0,
             // Neutral by default, whatever the number of its default values.
@@ -201,7 +198,8 @@ impl Step {
             Self::Restore => SettingKey::Restore.shown_value(settings),
             Self::Deband => SettingKey::Deband.shown_value(settings),
             Self::Sharpness => SettingKey::Sharpness.shown_value(settings),
-            Self::Denoise | Self::Color | Self::Output => self.active_amounts(settings),
+            Self::Edges => SettingKey::EdgeSmoothing.shown_value(settings),
+            Self::Color | Self::Output => self.active_amounts(settings),
         }
     }
 

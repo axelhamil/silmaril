@@ -1,5 +1,7 @@
 // RCAS and the film grain are WGSL ports of FSR 1, from ffx_fsr1.h (FidelityFX Super Resolution).
-// Copyright (c) 2021 Advanced Micro Devices, Inc. MIT License, see THIRD_PARTY_NOTICES.md at the root of this crate.
+// Copyright (c) 2021 Advanced Micro Devices, Inc. The vignette is one of Vignette.fx of SweetFX:
+// https://github.com/CeeJayDK/SweetFX/blob/93ddf39b357f5da534ed6d34ba4ec8cc7dcfa361/Shaders/SweetFX/Vignette.fx
+// Copyright (c) 2014 CeeJayDK. Both under the MIT License, see THIRD_PARTY_NOTICES.md at the root of this crate.
 
 const LOBE_LIMIT = 0.25 - 1.0 / 16.0;
 const EPSILON = 1.0 / 32768.0;
@@ -37,73 +39,38 @@ fn sharpen(at: vec2i) -> vec3f {
   let limit = noise_limit(fsr_luma(b), fsr_luma(d), fsr_luma(e), fsr_luma(f), fsr_luma(h));
   let lobe = strongest * min(params.sharpness, 1.0) * limit;
   let crisp = (lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0);
-  // The limits of the filter hold up to 1. Above, what it changed is multiplied.
+  // Above 1, extrapolation from the picture through what the filter made of it: Haeberli and Voorhies (1994).
   let pushed = select(crisp, e + (crisp - e) * params.sharpness, params.sharpness > 1.0);
-  let held = mix(pushed, clamp(pushed, min(lowest, e), max(highest, e)), params.sharpness_limit);
-  return clamp(held, vec3f(0.0), vec3f(1.0));
+  return clamp(pushed, vec3f(0.0), vec3f(1.0));
 }
 
-fn warm(color: vec3f) -> vec3f {
-  let tinted = color * (1.0 + params.warmth * vec3f(0.12, 0.02, -0.16));
-  return tinted * dot(color, LUMA) / max(dot(tinted, LUMA), EPSILON);
-}
-
-fn lift_shadows(color: vec3f) -> vec3f {
-  let depth = 1.0 - saturate(dot(color, LUMA));
-  return color * (1.0 + params.shadows * depth * depth * depth);
-}
-
-fn apply_contrast(color: vec3f) -> vec3f {
-  let steep = color * color * (3.0 - 2.0 * color);
-  let soft = 0.25 + color * 0.5;
-  return mix(color, select(soft, steep, params.contrast > 0.0), abs(params.contrast));
-}
-
-fn saturate_colors(color: vec3f) -> vec3f {
-  let highest = max(color.r, max(color.g, color.b));
-  let lowest = min(color.r, min(color.g, color.b));
-  let dullness = 1.0 - (highest - lowest) / max(highest, EPSILON);
-  let factor = (1.0 + params.saturation) * (1.0 + params.vibrance * dullness * dullness);
-  return mix(vec3f(dot(color, LUMA)), color, factor);
-}
-
-fn grade(color: vec3f) -> vec3f {
-  let lit = pow(color, vec3f(exp2(-params.brightness)));
-  let toned = apply_contrast(clamp(lift_shadows(lit), vec3f(0.0), vec3f(1.0)));
-  return clamp(saturate_colors(warm(toned)), vec3f(0.0), vec3f(1.0));
-}
-
+// The strength is that of a grain whose size is about a pixel of a picture of 1080 lines. Another field for each `seed`.
 fn grain_noise(at: vec2f, seed: u32) -> f32 {
-  let cell = at / max(params.rect_size.y / 1080.0 * params.grain_size, 1.0);
-  let origin = floor(cell);
-  let part = cell - origin;
-  let corner = vec2u(origin);
-  let top = mix(hash(corner, seed), hash(corner + vec2u(1u, 0u), seed), part.x);
-  let bottom = mix(hash(corner + vec2u(0u, 1u), seed), hash(corner + vec2u(1u, 1u), seed), part.x);
-  return mix(top, bottom, part.y) * 2.0 - 1.0;
+  let size = max(params.rect_size.y / 1080.0 * params.grain_size, 1.0);
+  let origin = vec2f(hash(vec2u(0u), seed), hash(vec2u(1u), seed)) * 289.0;
+  return simplex_noise(at * 0.7 / size + origin);
 }
 
-// Fades to nothing on black and white, so the grain never clips.
+// The grain of FSR 1. It fades to nothing on black and white, so it never clips.
 fn add_grain(color: vec3f, at: vec2f) -> vec3f {
   var noise = vec3f(grain_noise(at, params.seed));
   if (params.grain_color > 0.0) {
     let others = vec2f(grain_noise(at, params.seed + 7919u), grain_noise(at, params.seed + 15838u));
     noise = mix(noise, vec3f(noise.r, others), params.grain_color);
   }
-  return color + noise * params.grain * 0.2 * min(1.0 - color, color);
+  return color + noise * params.grain * 0.3 * min(1.0 - color, color);
 }
 
-// Nothing in the middle of the picture, and all of it in its corners.
+// The first type of Vignette.fx of SweetFX, by CeeJay.dk, with its default radius and slope. Its strength goes from -2,
+// the darkest, to 1.
 fn add_vignette(color: vec3f, at: vec2f) -> vec3f {
-  let from_center = (at + 0.5) / params.rect_size * 2.0 - 1.0;
-  let edge = smoothstep(0.15, 1.0, dot(from_center, from_center) * 0.5);
-  if (params.vignette > 0.0) {
-    return color * (1.0 - 0.8 * params.vignette * edge);
-  }
-  return color - params.vignette * 0.5 * edge * (1.0 - color);
+  let from_center = ((at + 0.5) / params.rect_size - 0.5) * vec2f(params.rect_size.x / params.rect_size.y, 1.0) / 2.0;
+  let strength = select(-1.0, -2.0, params.vignette > 0.0) * params.vignette;
+  return clamp(color * (1.0 + dot(from_center, from_center) * strength), vec3f(0.0), vec3f(1.0));
 }
 
-// The target has 8 bits: without this it would cut the smoothed gradients back into bands.
+// The target has 8 bits: without this it would cut the smoothed gradients back into bands. Triangular noise as wide as 2
+// levels, as Lipshitz, Wannamaker and Vanderkooy (1992), Quantization and Dither.
 fn dither(color: vec3f, at: vec2f) -> vec3f {
   let pixel = vec2u(at);
   return color + (hash(pixel, 101u) - hash(pixel, 211u)) / 255.0;
@@ -115,9 +82,6 @@ fn result(at: vec2f) -> vec3f {
     color = sharpen(vec2i(at));
   } else {
     color = clamp(resample(picture, at, params.rect_size), vec3f(0.0), vec3f(1.0));
-  }
-  if (params.graded != 0u) {
-    color = grade(color);
   }
   if (params.vignette != 0.0) {
     color = add_vignette(color, at);
@@ -163,11 +127,6 @@ fn with_text(color: vec3f, position: vec2f) -> vec3f {
 @fragment
 fn sharpness(@builtin(position) position: vec4f) -> @location(0) vec4f {
   return vec4f(sharpen(vec2i(position.xy)), 1.0);
-}
-
-@fragment
-fn color(@builtin(position) position: vec4f) -> @location(0) vec4f {
-  return vec4f(grade(load_unit(vec2i(position.xy))), 1.0);
 }
 
 @fragment

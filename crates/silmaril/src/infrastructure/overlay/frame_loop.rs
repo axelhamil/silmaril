@@ -305,7 +305,7 @@ fn step_times(renderer: &Renderer) -> Option<StepTimes> {
 
     let spent = |stage| timings.iter().filter(|timing| timing.stage == stage).map(|timing| timing.ms).sum::<f32>();
     let block_time = |block| {
-        let is_with_output = renderer.blocks_in_output().contains(&block);
+        let is_with_output = block == Block::Sharpness && renderer.sharpens_in_output();
         let time = if is_with_output { StepTime::WithOutput } else { StepTime::Own(spent(Stage::Block(block))) };
         (block, time)
     };

@@ -2,10 +2,10 @@
 //! final draw.
 //!
 //! `to_source` (area average) comes first. [`Order`](silmaril_settings::Order) gives the order of the blocks in between,
-//! which `plan` turns into passes: denoise, the network with `stability`, `split` and `blend`, deband, the upscaler (`upscale`),
-//! sharpness (RCAS) and grading. `present` comes last and does the letterbox, the grain, the comparison and the stats in
-//! a single draw, along with sharpness and grading when they are the last blocks. A pass whose setting is neutral is
-//! not recorded at all.
+//! which `plan` turns into passes: edge smoothing, restore, the network with `stability` and `blend`, deband, the upscaler
+//! (`upscale`), sharpness (RCAS) and color (`grade`). `present` comes last and does the letterbox, the grain, the
+//! vignette, the comparison and the stats in a single draw, along with sharpness when it is the last block. A pass whose
+//! setting is neutral is not recorded at all.
 //!
 //! To add a filter: a variant in [`Block`](silmaril_settings::Block), its condition in `plan`, its `Draw` and its line in
 //! `Processing::run`.
@@ -16,8 +16,6 @@ mod engine;
 mod gpu;
 mod grade;
 mod layout;
-mod light;
-mod local;
 mod motion;
 mod neural;
 mod params;
@@ -29,7 +27,6 @@ mod recorder;
 mod renderer;
 mod row_reader;
 mod settling;
-mod split;
 mod stability;
 mod targets;
 mod text;

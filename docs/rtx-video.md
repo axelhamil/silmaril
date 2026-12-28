@@ -40,7 +40,6 @@ The control panel does the same: open **Upscale** in the fine tuning, press **In
 Turn on `show-stats` to see what it costs on your card.
 
 - When the video already has the size of the output, RTX Video still runs, to remove artifacts. In 4K, that is where `auto` takes `medium`, which is lighter. A level you pick is always kept. FSR 1 has nothing to do there.
-- `detail.denoise` does a similar job before the upscale. Leave it at 0 with RTX Video, unless the source is very noisy.
 - With DLSS 5 on, the network works first, on the video, and RTX Video enlarges its result, unless you [change the order of the steps](usage.md#control-panel).
 
 ## When it cannot run

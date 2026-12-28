@@ -1,16 +1,14 @@
 use std::time::Duration;
 
-use silmaril_settings::{Block, Color, Settings, SourceRange};
+use silmaril_settings::{Block, Settings, SourceRange};
 
 use crate::anime4k::Loader;
-use crate::grade::{Grading, has_grade};
+use crate::grade::Grading;
 use crate::layout::Size;
-use crate::local::{LocalContrast, has_local};
 use crate::neural::{Engine, conditionings};
 use crate::passes::{Draw, Exchange};
-use crate::plan::{Plan, has_noise_to_remove};
+use crate::plan::Plan;
 use crate::recorder::Recorder;
-use crate::split::{Split, is_split};
 use crate::stability::Stability;
 use crate::targets::{Slot, Targets};
 use crate::timer::Stage;
@@ -24,8 +22,6 @@ pub(crate) struct Processing<'a> {
     pub upscale: &'a mut dyn Upscale,
     pub restore: Option<&'a mut Loader>,
     pub stability: &'a mut Stability,
-    pub split: &'a mut Split,
-    pub local: &'a mut LocalContrast,
     pub grading: Option<&'a Grading>,
 }
 
@@ -50,7 +46,7 @@ impl Processing<'_> {
         for (block, _) in &self.plan.steps {
             recorder.enter(Stage::Block(*block));
             picture = match block {
-                Block::Denoise => self.clean(recorder, picture),
+                Block::Edges => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
                 Block::Restore => self.restore(recorder, picture),
                 Block::Neural => {
                     let (enhanced, time) = self.enhance(recorder, picture, engine.take());
@@ -67,26 +63,9 @@ impl Processing<'_> {
         (picture.view, neural)
     }
 
-    fn clean(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
-        if has_noise_to_remove(&self.settings.detail) {
-            picture = self.filter(recorder, Draw::Denoise, Slot::Denoised, &picture);
-        }
-        if self.settings.detail.edge_smoothing > 0.0 {
-            picture = self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture);
-        }
-        picture
-    }
-
-    /// The usual colors first, so that a curve or a look works on what they give.
     fn grade(&mut self, recorder: &mut Recorder<'_>, mut picture: Picture) -> Picture {
-        if self.settings.color != Color::default() {
-            picture = self.filter(recorder, Draw::Color, Slot::Graded, &picture);
-        }
-        if has_local(&self.settings.local) {
-            picture.view = self.local.record(recorder, &picture.view, picture.size);
-        }
-        if let Some(grading) = self.grading.filter(|_| has_grade(self.settings)) {
-            let graded = self.targets.get(recorder.device(), Slot::FinelyGraded, picture.size);
+        if let Some(grading) = self.grading {
+            let graded = self.targets.get(recorder.device(), Slot::Graded, picture.size);
             grading.record(recorder, &picture.view, &graded);
             picture.view = graded;
         }
@@ -187,19 +166,7 @@ impl Processing<'_> {
         let passes = recorder.passes();
         let blended = self.targets.get(recorder.device(), Slot::Blended, picture.size);
 
-        let steady = self.stability.record(recorder, work, &engine.readable)?;
-        let change = if is_split(&self.settings.change) {
-            let whole = steady.unwrap_or_else(|| {
-                let whole = self.targets.get(recorder.device(), Slot::Change, engine.key.size);
-                recorder.draw(passes.draw(Draw::TakeChange), work, work, &whole, &[&engine.readable]);
-                whole
-            });
-            Some(self.split.record(recorder, &whole, engine.key.size))
-        } else {
-            steady
-        };
-
-        match change {
+        match self.stability.record(recorder, work, &engine.readable)? {
             Some(change) => recorder.draw(passes.draw(Draw::BlendSteady), &picture.view, &change, &blended, &[]),
             None => recorder.draw(passes.draw(Draw::Blend), &picture.view, work, &blended, &[&engine.readable]),
         }

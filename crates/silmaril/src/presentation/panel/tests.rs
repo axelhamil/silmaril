@@ -110,7 +110,7 @@ fn a_step_is_reset_as_a_whole_and_undo_brings_it_back() {
 fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
     let mut harness = open(420.0, PanelState { search: "stripes".to_owned(), ..ready() });
     assert!(harness.query_by_role_and_label(Role::Slider, "Deband").is_some());
-    assert!(harness.query_by_role_and_label(Role::Slider, "Denoise").is_none());
+    assert!(harness.query_by_role_and_label(Role::Slider, "Edge smoothing").is_none());
 
     harness.state_mut().state.search = "cheese".to_owned();
     harness.run();
@@ -125,7 +125,7 @@ fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
 
     harness.get_by_label("Show every step").click();
     harness.run();
-    assert!(harness.query_by_role_and_label(Role::Slider, "Denoise").is_some());
+    assert!(harness.query_by_role_and_label(Role::Slider, "Edge smoothing").is_some());
 }
 
 /// A disabled control that does not say why is a dead end.
@@ -494,7 +494,7 @@ fn a_step_is_dragged_to_another_place_and_undo_brings_it_back() {
     harness.run();
     assert_eq!(
         order(&harness),
-        [Block::Denoise, Block::Restore, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color,]
+        [Block::Edges, Block::Restore, Block::Deband, Block::Upscale, Block::Sharpness, Block::Neural, Block::Color,]
     );
     assert!(harness.query_by_label("DLSS 5 will exaggerate sharpened edges.").is_some());
 
@@ -577,7 +577,7 @@ fn the_arrows_move_a_step_which_keeps_the_focus() {
 fn buttons_move_a_step_too_and_the_order_is_reset_in_one_click() {
     let mut harness = open(420.0, ready());
     assert!(harness.query_by_label("Reset order").is_none());
-    assert!(harness.get_by_label("Move Denoise up").accesskit_node().is_disabled());
+    assert!(harness.get_by_label("Move Smooth edges up").accesskit_node().is_disabled());
 
     harness.get_by_label("Move Color up").click();
     harness.run();

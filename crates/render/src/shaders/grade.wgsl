@@ -1,26 +1,22 @@
-// The fine grading: light, curves, mixer, wheels, primaries and the look of a file. OKLab is by Bjorn Ottosson.
+// The color block in one pass: a matrix on linear colors, a curve for each channel, the hues, the saturation, a look.
+//
+// `to_hsy`, `from_hsy` and `turn_hues` are ports of the video style of RGB_TO_HSY and GradingHueCurve of OpenColorIO:
+// https://github.com/AcademySoftwareFoundation/OpenColorIO/tree/592a122b37467c3376f2387fbbdbe7b571fad39f
+// SPDX-License-Identifier: BSD-3-Clause. Copyright Contributors to the OpenColorIO Project.
+//
+// `saturate_dull` is a port of Vibrance.fx of SweetFX:
+// https://github.com/CeeJayDK/SweetFX/blob/93ddf39b357f5da534ed6d34ba4ec8cc7dcfa361/Shaders/SweetFX/Vibrance.fx
+// Copyright (c) 2014 CeeJayDK. MIT License. Both licences are in THIRD_PARTY_NOTICES.md at the root of this crate.
 
 struct Grade {
-  // Rows of the matrix of the primaries, on linear colors.
-  red: vec4f,
-  green: vec4f,
-  blue: vec4f,
-  // Shift of the hue in turns, saturation, light, and light in black and white, for each range of hue.
-  bands: array<vec4f, 8>,
-  // The color of each wheel in OKLab, then its light: shadows, mid tones, highlights, everything.
-  wheels: array<vec4f, 4>,
+  // Rows of the matrix of the light, on linear colors, then of the turn of the hues, on colors as they are written.
+  light: array<vec4f, 3>,
+  turn: array<vec4f, 3>,
   // Of the look, from what comes in to its place in the table.
   lut_low: vec4f,
   lut_scale: vec4f,
-  exposure: f32,
-  black_point: f32,
-  point_gain: f32,
-  tint: f32,
-  hue: f32,
-  shadow_tint: f32,
-  pivot: f32,
-  softness: f32,
-  is_gray: u32,
+  saturation: f32,
+  vibrance: f32,
   has_hues: u32,
   lut_strength: f32,
   // Along each side of its table. 0 without a look.
@@ -28,42 +24,17 @@ struct Grade {
   lut_input: u32,
   unused_1: u32,
   unused_2: u32,
-  unused_3: u32,
-  // The light alone, then red, green and blue.
+  // Red, green and blue on their own, then the light.
   curves: array<vec4f, 1024>,
+  // Around the circle: how far the hue moves, then the gains of the saturation and of the light.
+  hues: array<vec4f, 360>,
 }
 
 @group(1) @binding(0) var<storage, read> look: Grade;
 @group(1) @binding(1) var<storage, read> lut: array<vec4f>;
 
-const TURN = 6.2831853;
-// The middle of each range of hue in OKLab, in turns: red, orange, yellow, green, aqua, blue, purple, magenta.
-const CENTERS = array<f32, 9>(0.081, 0.153, 0.305, 0.396, 0.542, 0.733, 0.836, 0.912, 1.081);
-
-fn to_oklab(color: vec3f) -> vec3f {
-  let cones = mat3x3f(
-    0.4122214708, 0.2119034982, 0.0883024619,
-    0.5363325363, 0.6806995451, 0.2817188376,
-    0.0514459929, 0.1073969566, 0.6299787005,
-  ) * color;
-  return mat3x3f(
-    0.2104542553, 1.9779984951, 0.0259040371,
-    0.7936177850, -2.4285922050, 0.7827717662,
-    -0.0040720468, 0.4505937099, -0.8086757660,
-  ) * pow(max(cones, vec3f(0.0)), vec3f(1.0 / 3.0));
-}
-
-fn from_oklab(lab: vec3f) -> vec3f {
-  let cones = mat3x3f(
-    1.0, 1.0, 1.0,
-    0.3963377774, -0.1055613458, -0.0894841775,
-    0.2158037573, -0.0638541728, -1.2914855480,
-  ) * lab;
-  return mat3x3f(
-    4.0767416621, -1.2684380046, -0.0041960863,
-    -3.3077115913, 2.6097574011, -0.7034186147,
-    0.2309699292, -0.3413193965, 1.7076147010,
-  ) * (cones * cones * cones);
+fn through(rows: array<vec4f, 3>, color: vec3f) -> vec3f {
+  return vec3f(dot(rows[0].rgb, color), dot(rows[1].rgb, color), dot(rows[2].rgb, color));
 }
 
 fn curve(value: f32, channel: u32) -> f32 {
@@ -72,59 +43,64 @@ fn curve(value: f32, channel: u32) -> f32 {
   return mix(look.curves[low][channel], look.curves[min(low + 1u, 1023u)][channel], fract(place));
 }
 
-fn scale_light(color: vec3f, light: f32, wanted: f32) -> vec3f {
-  let gain = min(wanted / max(light, 1e-4), 4.0);
-  // What is almost black has no color to multiply.
-  return color * gain + max(wanted - light * gain, 0.0);
+fn hue_at(hue: f32) -> vec3f {
+  let place = fract(hue) * 360.0;
+  let low = u32(place) % 360u;
+  return mix(look.hues[low].xyz, look.hues[(low + 1u) % 360u].xyz, fract(place));
 }
 
-// What the ranges of hue ask for at `hue`, in turns.
-fn band_at(hue: f32) -> vec4f {
-  let place = select(hue, hue + 1.0, hue < CENTERS[0]);
-  for (var i = 0; i < 8; i++) {
-    if (place < CENTERS[i + 1]) {
-      let part = smoothstep(CENTERS[i], CENTERS[i + 1], place);
-      return mix(look.bands[i], look.bands[(i + 1) % 8], part);
+fn to_hsy(color: vec3f) -> vec3f {
+  let lowest = min(min(color.r, color.g), color.b);
+  let highest = max(max(color.r, color.g), color.b);
+  let luma = dot(color, LUMA);
+  let distances = abs(color - luma);
+  let sat = (distances.r + distances.g + distances.b) * 1.25;
+
+  // Magenta rather than red is at 0.
+  var hue = 0.0;
+  let delta = highest - lowest;
+  if (delta > 0.0) {
+    if (color.r == highest) {
+      hue = 1.0 + (color.g - color.b) / delta;
+    } else if (color.g == highest) {
+      hue = 3.0 + (color.b - color.r) / delta;
+    } else {
+      hue = 5.0 + (color.r - color.g) / delta;
     }
   }
-  return look.bands[0];
+  return vec3f(hue / 6.0, sat, luma);
 }
 
-fn wheel_colors(lab: vec3f) -> vec3f {
-  let shadows = 1.0 - smoothstep(look.pivot - 0.25 - look.softness, look.pivot - 0.25 + look.softness, lab.x);
-  let highlights = smoothstep(look.pivot + 0.25 - look.softness, look.pivot + 0.25 + look.softness, lab.x);
-  let middle = max(1.0 - shadows - highlights, 0.0);
-  let added = look.wheels[0] * shadows + look.wheels[1] * middle + look.wheels[2] * highlights + look.wheels[3];
-  // Black stays black and white stays white.
-  let room = saturate(lab.x * 5.0) * saturate((1.0 - lab.x) * 5.0);
-  return vec3f(lab.x + added.z * room, lab.yz + added.xy * room);
+fn from_hsy(hsy: vec3f) -> vec3f {
+  let luma = hsy.z;
+  let shifted = hsy.x - 1.0 / 6.0 + select(0.0, 0.5, luma < 0.0);
+  let hue = fract(shifted) * 6.0;
+  var color = saturate(vec3f(abs(hue - 3.0) - 1.0, 2.0 - abs(hue - 2.0), 2.0 - abs(hue - 4.0)));
+  color *= luma / dot(color, LUMA);
+
+  let distances = abs(color - luma);
+  let current = (distances.r + distances.g + distances.b) * 1.25;
+  return luma + hsy.y / max(1e-10, current) * (color - luma);
 }
 
-// Takes the saturation the screen lacks away, where cutting the 3 colors would turn the hue.
-fn fit_screen(color: vec3f) -> vec3f {
-  let light = saturate(dot(color, vec3f(0.2126, 0.7152, 0.0722)));
-  let lowest = min(color.r, min(color.g, color.b));
-  let highest = max(color.r, max(color.g, color.b));
-  let room = min(light / max(light - lowest, 1e-5), (1.0 - light) / max(highest - light, 1e-5));
-  return light + (color - light) * min(room, 1.0);
-}
-
+// HUE_SAT, HUE_LUM and HUE_HUE, then LUM_LUM.
 fn turn_hues(color: vec3f) -> vec3f {
-  var lab = to_oklab(to_linear(max(color, vec3f(0.0))));
-  let chroma = length(lab.yz);
-  let hue = fract(atan2(lab.z, lab.y) / TURN + 1.0);
-  let band = band_at(hue);
-  let presence = smoothstep(0.0, 0.08, chroma);
-
-  lab.x = max(lab.x * (1.0 + 0.35 * band.z * presence), 0.0);
-  let turned = (hue + band.x + look.hue) * TURN;
-  lab = vec3f(lab.x, vec2f(cos(turned), sin(turned)) * chroma * (1.0 + band.y));
-  if (look.is_gray != 0u) {
-    lab = vec3f(max(lab.x * (1.0 + 0.5 * band.w * presence), 0.0), 0.0, 0.0);
-  }
-  return to_srgb(clamp(fit_screen(from_oklab(wheel_colors(lab))), vec3f(0.0), vec3f(1.0)));
+  var hsy = to_hsy(color);
+  let asked = hue_at(hsy.x);
+  hsy.x += asked.x;
+  hsy.y *= max(0.0, asked.y);
+  hsy.z = curve(hsy.z, 3u);
+  hsy.z *= 1.0 - (1.0 - max(0.0, asked.z)) * min(hsy.y, 1.0);
+  return from_hsy(hsy);
 }
 
+fn saturate_dull(color: vec3f) -> vec3f {
+  let luma = dot(vec3f(0.212656, 0.715158, 0.072186), color);
+  let saturation = max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
+  return mix(vec3f(luma), color, 1.0 + look.vibrance * (1.0 - sign(look.vibrance) * saturation));
+}
+
+// Published curves: Cineon by Kodak, and PQ, SMPTE ST 2084, with white at 203 nits as in ITU-R BT.2408.
 fn encode(color: vec3f) -> vec3f {
   if (look.lut_input == 1u) {
     // Cineon, with white at 685 and black at 95.
@@ -168,23 +144,17 @@ fn apply_lut(color: vec3f) -> vec3f {
 }
 
 @fragment
-fn fine_grade(@builtin(position) position: vec4f) -> @location(0) vec4f {
+fn color(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let source = clamp(load(picture, vec2i(position.xy)), vec3f(0.0), vec3f(1.0));
-  let linear = to_linear(source) * look.exposure;
-  var color = to_srgb(max(vec3f(dot(look.red.rgb, linear), dot(look.green.rgb, linear), dot(look.blue.rgb, linear)), vec3f(0.0)));
-  color = max(color - look.black_point, vec3f(0.0)) * look.point_gain;
-
-  let depth = 1.0 - saturate(dot(color, LUMA));
-  let tinted = color * (1.0 + (look.tint + look.shadow_tint * depth * depth) * vec3f(0.1, -0.1, 0.1));
-  color = tinted * dot(color, LUMA) / max(dot(tinted, LUMA), 1e-4);
-
-  let light = dot(color, LUMA);
-  color = scale_light(color, light, curve(light, 0u));
-  color = vec3f(curve(color.r, 1u), curve(color.g, 2u), curve(color.b, 3u));
+  var color = to_srgb(max(through(look.light, to_linear(source)), vec3f(0.0)));
+  color = vec3f(curve(color.r, 0u), curve(color.g, 1u), curve(color.b, 2u));
 
   if (look.has_hues != 0u) {
-    color = turn_hues(color);
+    color = clamp(turn_hues(color), vec3f(0.0), vec3f(1.0));
   }
+  color = clamp(through(look.turn, color), vec3f(0.0), vec3f(1.0));
+  color = mix(vec3f(dot(color, LUMA)), color, look.saturation);
+  color = clamp(saturate_dull(clamp(color, vec3f(0.0), vec3f(1.0))), vec3f(0.0), vec3f(1.0));
   if (look.lut_size > 1u) {
     color = mix(color, apply_lut(color), look.lut_strength);
   }

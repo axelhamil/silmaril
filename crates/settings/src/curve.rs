@@ -84,7 +84,8 @@ impl fmt::Display for Curve {
     }
 }
 
-/// Goes through every point and never past them: the monotone cubic of Fritsch and Carlson (1980).
+/// Goes through every point and never past them: the PCHIP of Fritsch and Butland (1984), with the ends of Moler's
+/// Numerical Computing with MATLAB, as `PchipInterpolator` of SciPy draws it.
 pub struct Spline {
     points: Vec<[f32; 2]>,
     slopes: Vec<f32>,
@@ -93,15 +94,18 @@ pub struct Spline {
 impl Spline {
     /// `points` go from left to right.
     pub fn new(points: Vec<[f32; 2]>) -> Self {
+        let widths: Vec<f32> = points.windows(2).map(|pair| pair[1][0] - pair[0][0]).collect();
         let secants: Vec<f32> =
-            points.windows(2).map(|pair| (pair[1][1] - pair[0][1]) / (pair[1][0] - pair[0][0])).collect();
-        let inside = secants.windows(2).map(|pair| {
-            let [before, after] = [pair[0], pair[1]];
-            // The harmonic mean keeps the curve between the points.
-            if before * after <= 0.0 { 0.0 } else { 2.0 * before * after / (before + after) }
-        });
-        let ends = (secants.first().copied().unwrap_or(1.0), secants.last().copied().unwrap_or(1.0));
-        let slopes = std::iter::once(ends.0).chain(inside).chain([ends.1]).collect();
+            points.windows(2).zip(&widths).map(|(pair, width)| (pair[1][1] - pair[0][1]) / width).collect();
+        let slope = |index: usize| match index {
+            _ if secants.len() < 2 => secants.first().copied().unwrap_or(1.0),
+            0 => end_slope([widths[0], widths[1]], [secants[0], secants[1]]),
+            _ if index == secants.len() => {
+                end_slope([widths[index - 1], widths[index - 2]], [secants[index - 1], secants[index - 2]])
+            }
+            _ => inner_slope([widths[index - 1], widths[index]], [secants[index - 1], secants[index]]),
+        };
+        let slopes = (0..points.len()).map(slope).collect();
 
         Self { points, slopes }
     }
@@ -122,6 +126,28 @@ impl Spline {
             + self.slopes[before] * width * (cubed - 2.0 * squared + part)
             + high * (3.0 * squared - 2.0 * cubed)
             + self.slopes[next] * width * (cubed - squared)
+    }
+}
+
+/// The harmonic mean of the slopes on both sides, weighted by their widths.
+fn inner_slope([before_width, after_width]: [f32; 2], [before, after]: [f32; 2]) -> f32 {
+    if before * after <= 0.0 {
+        return 0.0;
+    }
+
+    let (first, second) = (2.0 * after_width + before_width, after_width + 2.0 * before_width);
+    (first + second) / (first / before + second / after)
+}
+
+/// From the slope at an end and the one beside it.
+fn end_slope([width, next_width]: [f32; 2], [slope, next]: [f32; 2]) -> f32 {
+    let guess = ((2.0 * width + next_width) * slope - width * next) / (width + next_width);
+    if guess * slope <= 0.0 {
+        0.0
+    } else if slope * next <= 0.0 && guess.abs() > 3.0 * slope.abs() {
+        3.0 * slope
+    } else {
+        guess
     }
 }
 

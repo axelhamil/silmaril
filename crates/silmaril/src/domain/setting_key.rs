@@ -40,8 +40,6 @@ pub enum Slot<'a> {
 /// How a number is shown.
 pub struct Unit {
     pub suffix: &'static str,
-    /// The words for 0, when it means that there is no limit.
-    pub none: Option<&'static str>,
 }
 
 /// How a limit is shown.
@@ -237,9 +235,6 @@ impl Slot<'_> {
 
 impl Unit {
     pub fn shown(&self, value: f32, range: &RangeInclusive<f32>) -> String {
-        if let Some(none) = self.none.filter(|_| value == 0.0) {
-            return none.to_owned();
-        }
         let sign = if *range.start() < 0.0 && value > 0.0 { "+" } else { "" };
 
         format!("{sign}{value:.1}{}", self.suffix)
@@ -365,7 +360,7 @@ mod tests {
         SettingKey::Order.write_text(&mut settings, "denoise, upscale,neural").expect("known names");
         assert_eq!(
             SettingKey::Order.value_text(&settings),
-            "denoise, restore, upscale, sharpness, color, neural, deband"
+            "edges, restore, upscale, sharpness, color, neural, deband"
         );
         assert!(!SettingKey::Order.is_default(&settings));
         assert!(SettingKey::Order.write_text(&mut settings, "denoise,uspcale").is_err());

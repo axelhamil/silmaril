@@ -54,7 +54,7 @@ A window at least 860 px wide shows 2 columns, the steps on the right. A narrowe
 
 The status card says what happens now: **Off**, **Starting**, **On** or **Waiting** (the video is covered or off screen). Its **DLSS 5** line says why the network is not running and offers the fix: **Import**, **Turn on** or **Try again**. While the effect runs, the card shows the time of a frame against the time it may take, at your frame limit, or else at 60 fps. Over it, frames are skipped. **Result**, **Before and after** and **Original** choose what you look at; **Before and after** adds the **Split position**. **Save a picture** keeps what you see, comparison and figures included.
 
-**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, denoise, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
+**Fine tuning** is optional. Its 9 steps follow the picture, from top to bottom: source, smooth edges, restore lines, DLSS 5, deband, upscale, sharpness, color, output. A filled number means that the step is on. Each says what it costs and how many settings you changed; **Open all** and **Close all** unfold them. While the effect runs, each step shows its own time; `in Output` means that the last pass does it on the way. The search also finds a setting by what you see, such as `stripes` or `skin`.
 
 - Drag a step by its handle to change when it runs. The up and down arrows do the same once the handle has the focus, and so do the 2 arrow buttons in an open step. Source stays first and output last. A line under a step warns of an order that looks worse or costs more; **Reset order** goes back to the default one.
 - Point at anything, or reach it with Tab, to read what it does, what more and less of it look like, its cost, and its default and recommended values. A disabled control says why.
@@ -77,7 +77,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `anime4k` is for animation and text, on any graphics card; `fsr` stands in when the video grows by 1.2 times or less. `bilinear` is there to compare |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
-| `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order denoise,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
+| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after the one it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 | `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
 
@@ -111,33 +111,13 @@ These need [the model](model.md).
 
 ### The change of DLSS 5
 
-What the network changed, its picture minus the source, can be shaped before it is put back. By default, nothing is. The first 11 are factors: at 0 the source keeps that part, at 1 the network has it, above 1 it is amplified. `change.chroma`, `change.hue`, `change.max-color` and `change.neutral-tint` only show when `neural.keep-colors` is below 1, which otherwise puts the colours of the source back.
+What the network changed, its picture minus the source, can be shaped before it is put back. By default, nothing is. These are factors: at 0 the source keeps that part, at 1 the network has it, above 1 it is amplified. `change.chroma` only shows when `neural.keep-colors` is below 1, which otherwise puts the colours of the source back.
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `change.lighten` | 0 to 3.5 | 1 | What gets lighter |
 | `change.darken` | 0 to 3.5 | 1 | What gets darker |
-| `change.lightness` | 0 to 3.5 | 1 | Every change of light, on top of the two above |
 | `change.chroma` | 0 to 3.5 | 1 | The change of saturation |
-| `change.hue` | 0 to 4 | 1 | The change of hue. At 0, the hues of the source stay |
-| `change.in-shadows` | 0 to 4 | 1 | The change in dark areas |
-| `change.in-midtones` | 0 to 4 | 1 | The change in mid tones |
-| `change.in-highlights` | 0 to 4 | 1 | The change in light areas |
-| `change.broad` | 0 to 4 | 1 | The light of large areas |
-| `change.medium` | 0 to 4 | 1 | Relief, between the two others |
-| `change.fine` | 0 to 4 | 1 | Fine detail |
-| `change.radius` | 1 to 4 | 2 | How large fine detail is, in pixels of the network |
-| `change.automatic` | 0 to 1 | 0 | Holds the change back in blacks, whites and greys, and where the light jumps |
-| `change.compression` | 0 to 1 | 0 | Holds back large changes of light more than small ones |
-| `change.max-lighten` | 0 to 4 | 0 | The most a pixel may lighten, in stops. 0 is no limit |
-| `change.max-darken` | 0 to 4 | 0 | The most a pixel may darken, in stops. 0 is no limit |
-| `change.max-color` | 0 to 2 | 0 | The most the saturation may change. 0 is no limit |
-| `change.neutral-tint` | 0 to 1 | 0 | Keeps greys grey |
-| `change.dark-halo` | 0 to 1 | 0 | Removes the dark lines the change draws along edges |
-| `change.bright-halo` | 0 to 1 | 0 | Removes the bright lines along edges |
-| `change.dark-scenes` | 0 to 1 | 0 | Strengthens the change in dark scenes: up to double at 1, when the average light is under 10 % |
-
-With an intensity above 1, `change.automatic` or `change.compression` keep faces believable.
 
 `repeat.custom on` gives the passes after the first one settings of their own, with the values of those of the first: `repeat.pass-style`, `repeat.pass-light`, `repeat.pass-texture` and `repeat.pass-skin-texture`.
 
@@ -148,10 +128,6 @@ At 0 or `off`, a pass does not run.
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
 | `detail.sharpness` | 0 to 2 | 0.6 | Sharpens the picture (RCAS) |
-| `detail.sharpness-limit` | 0 to 1 | 0 | Keeps the sharpening within the lights around each pixel, so that it draws no outline |
-| `detail.denoise` | 0 to 2 | 0 | Removes compression noise |
-| `detail.low-light` | 0 to 2 | 0 | Removes more noise, in dark areas only |
-| `detail.color-noise` | 0 to 2 | 0 | Removes the stains of colour left by compression, and keeps the detail of the light |
 | `detail.edge-smoothing` | 0 to 1 | 0 | Smooths the stairs of slanted lines, as in games (FXAA) |
 | `detail.edge-threshold` | 0.02 to 0.3 | 0.12 | How contrasted a line must be to be smoothed |
 | `detail.restore` | `on`, `off` | `off` | Firms up the soft lines of cartoons and anime, such as 720p shown larger. It harms a sharp video, and loses detail before `anime4k` |
@@ -164,26 +140,21 @@ At 0 or `off`, a pass does not run.
 
 ### Colour
 
-Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` from -1 to 1, `color.saturation`, `color.vibrance` (dull colours only) and `color.shadows` (lifts or crushes them) from -1 to 2. `color.brightness` is a gamma: black and white stay where they are.
+Neutral at 0. `color.brightness` and `color.warmth` go from -2 to 2, `color.contrast` and `color.shadows` (lifts or crushes them) from -1 to 1, `color.saturation` and `color.vibrance` (dull colours only) from -1 to 2. `color.brightness` is a gamma: black and white stay where they are.
 
-The settings below are finer, and all neutral by default. They work after the ones above, in this order: local contrast, light, colours, look.
+The settings below are finer, and all neutral by default. They work after the ones above, in this order: light, colours, look.
 
 | Setting | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `local.clarity`, `local.fine-contrast` | -1 to 2 | 0 | Contrast of shapes, or of cloth, hair and stone, against what is around them |
-| `local.dehaze` | -1 to 1 | 0 | Takes the veil of haze away, or adds one |
 | `tone.exposure` | -5 to 5 | 0 | In stops |
 | `tone.highlights`, `tone.whites`, `tone.blacks` | -1 to 1 | 0 | The light areas, the very lightest, the very darkest |
 | `tone.black-point`, `tone.white-point` | 0 to 0.45 | 0 | What is this close to black, or to white, becomes black, or white |
-| `tone.range-shadows`, `-darks`, `-lights`, `-highlights` | -1 to 1 | 0 | The light in 4 ranges, split at `tone.split-low` (0.25), `tone.split-middle` (0.5) and `tone.split-high` (0.75) |
 | `tone.tint` | -2 to 2 | 0 | Towards green, or magenta |
 | `tone.hue` | -180 to 180 | 0 | Turns every hue, in degrees |
 | `curves.luma`, `.all`, `.red`, `.green`, `.blue` | 2 to 16 points | `0 0, 1 1` | What comes out for what comes in. `luma` moves the light and keeps the saturation, `all` moves the 3 colours together |
 | `mixer.<colour>-hue`, `-saturation`, `-light` | -1 to 1 | 0 | One colour alone: `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
-| `gray.enabled` | `on`, `off` | `off` | Black and white. `gray.<colour>`, from -1 to 1, sets how light each colour becomes |
 | `wheels.<part>-hue`, `-saturation`, `-light` | 0 to 360, 0 to 1, -1 to 1 | 0 | A colour and a light for the `shadows`, the `midtones`, the `highlights` or everything (`global`) |
-| `wheels.blending`, `wheels.balance` | 0 to 1, -1 to 1 | 0.5, 0 | How much these parts overlap, and which one holds more of the picture |
-| `primaries.<primary>-hue`, `-saturation` | -1 to 1 | 0 | What `red`, `green` and `blue` are, in the whole picture. `primaries.shadow-tint` tints dark areas alone |
+| `primaries.<primary>-hue`, `-saturation` | -1 to 1 | 0 | What `red`, `green` and `blue` are, in the whole picture. |
 | `lut.file` | `none`, a full path | `none` | Look of a `.cube` file, 3D, up to 129 steps a side. A file that is not one is left out, and the panel says why |
 | `lut.strength` | 0 to 1 | 1 | How much of the look is mixed in |
 | `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | How the file expects the picture: as on a screen, as a film scan, or in HDR |
@@ -211,7 +182,7 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | Cinema | the full network, held back to keep the light of the film, with grain, less banding and a warmer picture |
 | Animation | cartoons and anime: little network, crisp lines, smooth flat areas |
 | Old CGI | early 2000s effects: the full network at full strength and full sharpness, close to the [before and after pictures](../README.md#before-and-after) |
-| Old video | low quality sources: noise and banding removed |
+| Old video | low quality sources: banding removed, detail rebuilt |
 | Performance | the network at half its usual size: 540 lines, on a 4K video too |
 
 These 7 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.

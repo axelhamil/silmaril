@@ -36,7 +36,7 @@
 - **Anime4K**, facultatif, un agrandisseur pour les dessins animés qui sait aussi raffermir les traits flous, sur toute carte graphique.
 - **La vraie hauteur de la vidéo**, trouvée toute seule : elle suit la qualité choisie dans le lecteur.
 - **Votre ordre.** Glissez les étapes pour lancer DLSS 5 avant ou après l'agrandissement, et choisissez la taille du résultat.
-- **Bruit, dégradés en bandes, grain et couleurs**, jusqu'aux courbes, au mélangeur de couleurs, aux roues chromatiques et aux rendus `.cube`, et une vue partagée pour comparer avec l'original.
+- **Dégradés en bandes, grain et couleurs**, jusqu'aux courbes, au mélangeur de couleurs, aux roues chromatiques et aux rendus `.cube`, et une vue partagée pour comparer avec l'original.
 
 Il est fait pour la vidéo, pas pour les jeux.
 
@@ -219,6 +219,8 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
 - [Anime4K](https://github.com/bloc97/Anime4K) de bloc97, sous licence MIT.
 - Le FXAA de [three.js](https://github.com/mrdoob/three.js), par Jasper Flick et Dave Hoskins, sous licence MIT.
+- Couleurs d'après [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), sous BSD-3-Clause, et [SweetFX](https://github.com/CeeJayDK/SweetFX) de CeeJay.dk, sous MIT.
+- L'anti-bandes de [ReShade](https://github.com/crosire/reshade-shaders), de Niklas Haas et JPulowski, et le bruit de [webgl-noise](https://github.com/stegu/webgl-noise), sous MIT.
 - *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions.
 - *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC.
 - *Star Wars : La Menace fantôme*, © Lucasfilm Ltd.

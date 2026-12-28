@@ -54,7 +54,7 @@ Une fenêtre d'au moins 860 px de large montre 2 colonnes, les étapes à droite
 
 La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarrage), **On** (actif) ou **Waiting** (la vidéo est couverte ou hors de l'écran). Sa ligne **DLSS 5** dit pourquoi le réseau ne tourne pas et propose le remède : **Import**, **Turn on** ou **Try again**. Pendant que l'effet tourne, la carte montre le temps d'une image face au temps permis, à votre limite d'images, ou sinon à 60 images par seconde. Au-delà, des images sont sautées. **Result**, **Before and after** et **Original** choisissent ce que vous regardez ; **Before and after** ajoute **Split position**. **Save a picture** garde ce que vous voyez, comparaison et chiffres compris.
 
-**Fine tuning** est facultatif. Ses 9 étapes suivent l'image, de haut en bas : source, bruit, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Chacune dit ce qu'elle coûte et combien de réglages vous avez changés ; **Open all** et **Close all** les déplient. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
+**Fine tuning** est facultatif. Ses 9 étapes suivent l'image, de haut en bas : source, bords, traits, DLSS 5, bandes, agrandissement, netteté, couleur, sortie. Un numéro plein veut dire que l'étape est active. Chacune dit ce qu'elle coûte et combien de réglages vous avez changés ; **Open all** et **Close all** les déplient. Pendant que l'effet tourne, chaque étape affiche son propre temps ; `in Output` veut dire que la dernière passe s'en charge au passage. La recherche trouve aussi un réglage par ce que vous voyez, en anglais, comme `stripes` (bandes) ou `skin` (peau).
 
 - Glissez une étape par sa poignée pour changer le moment où elle passe. Les flèches haut et bas font de même quand la poignée a le focus, tout comme les 2 boutons fléchés d'une étape ouverte. La source reste première et la sortie dernière. Une ligne sous une étape prévient d'un ordre moins beau ou plus coûteux ; **Reset order** revient à l'ordre par défaut.
 - Survolez un élément, ou atteignez-le avec Tab, pour lire ce qu'il fait, ce que donnent plus et moins, son coût, sa valeur par défaut et celle conseillée. Un contrôle désactivé dit pourquoi.
@@ -77,7 +77,7 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `anime4k` est fait pour l'animation et le texte, sur toute carte graphique ; `fsr` le remplace quand la vidéo grandit de 1,2 fois ou moins. `bilinear` sert à comparer |
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Réseau de RTX Video. `auto` prend [`high`, ou `medium` pour nettoyer une vidéo 4K sur un écran 4K](rtx-video.fr.md#qualité) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
-| `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order denoise,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
+| `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order edges,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
 | `graphics-card` | `none`, un nom | `none` | Carte graphique qui travaille, par son nom ou une partie. `none` prend la plus rapide. Elle est lue au démarrage de la surcouche ; le panneau la relance pour vous. Essayé seulement sur un ordinateur à une carte |
 
@@ -111,33 +111,13 @@ Ils demandent [le modèle](model.fr.md).
 
 ### Le changement de DLSS 5
 
-Ce que le réseau a changé, son image moins la source, peut être façonné avant d'être remis. Par défaut, rien ne l'est. Les 11 premiers sont des facteurs : à 0 la source garde cette part, à 1 le réseau l'a, au-dessus de 1 elle est amplifiée. `change.chroma`, `change.hue`, `change.max-color` et `change.neutral-tint` ne se voient que si `neural.keep-colors` est sous 1, qui sinon remet les couleurs de la source.
+Ce que le réseau a changé, son image moins la source, peut être façonné avant d'être remis. Par défaut, rien ne l'est. Ce sont des facteurs : à 0 la source garde cette part, à 1 le réseau l'a, au-dessus de 1 elle est amplifiée. `change.chroma` ne se voit que si `neural.keep-colors` est sous 1, qui sinon remet les couleurs de la source.
 
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
 | `change.lighten` | 0 à 3.5 | 1 | Ce qui s'éclaircit |
 | `change.darken` | 0 à 3.5 | 1 | Ce qui s'assombrit |
-| `change.lightness` | 0 à 3.5 | 1 | Tout changement de lumière, en plus des deux précédents |
 | `change.chroma` | 0 à 3.5 | 1 | Le changement de saturation |
-| `change.hue` | 0 à 4 | 1 | Le changement de teinte. À 0, les teintes de la source restent |
-| `change.in-shadows` | 0 à 4 | 1 | Le changement dans les zones sombres |
-| `change.in-midtones` | 0 à 4 | 1 | Le changement dans les tons moyens |
-| `change.in-highlights` | 0 à 4 | 1 | Le changement dans les zones claires |
-| `change.broad` | 0 à 4 | 1 | La lumière des grandes zones |
-| `change.medium` | 0 à 4 | 1 | Le relief, entre les deux autres |
-| `change.fine` | 0 à 4 | 1 | Le détail fin |
-| `change.radius` | 1 à 4 | 2 | Taille du détail fin, en pixels du réseau |
-| `change.automatic` | 0 à 1 | 0 | Retient le changement dans les noirs, les blancs et les gris, et là où la lumière saute |
-| `change.compression` | 0 à 1 | 0 | Retient les grands changements de lumière plus que les petits |
-| `change.max-lighten` | 0 à 4 | 0 | Éclaircissement maximal d'un pixel, en stops. 0 : aucune limite |
-| `change.max-darken` | 0 à 4 | 0 | Assombrissement maximal d'un pixel, en stops. 0 : aucune limite |
-| `change.max-color` | 0 à 2 | 0 | Changement maximal de la saturation. 0 : aucune limite |
-| `change.neutral-tint` | 0 à 1 | 0 | Garde les gris neutres |
-| `change.dark-halo` | 0 à 1 | 0 | Retire les traits sombres que le changement dessine le long des bords |
-| `change.bright-halo` | 0 à 1 | 0 | Retire les traits clairs le long des bords |
-| `change.dark-scenes` | 0 à 1 | 0 | Renforce le changement dans les scènes sombres : jusqu'au double à 1, quand la lumière moyenne passe sous 10 % |
-
-Avec une intensité au-dessus de 1, `change.automatic` ou `change.compression` gardent des visages crédibles.
 
 `repeat.custom on` donne aux passes qui suivent la première des réglages à elles, avec les mêmes valeurs possibles : `repeat.pass-style`, `repeat.pass-light`, `repeat.pass-texture` et `repeat.pass-skin-texture`.
 
@@ -148,10 +128,6 @@ Avec une intensité au-dessus de 1, `change.automatic` ou `change.compression` g
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
 | `detail.sharpness` | 0 à 2 | 0.6 | Accentue la netteté de l'image (RCAS) |
-| `detail.sharpness-limit` | 0 à 1 | 0 | Garde l'accentuation entre les lumières voisines de chaque pixel, pour qu'elle ne dessine aucun contour |
-| `detail.denoise` | 0 à 2 | 0 | Retire le bruit de compression |
-| `detail.low-light` | 0 à 2 | 0 | Retire plus de bruit, dans les zones sombres seulement |
-| `detail.color-noise` | 0 à 2 | 0 | Retire les taches de couleur laissées par la compression, et garde le détail de la lumière |
 | `detail.edge-smoothing` | 0 à 1 | 0 | Lisse les marches d'escalier des lignes penchées, comme dans les jeux (FXAA) |
 | `detail.edge-threshold` | 0.02 à 0.3 | 0.12 | Contraste à partir duquel une ligne est lissée |
 | `detail.restore` | `on`, `off` | `off` | Raffermit les traits flous des dessins animés, comme du 720p affiché en plus grand. Abîme une vidéo déjà nette, et perd du détail avant `anime4k` |
@@ -164,26 +140,21 @@ Avec une intensité au-dessus de 1, `change.automatic` ou `change.compression` g
 
 ### Couleur
 
-Neutres à 0. `color.brightness` (luminosité) et `color.warmth` (chaleur) vont de -2 à 2, `color.contrast` (contraste) de -1 à 1, `color.saturation` (saturation), `color.vibrance` (vibrance, couleurs ternes seulement) et `color.shadows` (éclaircit les ombres ou les bouche) de -1 à 2. `color.brightness` est un gamma : le noir et le blanc restent à leur place.
+Neutres à 0. `color.brightness` (luminosité) et `color.warmth` (chaleur) vont de -2 à 2, `color.contrast` (contraste) et `color.shadows` (éclaircit les ombres ou les bouche) de -1 à 1, `color.saturation` (saturation) et `color.vibrance` (vibrance, couleurs ternes seulement) de -1 à 2. `color.brightness` est un gamma : le noir et le blanc restent à leur place.
 
-Les réglages ci-dessous sont plus fins, et tous neutres par défaut. Ils agissent après les précédents, dans cet ordre : contraste local, lumière, couleurs, rendu.
+Les réglages ci-dessous sont plus fins, et tous neutres par défaut. Ils agissent après les précédents, dans cet ordre : lumière, couleurs, rendu.
 
 | Réglage | Valeurs | Défaut | Ce qu'il fait |
 | --- | --- | --- | --- |
-| `local.clarity`, `local.fine-contrast` | -1 à 2 | 0 | Contraste des formes, ou des tissus, des cheveux et de la pierre, par rapport à ce qui les entoure |
-| `local.dehaze` | -1 à 1 | 0 | Retire le voile de la brume, ou en ajoute un |
 | `tone.exposure` | -5 à 5 | 0 | En stops |
 | `tone.highlights`, `tone.whites`, `tone.blacks` | -1 à 1 | 0 | Les zones claires, les plus claires, les plus sombres |
 | `tone.black-point`, `tone.white-point` | 0 à 0.45 | 0 | Ce qui est à cette distance du noir, ou du blanc, devient noir, ou blanc |
-| `tone.range-shadows`, `-darks`, `-lights`, `-highlights` | -1 à 1 | 0 | La lumière en 4 plages, séparées à `tone.split-low` (0.25), `tone.split-middle` (0.5) et `tone.split-high` (0.75) |
 | `tone.tint` | -2 à 2 | 0 | Vers le vert, ou le magenta |
 | `tone.hue` | -180 à 180 | 0 | Tourne toutes les teintes, en degrés |
 | `curves.luma`, `.all`, `.red`, `.green`, `.blue` | 2 à 16 points | `0 0, 1 1` | Ce qui sort pour ce qui entre. `luma` déplace la lumière et garde la saturation, `all` déplace les 3 couleurs ensemble |
 | `mixer.<couleur>-hue`, `-saturation`, `-light` | -1 à 1 | 0 | Une seule couleur : `red`, `orange`, `yellow`, `green`, `aqua`, `blue`, `purple`, `magenta` |
-| `gray.enabled` | `on`, `off` | `off` | Noir et blanc. `gray.<couleur>`, de -1 à 1, règle la clarté que prend chaque couleur |
 | `wheels.<partie>-hue`, `-saturation`, `-light` | 0 à 360, 0 à 1, -1 à 1 | 0 | Une couleur et une lumière pour les ombres (`shadows`), les tons moyens (`midtones`), les hautes lumières (`highlights`) ou toute l'image (`global`) |
-| `wheels.blending`, `wheels.balance` | 0 à 1, -1 à 1 | 0.5, 0 | Le recouvrement de ces parties, et celle qui prend le plus de place |
-| `primaries.<primaire>-hue`, `-saturation` | -1 à 1 | 0 | Ce que sont le rouge, le vert et le bleu (`red`, `green`, `blue`) dans toute l'image. `primaries.shadow-tint` ne teinte que les zones sombres |
+| `primaries.<primaire>-hue`, `-saturation` | -1 à 1 | 0 | Ce que sont le rouge, le vert et le bleu (`red`, `green`, `blue`) dans toute l'image. |
 | `lut.file` | `none`, un chemin complet | `none` | Rendu d'un fichier `.cube`, en 3D, jusqu'à 129 pas par côté. Un fichier qui n'en est pas un est ignoré, et le panneau dit pourquoi |
 | `lut.strength` | 0 à 1 | 1 | Part du rendu mélangée à l'image |
 | `lut.input` | `srgb`, `cineon`, `pq` | `srgb` | Ce que le fichier attend : une image d'écran, de film numérisé ou HDR |
@@ -211,7 +182,7 @@ Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | Cinema | le réseau complet, retenu pour garder la lumière du film, avec du grain, moins de bandes et une image plus chaude |
 | Animation | les dessins animés : peu de réseau, des traits nets, des aplats lisses |
 | Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, proche des [images avant et après](../README.fr.md#avant-et-après) |
-| Old video | les sources de faible qualité : bruit et bandes retirés |
+| Old video | les sources de faible qualité : bandes retirées, détail refait |
 | Performance | le réseau à la moitié de sa taille habituelle : 540 lignes, sur une vidéo 4K aussi |
 
 Ces 7 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare`, `show-stats`, `graphics-card` et les touches. Leur nom fait au plus 40 caractères, casse ignorée ; `next` et `previous` sont pris par la commande.
