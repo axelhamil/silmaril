@@ -1,5 +1,6 @@
 //! The view, driven through its accessibility tree as a user would, with a state made up for the test.
 
+use egui::{Key, accesskit::Role};
 use egui_kittest::{Harness, kittest::Queryable};
 use silmaril_settings::{Network, Settings};
 
@@ -92,13 +93,31 @@ fn start_becomes_stop_as_soon_as_it_is_asked() {
     assert!(harness.query_by_label("Stop").is_some());
 }
 
+#[test]
+fn the_keyboard_alone_starts_the_overlay_and_moves_a_slider() {
+    let mut harness = open(420.0, ready());
+    harness.key_press(Key::Tab);
+    harness.run();
+    harness.key_press(Key::Space);
+    harness.run();
+    assert_eq!(harness.state().intents, [Intent::Start]);
+
+    let before = harness.state().state.settings.detail.sharpness;
+    harness.get_by_role_and_label(Role::Slider, "Sharpness").focus();
+    harness.run();
+    harness.key_press(Key::ArrowRight);
+    harness.run();
+
+    assert!(harness.state().state.settings.detail.sharpness > before);
+}
+
 /// Nothing may be cut off: every named control stays inside the window.
 #[test]
 fn everything_fits_from_the_narrowest_width_to_two_columns() {
-    for width in [380.0, 420.0, 860.0, 1200.0] {
+    for width in [360.0, 420.0, 860.0, 1200.0] {
         let harness = open(width, ready());
 
-        for label in ["Start", "Animation", "Save preset", "Sharpness", "Bilinear", "2160p", "Network"] {
+        for label in ["Start", "Animation", "Save preset", "Sharpness", "Bilinear", "Passes", "Network"] {
             for node in harness.query_all_by_label(label) {
                 let rect = node.rect();
                 assert!(rect.left() >= 0.0 && rect.right() <= width, "{label} at {width}: {rect:?}");

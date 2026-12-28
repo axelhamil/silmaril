@@ -1,18 +1,17 @@
 //! The control panel. The view draws the state and returns what the user asked for; the controller carries it out.
 
 mod controller;
-mod light_bar;
-mod option_cell;
+mod kit;
 mod presets_view;
 mod settings_view;
 mod shortcuts_view;
 mod stage_view;
 mod state;
+mod status_card;
 #[cfg(test)]
 mod tests;
 mod theme;
 mod view;
-mod widgets;
 
 pub use controller::PanelUseCases;
 pub use shortcuts_view::KeyBindings;
@@ -32,7 +31,7 @@ pub fn run(connect: impl FnOnce(Emit) -> anyhow::Result<PanelUseCases>, keys: Ke
             // Otherwise eframe puts the icon of egui in the macOS Dock.
             .with_icon(egui::IconData::default())
             .with_inner_size([440.0, 860.0])
-            .with_min_inner_size([380.0, 420.0]),
+            .with_min_inner_size([360.0, 420.0]),
         ..Default::default()
     };
 

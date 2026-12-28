@@ -1,45 +1,55 @@
-use egui::{Button, CollapsingHeader, Key, Response, RichText, TextEdit, Ui, vec2};
+use egui::{Key, Response, Ui};
 
 use super::{
-    option_cell::{OptionCell, option_grid},
+    kit::{
+        button::{Button, Variant},
+        collapsible::Collapsible,
+        icon::Icon,
+        input::text_input,
+        radio_card::{RadioCard, radio_cards},
+        tooltip::WithTooltip,
+    },
     state::{Intent, PanelState, PresetEdit},
-    theme,
-    widgets::{chip, quiet_text},
+    theme::{self, Weight, height},
 };
 use crate::domain::{
     preset::{BuiltIn, Preset},
     setting_key::Section,
 };
 
-const SAVE_WIDTH: f32 = 110.0;
+/// Room for the two buttons beside a field.
+const BUTTONS_WIDTH: f32 = 150.0;
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
-    let title = RichText::new("Presets").font(theme::heading());
-
-    CollapsingHeader::new(title).id_salt("presets").default_open(true).show_unindented(ui, |ui| {
-        built_in(ui, state, intents);
-        for preset in state.presets.user().to_vec() {
-            ui.horizontal(|ui| user_row(ui, &preset, state, intents));
-        }
-        save_row(ui, state, intents);
-        ui.add_space(8.0);
-    });
+    Collapsible { title: "Presets", is_open_at_first: true }.show(
+        ui,
+        |_| (),
+        |ui| {
+            built_in(ui, state, intents);
+            for preset in state.presets.user().to_vec() {
+                ui.horizontal(|ui| user_row(ui, &preset, state, intents));
+            }
+            save_row(ui, state, intents);
+        },
+    );
 }
 
 fn built_in(ui: &mut Ui, state: &PanelState, intents: &mut Vec<Intent>) {
     let words = BuiltIn::ALL.map(BuiltIn::words);
-    let cells: Vec<OptionCell<'_>> = BuiltIn::ALL
+    let cards: Vec<RadioCard<'_>> = BuiltIn::ALL
         .iter()
         .zip(&words)
-        .map(|(preset, option)| OptionCell {
-            option,
+        .map(|(preset, option)| RadioCard {
+            title: option.label,
+            description: option.summary,
+            badge: option.recommended.then_some("Recommended"),
+            tooltip: option.detail,
             is_selected: preset.applied_to(&state.settings) == state.settings,
-            is_default: option.recommended,
-            unavailable: None,
+            is_enabled: true,
         })
         .collect();
 
-    if let Some(index) = option_grid(ui, &cells) {
+    if let Some(index) = radio_cards(ui, &cards) {
         intents.push(Intent::ApplyPreset(words[index].name.to_owned()));
     }
 }
@@ -49,56 +59,76 @@ fn user_row(ui: &mut Ui, preset: &Preset, state: &mut PanelState, intents: &mut 
 
     match &mut state.preset_edit {
         Some(PresetEdit::Renaming { name: renamed, draft }) if renamed == name => {
-            let field = ui.add(TextEdit::singleline(draft).desired_width(170.0));
-            if ui.button("Rename").clicked() || is_sent(ui, &field) {
+            let width = ui.available_width() - BUTTONS_WIDTH;
+            let field = text_input(ui, draft, "Name", width);
+            let is_renamed = Button::new("Rename", Variant::Default).show(ui).clicked() || is_sent(ui, &field);
+            let is_cancelled = Button::new("Cancel", Variant::Ghost).show(ui).clicked();
+
+            if is_renamed {
                 intents.push(Intent::RenamePreset { from: name.to_owned(), to: draft.clone() });
-            } else if ui.button("Cancel").clicked() {
+            } else if is_cancelled {
                 state.preset_edit = None;
             }
         }
         Some(PresetEdit::Deleting { name: deleted }) if deleted == name => {
-            ui.label(format!("Delete {name}?"));
-            if ui.button("Delete").clicked() {
+            ui.label(theme::text(format!("Delete {name}?"), theme::SM, Weight::Medium));
+            if Button::new("Delete", Variant::Destructive).show(ui).clicked() {
                 intents.push(Intent::DeletePreset(name.to_owned()));
             }
-            if ui.button("Keep").clicked() {
+            if Button::new("Keep", Variant::Ghost).show(ui).clicked() {
                 state.preset_edit = None;
             }
         }
-        _ => {
-            let is_selected = preset.applied_to(&state.settings) == state.settings;
-            if chip(ui, name, is_selected, false).on_hover_text(describe(preset)).clicked() {
-                intents.push(Intent::ApplyPreset(name.to_owned()));
-            }
-            if quiet_button(ui, "Rename", name) {
-                state.preset_edit = Some(PresetEdit::Renaming { name: name.to_owned(), draft: name.to_owned() });
-            }
-            if quiet_button(ui, "Delete", name) {
-                state.preset_edit = Some(PresetEdit::Deleting { name: name.to_owned() });
-            }
-        }
+        _ => saved(ui, preset, state, intents),
+    }
+}
+
+fn saved(ui: &mut Ui, preset: &Preset, state: &mut PanelState, intents: &mut Vec<Intent>) {
+    let name = preset.name.as_str();
+    let card = RadioCard {
+        title: name,
+        description: &describe(preset),
+        badge: None,
+        tooltip: "Apply this preset.",
+        is_selected: preset.applied_to(&state.settings) == state.settings,
+        is_enabled: true,
+    };
+
+    let width = ui.available_width() - 2.0 * (height::SM + theme::GAP);
+    if card.show(ui, width).clicked() {
+        intents.push(Intent::ApplyPreset(name.to_owned()));
+    }
+    if icon_button(ui, Icon::Pencil, "Rename", name) {
+        state.preset_edit = Some(PresetEdit::Renaming { name: name.to_owned(), draft: name.to_owned() });
+    }
+    if icon_button(ui, Icon::Trash, "Delete", name) {
+        state.preset_edit = Some(PresetEdit::Deleting { name: name.to_owned() });
     }
 }
 
 fn save_row(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     ui.horizontal(|ui| {
-        let width = ui.available_width() - SAVE_WIDTH - ui.spacing().item_spacing.x;
-        let field = TextEdit::singleline(&mut state.preset_draft).hint_text("Name of a new preset");
-        let field = ui.add_sized([width, theme::ROW], field);
+        let save = Button::new("Save preset", Variant::Outline);
+        let width = ui.available_width() - save.width(ui) - theme::GAP;
+        let field = text_input(ui, &mut state.preset_draft, "Name of a new preset", width);
         let has_name = !state.preset_draft.trim().is_empty();
+        let help = if has_name {
+            "Keeps the current settings under this name, or replaces your preset of that name."
+        } else {
+            "Type a name to keep the current settings."
+        };
 
-        let save = ui
-            .add_enabled(has_name, Button::new("Save preset").min_size(vec2(SAVE_WIDTH, theme::ROW)))
-            .on_hover_text("Keeps the current settings under this name, or replaces your preset of that name.")
-            .on_disabled_hover_text("Type a name to keep the current settings.");
-        if has_name && (save.clicked() || is_sent(ui, &field)) {
+        let save = ui.add_enabled_ui(has_name, |ui| save.show(ui).tooltip(help).clicked());
+        if has_name && (save.inner || is_sent(ui, &field)) {
             intents.push(Intent::SavePreset(state.preset_draft.clone()));
         }
     });
 }
 
-fn quiet_button(ui: &mut Ui, text: &str, preset: &str) -> bool {
-    ui.add(Button::new(quiet_text(text)).frame(false)).on_hover_text(format!("{text} {preset}")).clicked()
+fn icon_button(ui: &mut Ui, icon: Icon, action: &str, preset: &str) -> bool {
+    let label = format!("{action} {preset}");
+
+    Button::icon(icon, &label).show(ui).tooltip(&label).clicked()
 }
 
 fn is_sent(ui: &Ui, field: &Response) -> bool {
@@ -112,7 +142,7 @@ fn describe(preset: &Preset) -> String {
         sections.into_iter().filter(|section| !section.is_default(&preset.settings)).map(Section::title).collect();
 
     if changed.is_empty() {
-        return "Your preset. Same as the default settings.".to_owned();
+        return "Same as the default settings".to_owned();
     }
-    format!("Your preset. Changes: {}.", changed.join(", "))
+    format!("Changes {}", changed.join(", "))
 }

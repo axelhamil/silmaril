@@ -21,7 +21,10 @@
 
 ## Panel
 
-- Silver is the original and what was left alone, gold is the result and what was changed.
+- The look is shadcn/ui, "nova" style, neutral dark theme. Its values come from the shadcn/ui source and live in `panel/theme.rs`: no color, radius or text size in a widget.
+- `panel/kit` holds the components and knows nothing about Silmaril: a view passes texts and values in, and reads back what was clicked.
+- Gold is for the jewel of the brand mark only.
+- `lucide-subset.ttf` only holds the icons listed in `kit/icon.rs`, under their Lucide codes. A new icon needs a new subset, made without the `GSUB` table, which `pyftsubset` fails on.
 - The label, summary, cost and recommended mark of an option live beside its enum, in `crates/settings/src/choice.rs`. The command line and the panel both read them.
 
 ## What packaging depends on

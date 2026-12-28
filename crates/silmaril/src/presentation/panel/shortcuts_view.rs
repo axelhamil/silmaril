@@ -1,6 +1,9 @@
-use egui::{CollapsingHeader, Label, RichText, Ui};
+use egui::{CornerRadius, Frame, Label, Margin, Ui};
 
-use super::{theme, widgets::quiet_text};
+use super::{
+    kit::{button::Button, collapsible::Collapsible, icon::Icon, tooltip::WithTooltip},
+    theme::{self, Weight, color, height, radius},
+};
 
 /// How this desktop writes a key binding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,23 +40,34 @@ impl KeyBindings {
 }
 
 pub fn show(ui: &mut Ui, keys: KeyBindings) {
-    let title = RichText::new("Keyboard shortcuts").font(theme::heading());
+    Collapsible { title: "Keyboard shortcuts", is_open_at_first: false }.show(
+        ui,
+        |_| (),
+        |ui| {
+            ui.label(theme::muted(keys.intro()));
 
-    CollapsingHeader::new(title).id_salt("shortcuts").default_open(false).show_unindented(ui, |ui| {
-        ui.label(quiet_text(keys.intro()));
+            for (purpose, key, command) in SUGGESTIONS {
+                ui.label(theme::text(purpose, theme::SM, Weight::Medium));
+                ui.horizontal(|ui| line(ui, purpose, &keys.line(key, command)));
+            }
+        },
+    );
+}
 
-        for (purpose, key, command) in SUGGESTIONS {
-            let line = keys.line(key, command);
-            ui.label(purpose);
-            ui.horizontal(|ui| {
-                if ui.button("Copy").on_hover_text(&line).clicked() {
-                    ui.ctx().copy_text(line.clone());
-                }
-                let code = RichText::new(&line).monospace().color(theme::SILVER);
-                ui.add(Label::new(code).truncate());
-            });
-        }
+fn line(ui: &mut Ui, purpose: &str, line: &str) {
+    let code = Frame::new()
+        .fill(color::MUTED)
+        .corner_radius(CornerRadius::same(radius::MD))
+        .inner_margin(Margin::symmetric(8, 6));
+    let width = ui.available_width() - height::SM - theme::GAP - 16.0;
+
+    code.show(ui, |ui| {
+        ui.set_width(width);
+        ui.add(Label::new(theme::text(line, theme::XS, Weight::Mono)).truncate());
     });
+    if Button::icon(Icon::Copy, &format!("Copy: {purpose}")).show(ui).tooltip(line).clicked() {
+        ui.ctx().copy_text(line.to_owned());
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
-use egui::{CentralPanel, Frame, Margin, Panel, RichText, ScrollArea, Ui, UiBuilder, vec2};
+use egui::{CentralPanel, Frame, Margin, Panel, ScrollArea, Ui, UiBuilder};
 
 use super::{
+    kit::{alert::alert, separator},
     presets_view, settings_view,
     shortcuts_view::{self, KeyBindings},
     stage_view,
@@ -17,6 +18,8 @@ const WIDEST_SETTINGS: f32 = 760.0;
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings) -> Vec<Intent> {
     let mut intents = Vec::new();
+    // Under the lines between the panels, which egui draws on the bare window.
+    ui.painter().rect_filled(ui.max_rect(), 0, theme::color::BACKGROUND);
 
     if ui.available_width() >= TWO_COLUMNS {
         two_columns(ui, state, keys, &mut intents);
@@ -28,7 +31,7 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings) -> Vec<Inten
 }
 
 fn one_column(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: &mut Vec<Intent>) {
-    Panel::top("stage").frame(padded(14)).show(ui, |ui| {
+    Panel::top("stage").show_separator_line(true).frame(padded(14)).show(ui, |ui| {
         stage_view::show(ui, state, intents);
         notice(ui, state);
     });
@@ -36,7 +39,9 @@ fn one_column(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: &
     CentralPanel::default().frame(padded(0)).show(ui, |ui| {
         scrolled(ui, "all", |ui| {
             presets_view::show(ui, state, intents);
+            separator(ui);
             sections(ui, state, intents);
+            separator(ui);
             shortcuts_view::show(ui, keys);
         });
     });
@@ -49,6 +54,7 @@ fn two_columns(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: 
         ui.add_space(8.0);
         scrolled(ui, "side", |ui| {
             presets_view::show(ui, state, intents);
+            separator(ui);
             shortcuts_view::show(ui, keys);
         });
     });
@@ -63,6 +69,9 @@ fn two_columns(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: 
 
 fn sections(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
     for section in [Section::Video, Section::Neural, Section::Detail, Section::Color] {
+        if section != Section::Video {
+            separator(ui);
+        }
         settings_view::show(ui, section, state, intents);
     }
 }
@@ -82,26 +91,17 @@ fn scrolled(ui: &mut Ui, name: &str, content: impl FnOnce(&mut Ui)) {
 }
 
 fn notice(ui: &mut Ui, state: &mut PanelState) {
-    let (text, color) = match &state.notice {
-        None => return,
-        Some(Notice::Info(text)) => (text.clone(), theme::SILVER),
-        Some(Notice::Problem(text)) => (text.clone(), theme::ROSE),
+    let is_dismissed = match &state.notice {
+        None => false,
+        Some(Notice::Info(text)) => alert(ui, text, false),
+        Some(Notice::Problem(text)) => alert(ui, text, true),
     };
 
-    Frame::new().fill(theme::WELL).inner_margin(Margin::symmetric(10, 6)).corner_radius(4).show(ui, |ui| {
-        ui.horizontal_top(|ui| {
-            let width = ui.available_width() - 70.0;
-            ui.allocate_ui(vec2(width, 0.0), |ui| {
-                ui.set_width(width);
-                ui.label(RichText::new(text).color(color));
-            });
-            if ui.button("Close").clicked() {
-                state.notice = None;
-            }
-        });
-    });
+    if is_dismissed {
+        state.notice = None;
+    }
 }
 
 fn padded(vertical: i8) -> Frame {
-    Frame::new().fill(theme::NIGHT).inner_margin(Margin::symmetric(theme::MARGIN as i8, vertical))
+    Frame::new().fill(theme::color::BACKGROUND).inner_margin(Margin::symmetric(theme::MARGIN as i8, vertical))
 }

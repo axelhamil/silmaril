@@ -23,9 +23,27 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Fonts
+## Control panel
 
-[Ysabeau Office](https://github.com/CatharsisFonts/Ysabeau), Copyright 2023 The Ysabeau Project Authors, in the control panel: SIL Open Font License 1.1, `OFL.txt` next to the font in `crates/silmaril/assets/fonts`.
+The files are in `crates/silmaril/assets/fonts`, with their licences.
+
+| Work | Where | Licence |
+| --- | --- | --- |
+| [Geist and Geist Mono](https://github.com/vercel/geist-font), Copyright 2026 The Geist Project Authors | `Geist.ttf`, `GeistMono.ttf` | SIL Open Font License 1.1, `OFL.txt` |
+| [Lucide](https://github.com/lucide-icons/lucide), Copyright (c) 2026 Lucide Icons and Contributors: icons, some derived from Feather, Copyright (c) 2013-present Cole Bemis | `lucide-subset.ttf`, a subset of the Lucide font | ISC, and MIT for the Feather icons, `LUCIDE-LICENSE.txt` |
+| [shadcn/ui](https://github.com/shadcn-ui/ui), Copyright (c) 2023 shadcn: look of the components, rewritten for egui | `crates/silmaril/src/presentation/panel` | MIT, text below |
+
+### shadcn/ui
+
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Wordmark
 
 [Crimson Pro](https://github.com/Fonthausen/CrimsonPro), Copyright 2018 The Crimson Pro Project Authors: SIL Open Font License 1.1. The wordmark of `assets/hero-dark.svg` and `assets/hero-light.svg` is set in it and saved as outlines; the font itself is not distributed.
 
