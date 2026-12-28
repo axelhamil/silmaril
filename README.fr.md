@@ -22,30 +22,59 @@
   <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : ombres creusées autour des yeux, peau tachetée et ridée" width="100%">
 </p>
 
-<p align="center"><sub>À gauche : du 1080p de YouTube, agrandi. À droite : Silmaril vers la 4K avec DLSS 5 et des réglages poussés, détaillés plus bas. <i>Le Seigneur des anneaux : Les Deux Tours</i>, © New Line Productions, recadré.</sub></p>
+> Sous les yeux, les ombres se creusent, et de petites taches apparaissent sur les joues.
 
 > [!WARNING]
 > **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
 
 ## Avant et après
 
-Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique et la direction artistique du réalisateur est respectée.
+> [!IMPORTANT]
+> **C'est de l'IA.** DLSS 5 est un réseau de neurones qui redessine la lumière, la peau et les textures. Une partie du détail est inventée, elle ne vient pas du film : ce n'est pas une restauration, et cela peut changer un visage ou l'intention du réalisateur. Ces images utilisent des réglages poussés (**Old CGI**) ; ceux par défaut, **Natural**, sont plus légers. Tout se passe en direct sur votre machine, et la vidéo d'origine n'est jamais modifiée.
+
+Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. L'aspect pâte à modeler disparaît, tout comme cette espèce de calque brillant et baveux, façon VHS, posé sur l'image. Gollum gagne une vraie peau, des rides et des ombres, presque comme un acteur maquillé, et de nuit il devient bien plus effrayant. À nos yeux, le film y gagne en intensité dramatique.
 
 <p align="center">
   <img src="assets/before-after-gollum.webp" alt="Gollum de jour, l'original à gauche, après Silmaril à droite : rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
 </p>
 
+> Les plis du front et les poches sous les yeux ressortent, sur un visage nettement plus sombre.
+
 <p align="center">
   <img src="assets/before-after-gandalf-bridge.webp" alt="Gandalf face au Balrog, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, peau moins brillante" width="100%">
 </p>
+
+> La lueur orange quitte la peau, les sourcils se détaillent, mais tout le plan perd en lumière.
 
 <p align="center">
   <img src="assets/before-after-balrog.webp" alt="Le Balrog face à Gandalf, l'original en haut, après Silmaril en bas : moins de voile et des noirs plus profonds autour des flammes" width="100%">
 </p>
 
+> Suivez la corne : ses stries sont plus nettes, alors que la roche à droite plonge dans le noir.
+
+<p align="center">
+  <img src="assets/before-after-blade-runner-deckard.webp" alt="Deckard sous la neige, l'original à gauche, après Silmaril à droite" width="100%">
+</p>
+
+> Les joues et le nez prennent des pores et des ridules, mais le rose de la peau vire au gris.
+
+<p align="center">
+  <img src="assets/before-after-star-wars-qui-gon.webp" alt="Qui-Gon en plein soleil, l'original à gauche, après Silmaril à droite" width="100%">
+</p>
+
+> La peau lisse et rosée devient une peau burinée, des pattes d'oie jusqu'aux pores du front.
+
+<p align="center">
+  <img src="assets/before-after-rocky-mickey.webp" alt="Mickey, l'original à gauche, après Silmaril à droite" width="100%">
+</p>
+
+> On dirait qu'on passe d'un film des années 70 à un 70 mm d'aujourd'hui.
+
+**[Voir les 29 comparaisons dans la galerie](docs/gallery.fr.md)**, film par film.
+
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
-<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. Le préréglage **Old CGI** donne exactement ceux-là. <i>La Communauté de l'anneau</i> et <i>Les Deux Tours</i>, © New Line Productions, recadrés.</sub>
+<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. Le préréglage **Old CGI** donne exactement ceux-là. L'original est à gauche ou en haut. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
 ## Ce qu'il fait
 
@@ -191,7 +220,12 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
-- *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions, pour les images avant et après. Elles ne sont pas couvertes par la licence MIT, et les films ne sont pas affiliés à ce projet.
+- *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions.
+- *Blade Runner 2049*, © 2017 Alcon Entertainment, LLC, et *Blade Runner: The Final Cut*, © The Blade Runner Partnership.
+- *Star Wars* : *L'Empire contre-attaque*, *La Menace fantôme* et *La Revanche des Sith*, © Lucasfilm Ltd.
+- *Rocky*, © 1976 Metro-Goldwyn-Mayer Studios Inc.
+
+Les images avant et après sont des plans recadrés de ces films. Elles ne sont pas couvertes par la licence MIT, les films ne sont pas affiliés à ce projet, et une image est retirée à la demande de son ayant droit.
 
 La liste complète est dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

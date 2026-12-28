@@ -6,6 +6,7 @@ Every page of `docs/`, linked from here. New here? Read [the README](../README.m
 
 - [Using Silmaril](usage.md) ([Utiliser Silmaril](usage.fr.md)): commands, control panel, key bindings, every setting, presets and files.
 - [The DLSS 5 model](model.md) ([Le modèle DLSS 5](model.fr.md)): what the network does to a video, what it needs, how to import it and what it costs.
+- [Before and after gallery](gallery.md) ([Galerie avant et après](gallery.fr.md)): 29 comparisons by film, with the settings used.
 - [Troubleshooting](troubleshooting.md) ([Dépannage](troubleshooting.fr.md)): from a symptom to its cause.
 
 ## Development and maintenance
