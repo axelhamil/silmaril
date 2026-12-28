@@ -60,12 +60,27 @@ pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::order::Block;
+    use crate::domain::order::{Block, Order};
 
     fn sharpened(sharpness: f32) -> Settings {
         let mut settings = Settings::default();
         settings.detail.sharpness = sharpness;
         settings
+    }
+
+    #[test]
+    fn undo_takes_back_a_new_order_and_leaves_the_comparison_as_it_is() {
+        let mut history = History::starting_at(&sharpened(0.1));
+        let mut current = sharpened(0.1);
+        current.order.move_to(Block::Neural, 3);
+        current.compare.enabled = true;
+
+        assert_eq!(history.last_change(&current), [SettingKey::Order]);
+        history.undo(&mut current);
+
+        assert_eq!(current.order, Order::default());
+        assert!(current.compare.enabled);
+        assert!(history.last_change(&current).is_empty());
     }
 
     #[test]
@@ -84,30 +99,5 @@ mod tests {
         assert!(history.last_change(&current).is_empty());
         history.undo(&mut current);
         assert_eq!(current, sharpened(0.1));
-    }
-
-    #[test]
-    fn a_new_order_is_a_change_that_undo_takes_back() {
-        let mut history = History::starting_at(&sharpened(0.1));
-        let mut current = sharpened(0.1);
-        current.order.move_to(Block::Neural, 3);
-
-        assert_eq!(history.last_change(&current), [SettingKey::Order]);
-        history.undo(&mut current);
-
-        assert_eq!(current, sharpened(0.1));
-    }
-
-    #[test]
-    fn undo_leaves_the_comparison_as_it_is() {
-        let mut history = History::starting_at(&sharpened(0.1));
-        let mut current = sharpened(0.9);
-        current.compare.enabled = true;
-
-        history.undo(&mut current);
-
-        assert_eq!(current.detail.sharpness, 0.1);
-        assert!(current.compare.enabled);
-        assert!(history.last_change(&current).is_empty());
     }
 }

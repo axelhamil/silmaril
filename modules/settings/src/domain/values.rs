@@ -458,15 +458,12 @@ pub fn fix(value: &mut f32, range: RangeInclusive<f32>, default: f32) {
 mod tests {
     use super::*;
 
-    /// What RCAS shows at a strength is measured: see `Detail::BEND`.
     #[test]
-    fn each_part_of_the_sharpness_shows_as_much_as_the_others() {
-        let shown = |strength: f32| strength * (1.0 - Detail::BEND) / (1.0 - Detail::BEND * strength);
+    fn half_the_sharpness_asks_more_than_half_of_the_strength() {
+        for (sharpness, strength) in [(0.0, 0.0), (0.25, 0.5), (0.5, 0.75), (1.0, 1.0), (1.7, 1.7)] {
+            let detail = Detail { sharpness, ..Detail::default() };
 
-        for sharpness in [0.0, 0.25, 0.5, 0.75, 1.0] {
-            let strength = Detail { sharpness, ..Detail::default() }.sharpness_strength();
-            assert!((shown(strength) - sharpness).abs() < 1e-6, "{sharpness}");
+            assert!((detail.sharpness_strength() - strength).abs() < 1e-6, "{sharpness}");
         }
-        assert_eq!(Detail { sharpness: 1.7, ..Detail::default() }.sharpness_strength(), 1.7);
     }
 }

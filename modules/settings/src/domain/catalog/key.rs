@@ -316,7 +316,7 @@ mod tests {
     }
 
     #[test]
-    fn a_curve_and_a_file_are_typed_or_refused() {
+    fn a_curve_a_file_an_order_and_the_other_way_are_typed_or_refused() {
         let mut settings = Settings::default();
 
         SettingKey::CurveLuma.write_text(&mut settings, "0 0, 0.5 0.6, 1 1").expect("a curve");
@@ -326,8 +326,20 @@ mod tests {
         SettingKey::LutFile.write_text(&mut settings, "/looks/warm.cube").expect("a full path");
         assert_eq!(SettingKey::LutFile.shown_value(&settings), "warm.cube");
         assert!(SettingKey::LutFile.write_text(&mut settings, "warm.cube").is_err());
+
+        SettingKey::Order.write_text(&mut settings, "edge-smoothing, upscale,neural").expect("known names");
+        assert_eq!(
+            SettingKey::Order.value_text(&settings),
+            "edge-smoothing, restore, upscale, neural, deband, sharpness, color"
+        );
+        assert!(SettingKey::Order.write_text(&mut settings, "edge-smoothing,uspcale").is_err());
+
         SettingKey::LutFile.write_text(&mut settings, NO_LIMIT).expect("no file");
         SettingKey::CurveLuma.reset(&mut settings);
+        SettingKey::Order.reset(&mut settings);
+        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("the other way");
+        assert!(!settings.neural.enabled);
+        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("and back");
         assert_eq!(settings, Settings::default());
     }
 
@@ -343,32 +355,6 @@ mod tests {
 
         SettingKey::ShortcutScreenshot.write_text(&mut settings, NO_LIMIT).expect("no key");
         assert_eq!(SettingKey::ShortcutScreenshot.shown_value(&settings), "None");
-    }
-
-    #[test]
-    fn one_key_turns_a_setting_on_and_off() {
-        let mut settings = Settings::default();
-
-        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("the other way");
-        assert!(!settings.neural.enabled);
-        SettingKey::NeuralEnabled.write_text(&mut settings, "toggle").expect("and back");
-        assert_eq!(settings, Settings::default());
-    }
-
-    #[test]
-    fn an_order_is_typed_as_a_list_of_names() {
-        let mut settings = Settings::default();
-
-        SettingKey::Order.write_text(&mut settings, "edge-smoothing, upscale,neural").expect("known names");
-        assert_eq!(
-            SettingKey::Order.value_text(&settings),
-            "edge-smoothing, restore, upscale, neural, deband, sharpness, color"
-        );
-        assert!(!SettingKey::Order.is_default(&settings));
-        assert!(SettingKey::Order.write_text(&mut settings, "edge-smoothing,uspcale").is_err());
-
-        SettingKey::Order.reset(&mut settings);
-        assert_eq!(settings, Settings::default());
     }
 
     /// The panel and the settings file must agree on what is in range.

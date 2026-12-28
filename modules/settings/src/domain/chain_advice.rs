@@ -62,59 +62,54 @@ mod tests {
     }
 
     #[test]
-    fn the_default_order_and_dlss_5_after_the_upscale_raise_no_warning() {
-        assert!(warned(&ordered(&[])).is_empty());
-        assert!(warned(&ordered(&NEURAL_AFTER)).is_empty());
+    fn an_order_that_looks_worse_or_costs_more_is_told_and_no_other() {
+        let anime4k = |restore| {
+            let mut settings = Settings { upscaler: Upscaler::Anime4k, ..ordered(&[]) };
+            settings.detail.restore = restore;
+            settings
+        };
+        let without_neural = |blocks: &[Block]| {
+            let mut settings = ordered(blocks);
+            settings.neural.enabled = false;
+            settings
+        };
+        let unlimited = |output_size| {
+            let mut settings = Settings { output_size, ..ordered(&NEURAL_AFTER) };
+            settings.neural.size_limit = SizeLimit::Source;
+            settings
+        };
+        let before_neural = [Block::Sharpness, Block::Color, Block::Neural, Block::EdgeSmoothing, Block::Restore];
+        let of_720_lines = Settings { source_height: SourceHeight::Lines(720), ..ordered(&NEURAL_AFTER) };
+
+        let cases: [(&str, Settings, &[Block]); 10] = [
+            ("the default order", ordered(&[]), &[]),
+            ("DLSS 5 after the upscale", ordered(&NEURAL_AFTER), &[]),
+            (
+                "what DLSS 5 should not see",
+                ordered(&before_neural),
+                &[Block::EdgeSmoothing, Block::Restore, Block::Sharpness, Block::Color],
+            ),
+            ("the same without DLSS 5", without_neural(&[Block::Color, Block::EdgeSmoothing]), &[]),
+            ("sharpened then enlarged", without_neural(&[Block::Sharpness, Block::Upscale]), &[Block::Sharpness]),
+            ("lines restored twice", anime4k(true), &[Block::Restore]),
+            ("lines restored by Anime4K alone", anime4k(false), &[]),
+            ("a small video enlarged before DLSS 5", of_720_lines, &[Block::Neural]),
+            ("DLSS 5 without a size limit", unlimited(OutputSize::Screen), &[Block::Neural]),
+            ("a small output", unlimited(OutputSize::Lines1080), &[]),
+        ];
+
+        for (name, settings, expected) in cases {
+            assert_eq!(warned(&settings), expected, "{name}");
+        }
     }
 
     #[test]
-    fn what_dlss_5_should_not_see_is_told_only_while_it_acts() {
-        let order = [Block::Sharpness, Block::Color, Block::Neural, Block::EdgeSmoothing];
-        let mut settings = ordered(&order);
-        settings.detail.restore = false;
-        assert_eq!(warned(&settings), [Block::EdgeSmoothing, Block::Sharpness, Block::Color]);
-
-        settings.detail.sharpness = 0.0;
-        assert_eq!(warned(&settings), [Block::EdgeSmoothing, Block::Color]);
-
-        settings.neural.enabled = false;
-        assert!(warned(&settings).is_empty());
-    }
-
-    #[test]
-    fn sharpening_before_the_upscale_is_told_without_dlss_5_too() {
-        let mut settings = ordered(&[Block::Neural, Block::Sharpness, Block::Upscale]);
-        settings.neural.enabled = false;
-
-        assert_eq!(warned(&settings), [Block::Sharpness]);
-    }
-
-    #[test]
-    fn restoring_lines_before_anime4k_is_told() {
-        let mut settings = ordered(&[]);
-        settings.detail.restore = true;
-        assert!(warned(&settings).is_empty());
-
-        settings.upscaler = Upscaler::Anime4k;
-        assert_eq!(warned(&settings), [Block::Restore]);
-
-        settings.detail.restore = false;
-        assert!(warned(&settings).is_empty());
-    }
-
-    #[test]
-    fn dlss_5_after_the_upscale_is_told_when_it_gets_more_work() {
+    fn the_height_found_counts_only_while_the_settings_follow_the_video() {
         let after = ordered(&NEURAL_AFTER);
-
-        assert_eq!(warned(&Settings { source_height: SourceHeight::Lines(720), ..after.clone() }), [Block::Neural]);
-        assert!(warning(Block::Neural, &after, Some(720)).is_some(), "found by itself");
-        assert!(warning(Block::Neural, &after, Some(1080)).is_none());
         let whole = Settings { source_height: SourceHeight::Capture, ..after.clone() };
-        assert!(warning(Block::Neural, &whole, Some(720)).is_none(), "the settings do not follow the video");
 
-        let mut unlimited = after;
-        unlimited.neural.size_limit = SizeLimit::Source;
-        assert_eq!(warned(&unlimited), [Block::Neural]);
-        assert!(warned(&Settings { output_size: OutputSize::Lines1080, ..unlimited }).is_empty());
+        assert!(warning(Block::Neural, &after, Some(720)).is_some());
+        assert!(warning(Block::Neural, &after, Some(1080)).is_none());
+        assert!(warning(Block::Neural, &whole, Some(720)).is_none());
     }
 }

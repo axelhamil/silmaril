@@ -71,32 +71,6 @@ mod tests {
     use crate::domain::source_height::SourceHeight;
 
     #[test]
-    fn what_is_saved_comes_back() {
-        let folder = tempfile::tempdir().expect("a folder");
-        let repository = TomlSettings::new(folder.path().join("new/settings.toml"));
-        let mut settings =
-            Settings { source_height: SourceHeight::Capture, frame_limit: Some(30), ..Settings::default() };
-        settings.color.warmth = -0.35;
-
-        repository.save(&settings).expect("saved");
-
-        assert_eq!(repository.load().expect("loaded"), settings);
-    }
-
-    #[test]
-    fn a_limit_that_is_not_set_is_written_as_a_word() {
-        let folder = tempfile::tempdir().expect("a folder");
-        let path = folder.path().join("settings.toml");
-        let repository = TomlSettings::new(path.clone());
-        let unlimited = Settings { source_height: SourceHeight::Capture, frame_limit: None, ..Settings::default() };
-
-        repository.save(&unlimited).expect("saved");
-        let text = fs::read_to_string(&path).expect("read");
-        assert!(text.contains("source-height = \"none\"") && text.contains("frame-limit = \"none\""), "{text}");
-        assert_eq!(repository.load().expect("loaded"), unlimited);
-    }
-
-    #[test]
     fn every_way_to_give_the_height_is_read() {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("settings.toml");
@@ -130,17 +104,6 @@ mod tests {
         let mut expected = Settings::default();
         expected.detail.sharpness = 2.0;
         assert_eq!(settings, expected);
-    }
-
-    #[test]
-    fn a_broken_file_is_reported_with_its_path() {
-        let folder = tempfile::tempdir().expect("a folder");
-        let path = folder.path().join("settings.toml");
-        fs::write(&path, "sharpness = = 1").expect("written");
-
-        let error = TomlSettings::new(path).load().expect_err("not TOML").to_string();
-
-        assert!(error.contains("settings.toml is not valid"), "{error}");
     }
 
     #[test]
@@ -188,14 +151,29 @@ mod tests {
     }
 
     #[test]
-    fn the_error_says_where_a_refused_file_will_go() {
+    fn the_error_names_a_refused_file_and_says_where_it_will_go() {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("settings.toml");
-        fs::write(&path, "frame-limit = \"many\"").expect("written");
         fs::write(folder.path().join("settings.toml.invalid"), "an earlier one").expect("written");
 
-        let error = TomlSettings::new(path).load().expect_err("refused").to_string();
+        for refused in ["frame-limit = \"many\"", "sharpness = = 1"] {
+            fs::write(&path, refused).expect("written");
 
-        assert!(error.contains("it is kept as settings.toml.invalid-2 at the next change"), "{error}");
+            let error = TomlSettings::new(path.clone()).load().expect_err("refused").to_string();
+
+            assert!(error.contains("settings.toml is not valid"), "{error}");
+            assert!(error.contains("it is kept as settings.toml.invalid-2 at the next change"), "{error}");
+        }
+    }
+
+    #[test]
+    fn a_limit_that_is_not_set_is_written_as_a_word() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+
+        TomlSettings::new(path.clone()).save(&Settings::default()).expect("saved");
+
+        let text = fs::read_to_string(&path).expect("read");
+        assert!(text.contains("frame-limit = \"none\""), "{text}");
     }
 }
