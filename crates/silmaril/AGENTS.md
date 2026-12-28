@@ -19,7 +19,7 @@
 - A paused video sends no frame: the loop keeps a copy of the last one and draws it again after a change, and for as long as the network loads.
 - `HeightFinder` only exists while `source-height` is `auto`: with a number or `none`, nothing is asked about the browser. The renderer never sees `auto`.
 - `domain/video_height.rs` never guesses: what the browser plays may be in another tab, so an answer the picture contradicts is dropped. Its thresholds are measured: change them only with new measures.
-- The loop applies the frame limit. The renderer gets none, as it would draw its last picture again instead of skipping.
+- The loop applies the frame limit. The renderer knows nothing of it: a frame over the limit is not given to it.
 
 ## Panel
 

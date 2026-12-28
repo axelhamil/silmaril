@@ -7,7 +7,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
-use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
+use silmaril_render::{EngineState, Gpu, Renderer};
 use silmaril_settings::{Block, Color, Compare, Detail, Neural, Order, OutputSize, Settings, SourceHeight, Upscaler};
 
 use support::{FORMAT, Picture, create_target, download, upload};
@@ -127,39 +127,6 @@ fn no_filter_shifts_the_level_of_a_flat_picture() -> anyhow::Result<()> {
 }
 
 #[test]
-fn a_frame_beyond_the_limit_shows_the_previous_one() -> anyhow::Result<()> {
-    let Some(gpu) = open_gpu() else { return Ok(()) };
-    let mut renderer = Renderer::new(&gpu, Vec::new(), neutral(), FORMAT)?;
-    let target = create_target(&gpu, 64, 64);
-    let (first, second) = (flat(64, 64, [200, 0, 0, 255]), flat(64, 64, [0, 200, 0, 255]));
-    let (red, green) = (upload(&gpu, &first), upload(&gpu, &second));
-
-    // Two frames on a busy machine can take longer than a turn: only a pair within one says something.
-    let is_within_a_turn = |renderer: &mut Renderer| -> anyhow::Result<bool> {
-        // Without a limit for one frame, the turns start again from the next.
-        renderer.set_settings(neutral());
-        renderer.render(&gpu, &red, &target)?;
-        renderer.set_settings(Settings { frame_limit: Some(10), ..neutral() });
-
-        let started = Instant::now();
-        renderer.render(&gpu, &red, &target)?;
-        renderer.render(&gpu, &green, &target)?;
-        Ok(started.elapsed() < Duration::from_millis(80))
-    };
-    let mut attempts = 0;
-    while !is_within_a_turn(&mut renderer)? {
-        attempts += 1;
-        anyhow::ensure!(attempts < 50, "this machine never drew 2 frames in 80 ms");
-    }
-    assert!(download(&gpu, &target)? == first);
-
-    std::thread::sleep(Duration::from_millis(110));
-    renderer.render(&gpu, &green, &target)?;
-    assert!(download(&gpu, &target)? == second);
-    Ok(())
-}
-
-#[test]
 fn without_its_network_the_picture_is_still_rendered() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     let frame = pattern(160, 90);
@@ -169,7 +136,7 @@ fn without_its_network_the_picture_is_still_rendered() -> anyhow::Result<()> {
 
     renderer.render(&gpu, &upload(&gpu, &frame), &target)?;
 
-    assert!(matches!(renderer.neural_state(), NeuralState::Unavailable(_)));
+    assert!(matches!(renderer.neural_state(), Some(EngineState::Unavailable(_))));
     assert!(download(&gpu, &target)? == frame);
     Ok(())
 }
@@ -336,13 +303,13 @@ fn run_until_ready(
 ) -> anyhow::Result<Duration> {
     let started = Instant::now();
     let mut slowest = Duration::ZERO;
-    while started.elapsed() < Duration::from_millis(500) || renderer.neural_state() == NeuralState::Building {
+    while started.elapsed() < Duration::from_millis(500) || renderer.neural_state() == Some(EngineState::Loading) {
         let frame_started = Instant::now();
         renderer.render(gpu, frame, target)?;
         gpu.device.poll(wgpu::PollType::wait_indefinitely())?;
         slowest = slowest.max(frame_started.elapsed());
     }
-    assert_eq!(renderer.neural_state(), NeuralState::Running);
+    assert_eq!(renderer.neural_state(), Some(EngineState::Running));
     Ok(slowest)
 }
 
@@ -357,7 +324,7 @@ fn without_its_package_rtx_video_leaves_the_picture_to_fsr_and_says_so() -> anyh
         let target = create_target(&gpu, size.0, size.1);
         renderer.render(&gpu, &upload(&gpu, &frame), &target)?;
 
-        assert!(matches!(renderer.upscaler_state(), UpscalerState::Unavailable(_)));
+        assert!(matches!(renderer.upscaler_state(), EngineState::Unavailable(_)));
         assert!(download(&gpu, &target)? == render(&gpu, neutral(), &frame, size)?);
     }
     Ok(())
@@ -409,7 +376,7 @@ fn anime4k_leaves_a_small_enlargement_to_fsr_and_says_so() -> anyhow::Result<()>
 
     renderer.render(&gpu, &upload(&gpu, &frame), &target)?;
 
-    assert!(matches!(renderer.upscaler_state(), UpscalerState::Unavailable(_)));
+    assert!(matches!(renderer.upscaler_state(), EngineState::Unavailable(_)));
     let fsr = render(&gpu, Settings { upscaler: Upscaler::Fsr, ..neutral() }, &frame, (352, 198))?;
     assert!(download(&gpu, &target)? == fsr);
     Ok(())
@@ -477,8 +444,8 @@ fn enhance(gpu: &Gpu, models: &[Model], stability: f32, frames: &[Picture]) -> a
 
     // Without history while the network is built, or the frames would follow this one.
     renderer.set_settings(Settings { neural: Neural { stability: 0.0, ..Default::default() }, ..settings.clone() });
-    while renderer.neural_state() != NeuralState::Running {
-        assert!(!matches!(renderer.neural_state(), NeuralState::Unavailable(_)));
+    while renderer.neural_state() != Some(EngineState::Running) {
+        assert!(!matches!(renderer.neural_state(), Some(EngineState::Unavailable(_))));
         render(&mut renderer, &frames[0])?;
         std::thread::sleep(Duration::from_millis(10));
     }

@@ -1,6 +1,7 @@
 use super::fsr::Fsr;
-use super::{Picture, Upscale, UpscalerState};
+use super::{Picture, Upscale};
 use crate::anime4k::{Loader, UPSCALE};
+use crate::engine::EngineState;
 use crate::layout::Size;
 use crate::passes::Passes;
 use crate::recorder::Recorder;
@@ -48,8 +49,8 @@ impl Upscale for Anime4k {
         self.network.is_busy()
     }
 
-    fn state(&self) -> UpscalerState {
-        let skipped = self.skipped.clone().map(UpscalerState::Unavailable);
+    fn state(&self) -> EngineState {
+        let skipped = self.skipped.clone().map(EngineState::Unavailable);
         skipped.unwrap_or_else(|| self.network.state())
     }
 }

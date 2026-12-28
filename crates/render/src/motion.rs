@@ -3,6 +3,7 @@
 use anyhow::Context;
 use silmaril_neural::OpticalFlow;
 
+use crate::engine::wait_for_last_frames;
 use crate::gpu::{Gpu, interop};
 use crate::layout::Size;
 use crate::passes::{ComputePass, Passes, bind_buffers, buffers_layout, shader};
@@ -71,9 +72,6 @@ impl Motion {
 
 impl Drop for Motion {
     fn drop(&mut self) {
-        // The last frames may still read the buffers the flow is about to free.
-        if let Err(error) = self.device.poll(wgpu::PollType::wait_indefinitely()) {
-            log::error!("the GPU did not finish before the optical flow was dropped: {error}");
-        }
+        wait_for_last_frames(&self.device, "the optical flow");
     }
 }

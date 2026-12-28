@@ -1,6 +1,5 @@
 //! Life of the network: built on a worker thread, replaced when the settings ask for another one, skipped meanwhile.
 
-use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, anyhow};
@@ -8,6 +7,7 @@ use silmaril_neural::model::{Model, Network};
 use silmaril_neural::{Conditioning, NeuralPass, VulkanHandles};
 use silmaril_settings::{Neural, Style};
 
+use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
 use crate::gpu::{Gpu, interop};
 use crate::layout::Size;
 use crate::passes::Passes;
@@ -17,18 +17,6 @@ const SETTLE: Duration = Duration::from_millis(300);
 
 /// Fixed, or the grain the network draws would boil from one frame to the next.
 const SEED: u32 = 0;
-
-/// Where the neural pass stands.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum NeuralState {
-    /// The settings do not ask for it.
-    Off,
-    /// Being built; frames are rendered without it.
-    Building,
-    Running,
-    /// It cannot run, and why.
-    Unavailable(String),
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Key {
@@ -49,13 +37,11 @@ pub(crate) fn conditioning(settings: &Neural) -> Conditioning {
     }
 }
 
-type Build = JoinHandle<anyhow::Result<NeuralPass>>;
-
 pub(crate) struct NeuralStage {
     models: Vec<Model>,
     access: Result<VulkanHandles, String>,
     engine: Option<Engine>,
-    build: Option<(Key, Build)>,
+    build: Option<(Key, BackgroundLoad<NeuralPass>)>,
     failure: Option<(Key, String)>,
     pending: Option<(Key, Instant)>,
     device: wgpu::Device,
@@ -83,16 +69,18 @@ impl NeuralStage {
         self.engine.as_mut()
     }
 
-    pub fn state(&self, wanted: Option<Key>) -> NeuralState {
-        let Some(wanted) = wanted else { return NeuralState::Off };
+    /// `None` when the settings do not ask for it.
+    pub fn state(&self, wanted: Option<Key>) -> Option<EngineState> {
+        let wanted = wanted?;
         if let Err(reason) = &self.access {
-            return NeuralState::Unavailable(reason.clone());
+            return Some(EngineState::Unavailable(reason.clone()));
         }
-        match (&self.engine, &self.failure) {
-            (Some(_), _) => NeuralState::Running,
-            (None, Some((key, reason))) if *key == wanted => NeuralState::Unavailable(reason.clone()),
-            _ => NeuralState::Building,
-        }
+
+        Some(match (&self.engine, &self.failure) {
+            (Some(_), _) => EngineState::Running,
+            (None, Some((key, reason))) if *key == wanted => EngineState::Unavailable(reason.clone()),
+            _ => EngineState::Loading,
+        })
     }
 
     /// Stops running a network that failed on a frame.
@@ -132,7 +120,7 @@ impl NeuralStage {
         }
     }
 
-    fn spawn_build(&self, key: Key) -> anyhow::Result<Build> {
+    fn spawn_build(&self, key: Key) -> anyhow::Result<BackgroundLoad<NeuralPass>> {
         let handles = self.access.clone().map_err(|reason| anyhow!(reason))?;
         let model = self
             .models
@@ -151,12 +139,14 @@ impl NeuralStage {
             log::info!("{key:?} built in {:.1} s", started.elapsed().as_secs_f32());
             pass
         };
-        Ok(std::thread::Builder::new().name("neural build".to_owned()).spawn(build)?)
+        BackgroundLoad::start("neural build", build)
     }
 
     fn collect_build(&mut self, passes: &Passes, wanted: Option<Key>) {
-        let Some((key, build)) = self.build.take_if(|(_, build)| build.is_finished()) else { return };
-        let pass = build.join().unwrap_or_else(|_| Err(anyhow!("the build of the network crashed")));
+        let Some((key, build)) = &mut self.build else { return };
+        let key = *key;
+        let Some(pass) = build.take() else { return };
+        self.build = None;
         let is_stale = wanted.is_some_and(|wanted| wanted != key);
 
         match pass.and_then(|pass| Engine::new(&self.device, passes, pass, key)) {
@@ -169,14 +159,6 @@ impl NeuralStage {
     fn fail(&mut self, key: Key, error: &anyhow::Error) {
         log::error!("no neural pass for {key:?}: {error:#}");
         self.failure = Some((key, format!("{error:#}")));
-    }
-}
-
-impl Drop for NeuralStage {
-    fn drop(&mut self) {
-        if let Some((_, build)) = self.build.take() {
-            drop(build.join());
-        }
     }
 }
 
@@ -210,9 +192,6 @@ impl Engine {
 
 impl Drop for Engine {
     fn drop(&mut self) {
-        // The last frames may still read the buffers the pass is about to free.
-        if let Err(error) = self.device.poll(wgpu::PollType::wait_indefinitely()) {
-            log::error!("the GPU did not finish before the network was dropped: {error}");
-        }
+        wait_for_last_frames(&self.device, "the network");
     }
 }

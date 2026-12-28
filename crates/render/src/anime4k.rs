@@ -1,14 +1,14 @@
 //! The two networks of [Anime4K](https://github.com/bloc97/Anime4K): their shaders, which hold the weights, are written
 //! by `tooling/anime4k/convert.py`. They run as ordinary draws, one per layer.
 
-use std::thread::JoinHandle;
 use std::time::Instant;
 
+use crate::engine::{BackgroundLoad, EngineState};
 use crate::layout::Size;
 use crate::passes::{DrawPass, PICTURE, module, pipeline_layout, render_pass, shader};
 use crate::recorder::Recorder;
 use crate::targets::{WORKING_FORMAT, create_view};
-use crate::upscale::{Picture, UpscalerState};
+use crate::upscale::Picture;
 
 /// What a layer reads.
 enum Input {
@@ -102,7 +102,7 @@ impl Definition {
 pub(crate) struct Loader(Stage);
 
 enum Stage {
-    Loading(JoinHandle<Network>),
+    Loading(BackgroundLoad<Network>),
     Ready(Network),
     Failed(String),
 }
@@ -118,9 +118,9 @@ impl Loader {
             let started = Instant::now();
             let network = Network::new(&device, definition);
             log::info!("{} loaded in {} ms", definition.name, started.elapsed().as_millis());
-            network
+            Ok(network)
         };
-        match std::thread::Builder::new().name("anime4k load".to_owned()).spawn(load) {
+        match BackgroundLoad::start("anime4k load", load) {
             Ok(load) => Self(Stage::Loading(load)),
             Err(error) => Self(Stage::Failed(error.to_string())),
         }
@@ -128,8 +128,10 @@ impl Loader {
 
     /// The network, once it is loaded.
     pub fn network(&mut self) -> Option<&mut Network> {
-        if !self.is_busy() {
-            self.finish();
+        if let Stage::Loading(load) = &mut self.0
+            && let Some(loaded) = load.take()
+        {
+            self.0 = loaded.map_or_else(|error| Stage::Failed(format!("{error:#}")), Stage::Ready);
         }
 
         match &mut self.0 {
@@ -138,35 +140,17 @@ impl Loader {
         }
     }
 
-    pub fn state(&self) -> UpscalerState {
+    pub fn state(&self) -> EngineState {
         match &self.0 {
-            Stage::Loading(_) => UpscalerState::Loading,
-            Stage::Ready(_) => UpscalerState::Running,
-            Stage::Failed(reason) => UpscalerState::Unavailable(reason.clone()),
+            Stage::Loading(_) => EngineState::Loading,
+            Stage::Ready(_) => EngineState::Running,
+            Stage::Failed(reason) => EngineState::Unavailable(reason.clone()),
         }
     }
 
     /// Whether dropping it now would wait for the load.
     pub fn is_busy(&self) -> bool {
-        matches!(&self.0, Stage::Loading(load) if !load.is_finished())
-    }
-
-    fn finish(&mut self) {
-        let crashed = Stage::Failed("its load crashed".to_owned());
-        self.0 = match std::mem::replace(&mut self.0, crashed) {
-            Stage::Loading(load) => match load.join() {
-                Ok(network) => Stage::Ready(network),
-                Err(_) => return,
-            },
-            settled => settled,
-        };
-    }
-}
-
-impl Drop for Loader {
-    fn drop(&mut self) {
-        // A load left alone could outlive the process it compiles for.
-        self.finish();
+        matches!(&self.0, Stage::Loading(load) if load.is_busy())
     }
 }
 

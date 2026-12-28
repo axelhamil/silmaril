@@ -13,7 +13,7 @@
 
 - No block may count on its place: `plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
-- An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`UpscalerState`).
+- An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`EngineState`).
 - FSR 1 and Anime4K are ported MIT code: their notices (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.
 - `shaders/anime4k` is written by `tooling/anime4k/convert.py` from a pinned commit: change the script, never the shaders.
 

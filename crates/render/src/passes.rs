@@ -26,13 +26,12 @@ pub(crate) enum Draw {
     ToOutput,
     Sharpness,
     Color,
-    ToScreen,
     Present,
 }
 
 impl Draw {
     /// In the order of the declaration, which indexes the pipelines.
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 10] = [
         Self::ToSource,
         Self::Denoise,
         Self::ToWork,
@@ -42,7 +41,6 @@ impl Draw {
         Self::ToOutput,
         Self::Sharpness,
         Self::Color,
-        Self::ToScreen,
         Self::Present,
     ];
 
@@ -58,14 +56,13 @@ impl Draw {
             Self::ToOutput => "to_output",
             Self::Sharpness => "sharpness",
             Self::Color => "color",
-            Self::ToScreen => "to_screen",
             Self::Present => "present",
         }
     }
 
     fn source(self) -> &'static str {
         match self {
-            Self::ToSource | Self::ToWork | Self::ToOutput | Self::ToScreen => shader!("scale"),
+            Self::ToSource | Self::ToWork | Self::ToOutput => shader!("scale"),
             Self::Denoise => shader!("denoise"),
             Self::Blend | Self::BlendSteady => shader!("blend"),
             Self::Deband => shader!("deband"),

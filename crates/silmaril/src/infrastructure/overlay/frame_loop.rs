@@ -5,7 +5,7 @@ use std::{
 };
 
 use silmaril_platform::Event;
-use silmaril_render::{Gpu, NeuralState, Renderer, Stage, UpscalerState};
+use silmaril_render::{EngineState, Gpu, Renderer, Stage};
 use silmaril_settings::{Block, Settings, SourceHeight};
 
 use super::{
@@ -262,7 +262,7 @@ impl<'a> FrameLoop<'a> {
             source: stats.source,
             video_height: self.found_height().map(|height| height.quality),
             output: stats.output,
-            is_neural_loading: neural == NeuralState::Building,
+            is_neural_loading: neural == Some(EngineState::Loading),
             neural_off: neural_off(neural),
             upscaler_off: upscaler_off(self.renderer.upscaler_state()),
             times: step_times(&self.renderer),
@@ -291,27 +291,26 @@ fn step_times(renderer: &Renderer) -> Option<StepTimes> {
 }
 
 /// Why the neural pass does not run although the settings ask for it.
-fn neural_off(state: NeuralState) -> Option<String> {
-    match state {
-        NeuralState::Off | NeuralState::Running | NeuralState::Building => None,
-        NeuralState::Unavailable(reason) => Some(reason),
+fn neural_off(state: Option<EngineState>) -> Option<String> {
+    match state? {
+        EngineState::Running | EngineState::Loading => None,
+        EngineState::Unavailable(reason) => Some(reason),
     }
 }
 
 /// Why FSR 1 stands in for the upscaler the settings ask for.
-fn upscaler_off(state: UpscalerState) -> Option<String> {
+fn upscaler_off(state: EngineState) -> Option<String> {
     match state {
-        UpscalerState::Running => None,
-        UpscalerState::Loading => Some("it is loading".to_owned()),
-        UpscalerState::Unavailable(reason) => Some(reason),
+        EngineState::Running => None,
+        EngineState::Loading => Some("it is loading".to_owned()),
+        EngineState::Unavailable(reason) => Some(reason),
     }
 }
 
-/// What the renderer is asked. The loop applies the limit itself: a frame over it is not even drawn, where the renderer
-/// would draw the last one again. It also follows the height of the video.
+/// What the renderer is asked: the loop finds the height of the video in its place.
 fn resolved(settings: &Settings, found: Option<VideoHeight>) -> Settings {
     let lines = settings.source_height.lines(found.map(|height| height.lines));
     let source_height = lines.map_or(SourceHeight::Capture, SourceHeight::Lines);
 
-    Settings { source_height, frame_limit: None, ..settings.clone() }
+    Settings { source_height, ..settings.clone() }
 }

@@ -1,12 +1,12 @@
-use std::thread::JoinHandle;
 use std::time::Instant;
 
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use silmaril_settings::VideoQuality;
 use silmaril_vsr::{Package, SuperResolution, VulkanDevice};
 
 use super::fsr::Fsr;
-use super::{Picture, Upscale, UpscalerState};
+use super::{Picture, Upscale};
+use crate::engine::{BackgroundLoad, EngineState, wait_for_last_frames};
 use crate::gpu::interop;
 use crate::layout::Size;
 use crate::passes::{DrawPass, Passes, shader};
@@ -35,7 +35,7 @@ struct Job {
 
 enum Stage {
     Idle,
-    Loading(Job, JoinHandle<anyhow::Result<SuperResolution>>),
+    Loading(Job, BackgroundLoad<SuperResolution>),
     Ready(Job, Box<Engine>),
     Failed(Job, String),
 }
@@ -54,10 +54,12 @@ impl RtxVideo {
 
     /// Moves towards the effect for `job`, and returns it once it is there.
     fn advance(&mut self, job: Job) -> Option<&mut Engine> {
-        self.stage = match std::mem::replace(&mut self.stage, Stage::Idle) {
-            Stage::Loading(loading, load) if load.is_finished() => self.collect(loading, load),
-            stage => stage,
-        };
+        if let Stage::Loading(loading, load) = &mut self.stage
+            && let Some(effect) = load.take()
+        {
+            let loading = *loading;
+            self.stage = self.settle(loading, effect);
+        }
 
         let is_settled = match &self.stage {
             Stage::Idle => false,
@@ -90,15 +92,13 @@ impl RtxVideo {
             }
             effect
         };
-        match std::thread::Builder::new().name("rtx video load".to_owned()).spawn(load) {
+        match BackgroundLoad::start("rtx video load", load) {
             Ok(load) => Stage::Loading(job, load),
-            Err(error) => fail(job, &error.into()),
+            Err(error) => fail(job, &error),
         }
     }
 
-    fn collect(&self, job: Job, load: JoinHandle<anyhow::Result<SuperResolution>>) -> Stage {
-        let effect = load.join().unwrap_or_else(|_| Err(anyhow!("its load crashed")));
-
+    fn settle(&self, job: Job, effect: anyhow::Result<SuperResolution>) -> Stage {
         match effect.and_then(|effect| Engine::new(&self.device, effect, job)) {
             Ok(engine) => Stage::Ready(job, Box::new(engine)),
             Err(error) => fail(job, &error),
@@ -134,23 +134,14 @@ impl Upscale for RtxVideo {
     }
 
     fn is_busy(&self) -> bool {
-        matches!(&self.stage, Stage::Loading(_, load) if !load.is_finished())
+        matches!(&self.stage, Stage::Loading(_, load) if load.is_busy())
     }
 
-    fn state(&self) -> UpscalerState {
+    fn state(&self) -> EngineState {
         match (&self.access, &self.stage) {
-            (Err(reason), _) | (_, Stage::Failed(_, reason)) => UpscalerState::Unavailable(reason.clone()),
-            (_, Stage::Loading(..)) => UpscalerState::Loading,
-            _ => UpscalerState::Running,
-        }
-    }
-}
-
-impl Drop for RtxVideo {
-    fn drop(&mut self) {
-        // A load left alone would outlive the device it was given, or the process itself.
-        if let Stage::Loading(_, load) = std::mem::replace(&mut self.stage, Stage::Idle) {
-            drop(load.join());
+            (Err(reason), _) | (_, Stage::Failed(_, reason)) => EngineState::Unavailable(reason.clone()),
+            (_, Stage::Loading(..)) => EngineState::Loading,
+            _ => EngineState::Running,
         }
     }
 }
@@ -231,10 +222,7 @@ impl Engine {
 
 impl Drop for Engine {
     fn drop(&mut self) {
-        // The last frames may still read the buffers the effect is about to free.
-        if let Err(error) = self.device.poll(wgpu::PollType::wait_indefinitely()) {
-            log::error!("the GPU did not finish before RTX Video was dropped: {error}");
-        }
+        wait_for_last_frames(&self.device, "RTX Video");
     }
 }
 

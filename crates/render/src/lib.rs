@@ -8,18 +8,19 @@
 //! not recorded at all.
 //!
 //! To add a filter: a variant in [`Block`](silmaril_settings::Block), its condition in `plan`, its `Draw` and its line in
-//! `Processing::process`.
+//! `Processing::run`.
 
 mod anime4k;
+mod engine;
 mod gpu;
 mod layout;
 mod motion;
 mod neural;
-mod pacer;
 mod params;
 mod passes;
 mod picture_rows;
 mod plan;
+mod processing;
 mod recorder;
 mod renderer;
 mod row_reader;
@@ -29,10 +30,9 @@ mod text;
 mod timer;
 mod upscale;
 
+pub use engine::EngineState;
 pub use gpu::Gpu;
-pub use neural::NeuralState;
 pub use picture_rows::PictureRows;
 pub use renderer::{Renderer, Stats};
 pub use row_reader::RowReader;
 pub use timer::{Stage, Timing};
-pub use upscale::UpscalerState;

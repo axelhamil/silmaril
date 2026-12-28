@@ -10,6 +10,7 @@ mod rtx_video;
 use silmaril_settings::{Settings, Upscaler};
 use silmaril_vsr::Package;
 
+use crate::engine::EngineState;
 use crate::layout::Size;
 use crate::passes::Passes;
 use crate::recorder::Recorder;
@@ -19,16 +20,6 @@ use crate::targets::Targets;
 pub(crate) struct Picture {
     pub view: wgpu::TextureView,
     pub size: Size,
-}
-
-/// Where the upscaler the settings ask for stands.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum UpscalerState {
-    Running,
-    /// FSR 1 stands in meanwhile.
-    Loading,
-    /// It cannot run, and why. FSR 1 stands in.
-    Unavailable(String),
 }
 
 /// Owns whatever its method needs: pipelines, weights, intermediate textures.
@@ -54,9 +45,9 @@ pub(crate) trait Upscale {
         false
     }
 
-    /// As of the last recorded frame.
-    fn state(&self) -> UpscalerState {
-        UpscalerState::Running
+    /// As of the last recorded frame. FSR 1 stands in whenever it does not run.
+    fn state(&self) -> EngineState {
+        EngineState::Running
     }
 }
 

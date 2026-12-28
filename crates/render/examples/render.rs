@@ -14,7 +14,7 @@ use clap::Parser;
 use image::RgbaImage;
 use image::imageops::{self, FilterType};
 use silmaril_neural::model;
-use silmaril_render::{Gpu, NeuralState, Renderer, UpscalerState};
+use silmaril_render::{EngineState, Gpu, Renderer};
 use silmaril_settings::Settings;
 
 use support::{FORMAT, Picture, create_target, download, upload};
@@ -102,12 +102,12 @@ fn wait_for_network(
     loop {
         renderer.render(gpu, frame, target)?;
         match renderer.neural_state() {
-            NeuralState::Building => std::thread::sleep(Duration::from_millis(20)),
-            NeuralState::Unavailable(reason) => {
+            Some(EngineState::Loading) => std::thread::sleep(Duration::from_millis(20)),
+            Some(EngineState::Unavailable(reason)) => {
                 eprintln!("no neural pass: {reason}");
                 return Ok(());
             }
-            NeuralState::Off | NeuralState::Running => return Ok(()),
+            Some(EngineState::Running) | None => return Ok(()),
         }
     }
 }
@@ -123,7 +123,7 @@ fn wait_for_upscaler(
         std::thread::sleep(Duration::from_millis(20));
         renderer.render(gpu, frame, target)?;
     }
-    if let UpscalerState::Unavailable(reason) = renderer.upscaler_state() {
+    if let EngineState::Unavailable(reason) = renderer.upscaler_state() {
         eprintln!("FSR 1 stands in: {reason}");
     }
     Ok(())
