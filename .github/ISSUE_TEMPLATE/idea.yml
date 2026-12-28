@@ -1,0 +1,17 @@
+name: Idea
+description: Something that would make watching a video better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What bothers you today?
+      description: Silmaril is made for video, not for games.
+    validations:
+      required: true
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you like instead?
+    validations:
+      required: true

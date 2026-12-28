@@ -1,0 +1,41 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it?
+      description: The steps, the video site and the settings or preset that matter.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System, desktop and GPU driver
+      placeholder: Arch, Hyprland 0.57, NVIDIA 620.85
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `silmaril doctor`
+      description: >-
+        Read it before you paste it. The `Overlay` line names the window being enhanced (a page or video title), and
+        an error can show a path with your user name or a line of your settings. Remove what you want to keep private.
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: nvidia
+    attributes:
+      label: Before you send
+      options:
+        - label: I attached no NVIDIA file (DLL or weights) and no link to one.
+          required: true

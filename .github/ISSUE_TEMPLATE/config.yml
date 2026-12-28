@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Troubleshooting
+    url: https://github.com/axelhamil/silmaril/blob/HEAD/docs/troubleshooting.md
+    about: The usual problems and their fix.
+  - name: Security report
+    url: https://github.com/axelhamil/silmaril/security/advisories/new
+    about: Report a vulnerability in private, never in a public issue.
