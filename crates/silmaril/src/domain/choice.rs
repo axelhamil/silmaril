@@ -185,16 +185,16 @@ choices!(StabilityMethod {
         label: "NVIDIA",
         summary: "DLSS 5 remembers, as in games",
         detail: "DLSS 5 sees its own previous picture and chooses what to keep of it. Made for games, which know how \
-                 everything moves. In a video that motion is a guess, so faces can drift more than with Averaged.",
+                 everything moves. In a video that motion is a guess, so faces can change more than with TAA.",
         cost: Some("About 1.3 ms"),
         recommended: false,
     },
-    Average => ChoiceOption {
-        name: "average",
-        label: "Averaged",
+    Taa => ChoiceOption {
+        name: "taa",
+        label: "TAA",
         summary: "Best for most videos",
-        detail: "Averages what DLSS 5 changed along the motion of the video. The video itself is never averaged, so \
-                 it cannot blur or leave a trail.",
+        detail: "Temporal antialiasing, on what DLSS 5 changed only. It follows the motion of the video, which itself \
+                 is never mixed over time, so it cannot blur or leave a trail.",
         cost: Some("Light, 0.3 ms"),
         recommended: true,
     },

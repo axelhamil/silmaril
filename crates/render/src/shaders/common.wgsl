@@ -29,6 +29,8 @@ struct Params {
   stability: f32,
   // The most the network lets its own past weigh.
   blend_scale: f32,
+  // How far the past may be from the present, in standard deviations.
+  stability_tolerance: f32,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }

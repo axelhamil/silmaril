@@ -37,7 +37,8 @@ pub(crate) struct Params {
     text_length: f32,
     stability: f32,
     blend_scale: f32,
-    _padding: [u32; 3],
+    stability_tolerance: f32,
+    _padding: [u32; 2],
     text: Glyphs,
 }
 
@@ -94,7 +95,8 @@ impl Params {
             text_length: 0.0,
             stability: context.stability,
             blend_scale: context.blend_scale,
-            _padding: [0; 3],
+            stability_tolerance: clipping(neural.stability_tolerance),
+            _padding: [0; 2],
             text: Glyphs::zeroed(),
         }
     }
@@ -106,6 +108,12 @@ impl Params {
         self.text_scale = (target_height as f32 / 540.0).round().max(1.0);
         self
     }
+}
+
+/// The width of the clipping of `shaders/taa.wgsl`, in standard deviations. Intel goes from 0.75 to 2 for the edges of
+/// a game; what the network changes moves more than that from one frame to the next.
+fn clipping(tolerance: f32) -> f32 {
+    0.75 + 4.5 * tolerance
 }
 
 fn as_floats((width, height): Size) -> [f32; 2] {

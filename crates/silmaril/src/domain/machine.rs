@@ -111,11 +111,13 @@ impl Machine {
     fn blocks_stability(&self, key: SettingKey, settings: &Settings) -> Option<&'static str> {
         let method = settings.neural.stability_method;
         match key {
-            SettingKey::StabilityMethod | SettingKey::Stability if self.lacks_optical_flow => {
+            SettingKey::StabilityMethod | SettingKey::Stability | SettingKey::StabilityTolerance
+                if self.lacks_optical_flow =>
+            {
                 Some("This graphics card or its driver has no optical flow, which finds the motion of the video.")
             }
-            SettingKey::Stability if method != StabilityMethod::Average => {
-                Some("Choose Averaged as the stability method first.")
+            SettingKey::Stability | SettingKey::StabilityTolerance if method != StabilityMethod::Taa => {
+                Some("Choose TAA as the stability method first.")
             }
             SettingKey::Passes if method == StabilityMethod::Nvidia && settings.neural.passes == 1 => {
                 Some("The NVIDIA stability method only works with 1 pass. Choose another one first.")
@@ -190,17 +192,17 @@ mod tests {
     fn stability_says_why_it_cannot_work() {
         let blind = Machine { lacks_optical_flow: true, ..ready() };
 
-        for key in [SettingKey::StabilityMethod, SettingKey::Stability] {
+        for key in [SettingKey::StabilityMethod, SettingKey::Stability, SettingKey::StabilityTolerance] {
             assert!(blind.blocks(key, &Settings::default()).is_some());
             assert!(ready().blocks(key, &Settings::default()).is_none());
         }
     }
 
     #[test]
-    fn the_strength_only_serves_the_average() {
+    fn the_strength_only_serves_taa() {
         let blocks = |method| ready().blocks(SettingKey::Stability, &settings(method, 1)).is_some();
 
-        assert!(!blocks(StabilityMethod::Average));
+        assert!(!blocks(StabilityMethod::Taa));
         assert!(blocks(StabilityMethod::Nvidia));
         assert!(blocks(StabilityMethod::Off));
     }
@@ -208,7 +210,7 @@ mod tests {
     #[test]
     fn the_method_of_nvidia_excludes_several_passes() {
         let option = |passes| {
-            ready().blocks_option(SettingKey::StabilityMethod, "nvidia", &settings(StabilityMethod::Average, passes))
+            ready().blocks_option(SettingKey::StabilityMethod, "nvidia", &settings(StabilityMethod::Taa, passes))
         };
 
         assert!(option(1).is_none());

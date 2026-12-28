@@ -22,9 +22,9 @@
 
 - `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. Without that hardware there is no stability, and no home made search replaces it.
 - Only what the network changed has a past, never the picture: the source goes through untouched, so nothing of it can trail.
-- Two methods. NVIDIA's gives the network its previous result, moved (`network_history.wgsl`): the loop of its runtime, with a seed that counts the frames of the shot, and 1 pass only. Ours averages the change. On film the average is steadier, faces included: the network redraws its detail at the slightest shift or recompression.
+- Two methods. NVIDIA's gives the network its previous result, moved (`network_history.wgsl`): the loop of its runtime, with a seed that counts the frames of the shot, and 1 pass only. The other is the TAA of Intel on the change (`taa.wgsl`). On film TAA is steadier, faces included: the network redraws its detail at the slightest shift or recompression, which its own past does not cure.
 - It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.
-- The average needs no cut detection: its shader trusts the past pixel by pixel. The network does (`cut.rs`), or the last shot haunts it for some 30 frames. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
+- A cut empties the past of both (`cut.rs`): the last shot would haunt the network for some 30 frames, and TAA where the colours happen to match. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
 
 ## Testing
 

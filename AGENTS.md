@@ -34,7 +34,7 @@ tooling/ci/check-forbidden-files.sh
 - No home made image processing, not even with a good reason. Silmaril only integrates recognised work: NVIDIA (driver, hardware, network), AMD FidelityFX, or an implementation under a permissive licence (MIT, BSD, Apache-2.0, Zlib, CC0). Plug it in behind its port, in the crate that owns the job.
 - A port is faithful: source URL, commit and licence at the top of the file, notice in `THIRD_PARTY_NOTICES.md`, and a comparison with the output of the original wherever it can run.
 - We only write the plumbing (formats, copies, standard resizing, mixing 2 pictures by a factor) and textbook formulas as published, with their reference.
-- Nothing recognised does the job: the setting does not exist, even if another app has it. The one exception is the stability of DLSS 5 (`stability.rs`), because nothing ready made averages what the network changed.
+- Nothing recognised does the job: the setting does not exist, even if another app has it.
 - Every setting is wired, with a test that proves its effect, has one plain name everywhere, and a tooltip that says what it does, which way to move it and the best choice.
 - The workspace builds on Linux and macOS: the neural engine and RTX Video are Linux only, behind stubs, so callers need no `cfg`.
 - Docs follow the code in the same PR, in English and French where the page has both.

@@ -1,5 +1,5 @@
 //! Stability over time, or the detail the network adds would shimmer: either the network follows its own past, or what
-//! it changes is averaged along the motion of the picture. Everything works at the size of the network, wherever the
+//! it changes goes through temporal antialiasing, along the motion of the picture. Everything works at the size of the network, wherever the
 //! picture comes from.
 
 use silmaril_neural::Conditioning;
@@ -25,7 +25,7 @@ pub(crate) struct Stability {
     recall: ComputePass,
     remember: DrawPass,
     difference: DrawPass,
-    stabilize: DrawPass,
+    taa: DrawPass,
     keep: DrawPass,
     recalled_layout: wgpu::BindGroupLayout,
     history_layout: wgpu::BindGroupLayout,
@@ -57,8 +57,8 @@ struct History {
 enum Past {
     /// The previous result of the network, and what it changed.
     Network { result: wgpu::TextureView, change: wgpu::TextureView },
-    /// The average of what the network changed, and the one being written.
-    Average { last: wgpu::TextureView, next: wgpu::TextureView },
+    /// What the network changed so far, and the one being written.
+    Taa { last: wgpu::TextureView, next: wgpu::TextureView },
 }
 
 impl Stability {
@@ -69,7 +69,7 @@ impl Stability {
         let history_layout = buffers_layout(device, wgpu::ShaderStages::FRAGMENT, &[true]);
         let recalling = [&motion.vectors_layout, &recalled_layout];
         let remembering = [passes.readable_field(), &history_layout];
-        let averaging = [&past_layout, passes.readable_field(), &motion.vectors_layout];
+        let resolving = [&past_layout, passes.readable_field(), &motion.vectors_layout];
         let network = shader!("network_history");
 
         Self {
@@ -77,7 +77,7 @@ impl Stability {
             recall: passes.create_compute(device, "recall", network, &recalling),
             remember: passes.create_draw(device, "remember", network, WORKING_FORMAT, &remembering),
             difference: passes.create_draw(device, "difference", network, WORKING_FORMAT, &[]),
-            stabilize: passes.create_draw(device, "stabilize", shader!("stabilize"), WORKING_FORMAT, &averaging),
+            taa: passes.create_draw(device, "taa", shader!("taa"), WORKING_FORMAT, &resolving),
             keep: passes.create_draw(device, "to_work", shader!("scale"), KEPT_FORMAT, &[]),
             motion,
             recalled_layout,
@@ -88,7 +88,7 @@ impl Stability {
         }
     }
 
-    /// Prepares the history of the next frame, and returns how much of it an average may keep: 0 when it has no past.
+    /// Prepares the history of the next frame, and returns how much of it the antialiasing may keep: 0 when it has no past.
     pub fn follow(&mut self, gpu: &Gpu, neural: &Neural, key: Key) -> f32 {
         if !is_wanted(neural) {
             self.forget();
@@ -122,7 +122,7 @@ impl Stability {
 
         let pictures = recorder.passes().bind_pictures(recorder.device(), picture, &history.kept);
         history.motion.show(recorder, &self.motion, &pictures, history.recipe.key.size);
-        if history.follows_network() && history.age > 0 {
+        if history.age > 0 {
             self.cut.record(recorder, &pictures);
         }
     }
@@ -134,13 +134,13 @@ impl Stability {
             return engine.forget(recorder);
         };
         history.motion.start()?;
+        if history.age > 0 && self.cut.is_cut(recorder.device())? {
+            history.empty(recorder.device());
+        }
         let Past::Network { result, .. } = &history.past else {
             return engine.forget(recorder);
         };
 
-        if history.age > 0 && self.cut.is_cut(recorder.device())? {
-            history.age = 0;
-        }
         history.motion.wait(recorder)?;
         if history.age == 0 {
             return engine.forget(recorder);
@@ -178,11 +178,11 @@ impl Stability {
                 recorder.draw(&self.difference, result, picture, change, &[]);
                 change.clone()
             }
-            Past::Average { last, next } => {
+            Past::Taa { last, next } => {
                 history.motion.wait(recorder)?;
                 let before = bind_past(device, &self.past_layout, last);
                 let groups = [&before, &engine.readable, &history.motion.vectors];
-                recorder.draw(&self.stabilize, picture, &history.kept, next, &groups);
+                recorder.draw(&self.taa, picture, &history.kept, next, &groups);
                 std::mem::swap(last, next);
                 last.clone()
             }
@@ -212,7 +212,7 @@ impl Stability {
 fn is_wanted(neural: &Neural) -> bool {
     match neural.stability_method {
         StabilityMethod::Nvidia => neural.passes == 1,
-        StabilityMethod::Average => neural.stability > 0.0,
+        StabilityMethod::Taa => neural.stability > 0.0,
         StabilityMethod::Off => false,
     }
 }
@@ -224,9 +224,17 @@ impl History {
         let past = if recipe.method == StabilityMethod::Nvidia {
             Past::Network { result: picture(), change: picture() }
         } else {
-            Past::Average { last: picture(), next: picture() }
+            Past::Taa { last: picture(), next: picture() }
         };
         Self { recipe, age: 0, kept: create_view(device, size, KEPT_FORMAT), past, motion }
+    }
+
+    /// After a cut. A new texture is black and transparent, which is how the antialiasing knows it has no past.
+    fn empty(&mut self, device: &wgpu::Device) {
+        self.age = 0;
+        if let Past::Taa { last, .. } = &mut self.past {
+            *last = create_view(device, self.recipe.key.size, WORKING_FORMAT);
+        }
     }
 
     fn follows_network(&self) -> bool {

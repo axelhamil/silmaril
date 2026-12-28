@@ -10,7 +10,7 @@ Lancez d'abord `silmaril doctor` : il dit ce qui marche sur cette machine et ce 
 | L'image est molle | `source-height` n'est pas la hauteur de la vidéo. Le panneau affiche celle que `auto` a trouvée. Si le lecteur indique une autre qualité, ou si rien n'est trouvé (une vidéo 4K décodée par la carte graphique, par exemple), mettez ce nombre : 2160 pour une vidéo 4K, sinon elle est ramenée à 1080. |
 | Des halos autour des bords | Trop de netteté : baissez `detail.sharpness`. Les halos déjà présents dans la vidéo ressortent aussi davantage. |
 | Les visages ou les couleurs sont faux | Baissez `neural.intensity`, et gardez `neural.keep-colors` à 1. Le réseau a été entraîné pour les jeux. |
-| Le détail scintille | Mettez `neural.stability-method` sur `average` et montez `neural.stability`, ou baissez `neural.intensity`. |
+| Le détail scintille | Mettez `neural.stability-method` sur `taa` et montez `neural.stability`, ou baissez `neural.intensity`. |
 | L'image saccade, ou `Too slow for 60 fps. Try the Performance preset.` | Le temps GPU dépasse la durée d'une image (16,7 ms à 60 images par seconde). Activez `show-stats` pour le lire. Prenez le préréglage Performance, le petit réseau, 1 passe, un `neural.work-scale` plus bas, `fsr` comme `upscaler`, un `output-size` plus petit ou un `frame-limit`. |
 | Les boutons et le texte sont étranges | Toute la fenêtre est traitée. Mettez la vidéo en plein écran. |
 | `no window has an application or a title that contains "..."` | `silmaril windows` liste ce qui peut être amélioré ; donnez à `--window` une partie de l'un d'eux. |

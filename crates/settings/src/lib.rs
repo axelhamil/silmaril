@@ -109,9 +109,10 @@ impl OutputSize {
 pub enum StabilityMethod {
     /// The network sees its own previous result, as in the runtime of NVIDIA. Only with 1 pass.
     Nvidia,
-    /// What the network changed is averaged over time, by [`Neural::stability`].
+    /// Temporal antialiasing of what the network changed, by [`Neural::stability`].
     #[default]
-    Average,
+    #[serde(alias = "average")]
+    Taa,
     Off,
 }
 
@@ -161,8 +162,10 @@ pub struct Neural {
     /// How much of the source's hue and saturation is kept. At 1 the network only changes detail and light.
     pub keep_colors: f32,
     pub stability_method: StabilityMethod,
-    /// How much of the past [`StabilityMethod::Average`] keeps. 0 skips its passes.
+    /// How much of the past [`StabilityMethod::Taa`] keeps. 0 skips its passes.
     pub stability: f32,
+    /// How far from the present [`StabilityMethod::Taa`] lets the past be.
+    pub stability_tolerance: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -237,7 +240,8 @@ impl Default for Neural {
             skin_texture: -1.0,
             keep_colors: 1.0,
             stability_method: StabilityMethod::default(),
-            stability: 0.8,
+            stability: 0.9,
+            stability_tolerance: 0.5,
         }
     }
 }
@@ -263,6 +267,7 @@ impl Neural {
     pub const SKIN_TEXTURE: RangeInclusive<f32> = -1.0..=1.0;
     pub const KEEP_COLORS: RangeInclusive<f32> = 0.0..=1.0;
     pub const STABILITY: RangeInclusive<f32> = 0.0..=1.0;
+    pub const STABILITY_TOLERANCE: RangeInclusive<f32> = 0.0..=1.0;
 }
 
 impl Detail {
@@ -308,6 +313,7 @@ impl Neural {
         fix(&mut self.skin_texture, Self::SKIN_TEXTURE, default.skin_texture);
         fix(&mut self.keep_colors, Self::KEEP_COLORS, default.keep_colors);
         fix(&mut self.stability, Self::STABILITY, default.stability);
+        fix(&mut self.stability_tolerance, Self::STABILITY_TOLERANCE, default.stability_tolerance);
     }
 }
 

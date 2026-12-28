@@ -522,6 +522,21 @@ fn the_network_follows_its_own_past_with_one_pass_only() -> anyhow::Result<()> {
 }
 
 #[test]
+fn the_strength_and_the_tolerance_change_what_the_past_weighs() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let shot = [0, 1, 2].map(noisy_shot);
+    let last = |stability, stability_tolerance| {
+        let neural = Neural { stability, stability_tolerance, ..Default::default() };
+        anyhow::Ok(enhance_with(&gpu, &models, neural, &shot)?.pop())
+    };
+    let usual = last(1.0, 0.5)?;
+
+    assert!(last(0.4, 0.5)? != usual);
+    assert!(last(1.0, 0.0)? != usual);
+    Ok(())
+}
+
+#[test]
 fn another_look_keeps_nothing_of_the_last_one() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let shot = noisy_shot(0);
@@ -541,6 +556,36 @@ fn another_look_keeps_nothing_of_the_last_one() -> anyhow::Result<()> {
         renderer.render(&gpu, &frame, &target)?;
 
         let alone = enhance_with(&gpu, &models, wanted, std::slice::from_ref(&shot))?;
+        assert!(download(&gpu, &target)? == alone[0]);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_pause_of_the_network_empties_its_past() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = upload(&gpu, &noisy_shot(1));
+    let target = create_target(&gpu, CLIP.0, CLIP.1);
+
+    for wanted in [nvidia(), Neural::default()] {
+        let settings = |enabled| Settings { neural: Neural { enabled, ..wanted.clone() }, ..neutral() };
+        let mut renderer = Renderer::new(&gpu, models.clone(), settings(true), FORMAT)?;
+        for _ in 0..2 {
+            while renderer.neural_state() != Some(EngineState::Running) {
+                renderer.render(&gpu, &upload(&gpu, &noisy_shot(0)), &target)?;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            renderer.render(&gpu, &frame, &target)?;
+            renderer.set_settings(settings(false));
+            renderer.render(&gpu, &frame, &target)?;
+            renderer.set_settings(settings(true));
+        }
+
+        while renderer.neural_state() != Some(EngineState::Running) {
+            renderer.render(&gpu, &frame, &target)?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let alone = enhance_with(&gpu, &models, wanted, &[noisy_shot(1)])?;
         assert!(download(&gpu, &target)? == alone[0]);
     }
     Ok(())
