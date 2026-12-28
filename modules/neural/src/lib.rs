@@ -4,19 +4,17 @@
 //! need no `cfg`. It never ships, downloads or loads an NVIDIA binary: [`model::import`] only parses the weights out
 //! of a file the user owns.
 
-mod device;
-#[cfg_attr(target_os = "linux", path = "engine/linux.rs")]
-#[cfg_attr(not(target_os = "linux"), path = "engine/unsupported.rs")]
-mod engine;
-mod flow;
-pub mod model;
+mod domain;
+mod infrastructure;
 
 use std::time::Duration;
 
 use ash::vk;
 
-pub use device::{DeviceFeatures, Unsupported, check_device, required_extensions};
-pub use flow::{FlowHandles, OpticalFlow};
+use infrastructure::engine;
+pub use infrastructure::folder as model;
+pub use infrastructure::vulkan::device::{DeviceFeatures, Unsupported, check_device, required_extensions};
+pub use infrastructure::vulkan::flow::{FlowHandles, OpticalFlow};
 
 /// Whether this build carries the engine.
 pub const SUPPORTED: bool = cfg!(target_os = "linux");

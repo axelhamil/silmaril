@@ -1,9 +1,6 @@
 //! The model: where it lives on disk and how it is read out of `nvngx_dlssnr.dll`.
 
-mod resources;
-mod shape;
 mod store;
-mod weights;
 
 use std::{
     fs,
@@ -13,8 +10,8 @@ use std::{
 use anyhow::{Context, ensure};
 pub use silmaril_settings::Network;
 
-use resources::Resources;
-use weights::Weights;
+use super::dll::{resources::Resources, weights::Weights};
+use crate::domain::shape;
 
 /// Far above any release of the DLL. Keeps a wrong pick, such as a disk image, from filling the memory.
 const MAX_DLL_BYTES: u64 = 2 << 30;

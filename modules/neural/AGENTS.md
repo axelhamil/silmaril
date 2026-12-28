@@ -11,7 +11,7 @@
 
 ## Optical flow
 
-- `flow.rs` drives `VK_NV_optical_flow`. It is apart from the network and optional: never put it in the required extensions.
+- `infrastructure/vulkan/flow.rs` drives `VK_NV_optical_flow`. It is apart from the network and optional: never put it in the required extensions.
 - Its buffers are shared by two queue families, so no ownership is handed over. The vectors go from now to the past, in 1/32 of a pixel.
 
 ## Engine
@@ -22,4 +22,4 @@
 - Keep `LICENSE*` and `NOTICE*` under `vendor/`: packaging copies them from there.
 - Release builds compile the C++ on Ubuntu 22.04 (GCC 11).
 - `model::import` parses the user's DLL as data. Nothing may load or execute it.
-- The engine trusts the length of some tensors: `model/shape.rs` checks them all, at import and before a load. An update of the engine that changes the architecture changes that table.
+- The engine trusts the length of some tensors: `domain/shape.rs` checks them all, at import and before a load. An update of the engine that changes the architecture changes that table.

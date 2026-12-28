@@ -11,7 +11,7 @@ use std::{
 use anyhow::{Context, ensure};
 use serde::Deserialize;
 
-use super::weights::{Tensor, Weights};
+use crate::infrastructure::dll::weights::{Tensor, Weights};
 
 /// The engine reads tensors from offsets aligned to this.
 const ALIGNMENT: usize = 16;
