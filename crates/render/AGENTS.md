@@ -24,10 +24,11 @@
 ## Stability
 
 - `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. `neural.motion` sets how careful it is, and `off` gives vectors of zero. Without that hardware there is no stability, and no home made search replaces it.
-- `stability.rs` averages what the network changed, never the picture: the source goes through untouched, so nothing of it can trail. Giving the network its own past, as NVIDIA's runtime does, was measured with the same motion: on film it shimmers more and trails more, alone or added to the average.
+- Only what the network changed has a past, never the picture: the source goes through untouched, so nothing of it can trail.
+- Two methods. NVIDIA's gives the network its previous result, moved (`network_history.wgsl`): the loop of its runtime, with a seed that counts the frames of the shot, and 1 pass only. The other is the TAA of Intel on the change (`taa.wgsl`). On film TAA is steadier, faces included: the network redraws its detail at the slightest shift or recompression, which its own past does not cure.
 - It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.
-- Nothing detects a cut: the shader trusts the past pixel by pixel, where the moved picture matches the new one. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
-- What becomes of the change afterwards (`change.*`, in `blend.wgsl`) is not in `Recipe`: it applies once the change is averaged.
+- A cut empties the past of both (`cut.rs`): the last shot would haunt the network for some 30 frames, and TAA where the colours happen to match. Settings that change what the network draws must be in `Recipe`, or the old look lingers.
+- What becomes of the change afterwards (`change.*`, in `blend.wgsl`) is not in `Recipe`: it applies once the change is steady.
 
 ## Testing
 

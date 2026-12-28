@@ -28,6 +28,8 @@ pub(crate) struct Params {
     text_scale: f32,
     text_length: f32,
     stability: f32,
+    blend_scale: f32,
+    stability_tolerance: f32,
     lighten: f32,
     darken: f32,
     chroma: f32,
@@ -38,7 +40,6 @@ pub(crate) struct Params {
     grain_size: f32,
     grain_color: f32,
     vignette: f32,
-    _unused: [f32; 2],
     text: Glyphs,
 }
 
@@ -51,6 +52,7 @@ pub(crate) struct FrameContext<'a> {
     pub neural_stride: u32,
     /// How much of the past the network's change may keep. 0 when there is none.
     pub stability: f32,
+    pub blend_scale: f32,
     pub seed: u32,
     pub linear_target: bool,
 }
@@ -85,6 +87,8 @@ impl Params {
             text_scale: 0.0,
             text_length: 0.0,
             stability: context.stability,
+            blend_scale: context.blend_scale,
+            stability_tolerance: clipping(neural.stability_tolerance),
             lighten: change.lighten,
             darken: change.darken,
             chroma: change.chroma,
@@ -95,7 +99,6 @@ impl Params {
             grain_size: detail.grain_size,
             grain_color: detail.grain_color,
             vignette: detail.vignette,
-            _unused: [0.0; 2],
             text: Glyphs::zeroed(),
         }
     }
@@ -107,6 +110,12 @@ impl Params {
         self.text_scale = (target_height as f32 / 540.0).round().max(1.0);
         self
     }
+}
+
+/// The width of the clipping of `shaders/taa.wgsl`, in standard deviations. Intel goes from 0.75 to 2 for the edges of
+/// a game; what the network changes moves more than that from one frame to the next.
+fn clipping(tolerance: f32) -> f32 {
+    0.75 + 4.5 * tolerance
 }
 
 fn as_floats((width, height): Size) -> [f32; 2] {

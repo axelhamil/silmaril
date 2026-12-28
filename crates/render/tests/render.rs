@@ -2,22 +2,47 @@
 
 mod support;
 
+use std::ops::Deref;
 use std::path::PathBuf;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::{self, Model, Network};
 use silmaril_render::{Download, EngineState, Gpu, Renderer, graphics_cards};
 use silmaril_settings::{
     Block, Change, Color, Compare, Curve, Curves, Detail, Lut, LutInput, Mixer, MotionSearch, Neural, Order,
-    OutputSize, Primaries, Repeat, Settings, SourceHeight, SourceRange, Upscaler,
+    OutputSize, Primaries, Repeat, Settings, SourceHeight, SourceRange, StabilityMethod, Style, Upscaler,
 };
 
 use support::{FORMAT, Picture, create_target, download, upload};
 
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 
-fn open_gpu() -> Option<Gpu> {
+/// The driver of NVIDIA blocks for ever when one device builds a network while another one of the same process opens or
+/// builds a pipeline. The tests with a network run alone.
+static NETWORK: RwLock<()> = RwLock::new(());
+
+/// The GPU of a test without a network. The fields drop in this order.
+struct SharedGpu {
+    gpu: Gpu,
+    _turn: RwLockReadGuard<'static, ()>,
+}
+
+impl Deref for SharedGpu {
+    type Target = Gpu;
+
+    fn deref(&self) -> &Gpu {
+        &self.gpu
+    }
+}
+
+fn open_gpu() -> Option<SharedGpu> {
+    let turn = NETWORK.read().unwrap_or_else(PoisonError::into_inner);
+
+    Some(SharedGpu { gpu: new_gpu()?, _turn: turn })
+}
+
+fn new_gpu() -> Option<Gpu> {
     Gpu::new().inspect_err(|error| eprintln!("skipped, no GPU: {error:#}")).ok()
 }
 
@@ -246,15 +271,12 @@ fn a_smaller_output_is_stretched_to_the_screen() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Two instances of Vulkan cannot run a network at the same time in one process.
-static NETWORK: Mutex<()> = Mutex::new(());
-
 /// For the tests that need a network: `SILMARIL_MODELS` is the directory holding the imported ones.
-fn open_network() -> Option<(MutexGuard<'static, ()>, Gpu, Vec<Model>)> {
+fn open_network() -> Option<(RwLockWriteGuard<'static, ()>, Gpu, Vec<Model>)> {
     let root = std::env::var_os("SILMARIL_MODELS").map(PathBuf::from)?;
-    let turn = NETWORK.lock().unwrap_or_else(PoisonError::into_inner);
+    let turn = NETWORK.write().unwrap_or_else(PoisonError::into_inner);
 
-    Some((turn, open_gpu()?, model::find_all(&root)))
+    Some((turn, new_gpu()?, model::find_all(&root)))
 }
 
 #[test]
@@ -472,7 +494,8 @@ fn enhance_with(gpu: &Gpu, models: &[Model], neural: Neural, frames: &[Picture])
     };
 
     // Without history while the network is built, or the frames would follow this one.
-    renderer.set_settings(Settings { neural: Neural { stability: 0.0, ..Default::default() }, ..settings.clone() });
+    let alone = Neural { stability_method: StabilityMethod::Off, ..settings.neural.clone() };
+    renderer.set_settings(Settings { neural: alone, ..settings.clone() });
     while renderer.neural_state() != Some(EngineState::Running) {
         assert!(!matches!(renderer.neural_state(), Some(EngineState::Unavailable(_))));
         render(&mut renderer, &frames[0])?;
@@ -486,6 +509,10 @@ fn enhance_with(gpu: &Gpu, models: &[Model], neural: Neural, frames: &[Picture])
 fn mean_difference(one: &Picture, other: &Picture) -> f32 {
     let levels = one.pixels.as_flattened().iter().zip(other.pixels.as_flattened());
     levels.map(|(a, b)| f32::from(a.abs_diff(*b))).sum::<f32>() / one.pixels.len() as f32
+}
+
+fn nvidia() -> Neural {
+    Neural { stability_method: StabilityMethod::Nvidia, ..Default::default() }
 }
 
 #[test]
@@ -506,6 +533,90 @@ fn stability_calms_a_still_shot() -> anyhow::Result<()> {
     let (calmed, raw) = (shimmer(1.0)?, shimmer(0.0)?);
 
     assert!(calmed < raw * 0.6, "{calmed} against {raw}");
+    Ok(())
+}
+
+#[test]
+fn the_network_follows_its_own_past_with_one_pass_only() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let shot = [0, 1].map(noisy_shot);
+    let last = |method, passes| {
+        let neural = Neural { stability_method: method, passes, ..Default::default() };
+        anyhow::Ok(enhance_with(&gpu, &models, neural, &shot)?.pop())
+    };
+
+    assert!(last(StabilityMethod::Nvidia, 1)? != last(StabilityMethod::Off, 1)?);
+    assert!(last(StabilityMethod::Nvidia, 2)? == last(StabilityMethod::Off, 2)?);
+    Ok(())
+}
+
+#[test]
+fn the_strength_and_the_tolerance_change_what_the_past_weighs() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let shot = [0, 1, 2].map(noisy_shot);
+    let last = |stability, stability_tolerance| {
+        let neural = Neural { stability, stability_tolerance, ..Default::default() };
+        anyhow::Ok(enhance_with(&gpu, &models, neural, &shot)?.pop())
+    };
+    let usual = last(1.0, 0.5)?;
+
+    assert!(last(0.4, 0.5)? != usual);
+    assert!(last(1.0, 0.0)? != usual);
+    Ok(())
+}
+
+#[test]
+fn another_look_keeps_nothing_of_the_last_one() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let shot = noisy_shot(0);
+
+    for wanted in [nvidia(), Neural { stability: 1.0, ..Default::default() }] {
+        let settings = |style| Settings { neural: Neural { style, ..wanted.clone() }, ..neutral() };
+        let mut renderer = Renderer::new(&gpu, models.clone(), settings(Style::Bold), FORMAT)?;
+        let target = create_target(&gpu, CLIP.0, CLIP.1);
+        let frame = upload(&gpu, &shot);
+        while renderer.neural_state() != Some(EngineState::Running) {
+            renderer.render(&gpu, &frame, &target)?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        renderer.render(&gpu, &frame, &target)?;
+
+        renderer.set_settings(settings(Style::Standard));
+        renderer.render(&gpu, &frame, &target)?;
+
+        let alone = enhance_with(&gpu, &models, wanted, std::slice::from_ref(&shot))?;
+        assert!(download(&gpu, &target)? == alone[0]);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_pause_of_the_network_empties_its_past() -> anyhow::Result<()> {
+    let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
+    let frame = upload(&gpu, &noisy_shot(1));
+    let target = create_target(&gpu, CLIP.0, CLIP.1);
+
+    for wanted in [nvidia(), Neural::default()] {
+        let settings = |enabled| Settings { neural: Neural { enabled, ..wanted.clone() }, ..neutral() };
+        let mut renderer = Renderer::new(&gpu, models.clone(), settings(true), FORMAT)?;
+        for _ in 0..2 {
+            while renderer.neural_state() != Some(EngineState::Running) {
+                renderer.render(&gpu, &upload(&gpu, &noisy_shot(0)), &target)?;
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            renderer.render(&gpu, &frame, &target)?;
+            renderer.set_settings(settings(false));
+            renderer.render(&gpu, &frame, &target)?;
+            renderer.set_settings(settings(true));
+        }
+
+        while renderer.neural_state() != Some(EngineState::Running) {
+            renderer.render(&gpu, &frame, &target)?;
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let alone = enhance_with(&gpu, &models, wanted, &[noisy_shot(1)])?;
+        assert!(download(&gpu, &target)? == alone[0]);
+    }
     Ok(())
 }
 
@@ -556,6 +667,7 @@ fn the_motion_search_is_what_calms_a_moving_picture() -> anyhow::Result<()> {
 
 #[test]
 fn a_graphics_card_is_opened_by_a_part_of_its_name() -> anyhow::Result<()> {
+    let _turn = NETWORK.read().unwrap_or_else(PoisonError::into_inner);
     let Some(name) = graphics_cards().pop() else { return Ok(()) };
 
     let named = Gpu::open(None, &name.to_uppercase()[1..])?;
@@ -568,7 +680,7 @@ fn a_graphics_card_is_opened_by_a_part_of_its_name() -> anyhow::Result<()> {
 
 #[test]
 fn a_picture_comes_back_whole_from_the_gpu() -> anyhow::Result<()> {
-    let Ok(gpu) = Gpu::new() else { return Ok(()) };
+    let Some(gpu) = open_gpu() else { return Ok(()) };
     // A width whose rows are padded on their way back.
     let picture = pattern(33, 5);
 
@@ -605,10 +717,13 @@ fn a_new_shot_keeps_nothing_of_the_last_one() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let shot = pattern(CLIP.0, CLIP.1);
 
-    let after_a_cut = enhance(&gpu, &models, 1.0, &[noisy_shot(0), noisy_shot(1), shot.clone()])?;
-    let alone = enhance(&gpu, &models, 1.0, &[shot])?;
+    for neural in [nvidia(), Neural { stability: 1.0, ..Default::default() }] {
+        let frames = [noisy_shot(0), noisy_shot(1), shot.clone()];
+        let after_a_cut = enhance_with(&gpu, &models, neural.clone(), &frames)?;
+        let alone = enhance_with(&gpu, &models, neural, std::slice::from_ref(&shot))?;
 
-    assert!(after_a_cut[2] == alone[0]);
+        assert!(after_a_cut[2] == alone[0]);
+    }
     Ok(())
 }
 

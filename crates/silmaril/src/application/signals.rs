@@ -31,6 +31,8 @@ pub enum Signal {
     GraphicsCards(Vec<String>),
     /// DLSS 5 can never run on this computer, and why.
     NeuralUnsupported(String),
+    /// DLSS 5 runs, but nothing can steady it.
+    NoOpticalFlow,
 }
 
 pub type Emit = Arc<dyn Fn(Signal) + Send + Sync>;

@@ -53,6 +53,6 @@ impl GpuProbe for Desktop {
             Some("this system has no DLSS 5 engine".to_owned())
         };
 
-        Ok(GpuReport { name: gpu.adapter.get_info().name, neural_unavailable })
+        Ok(GpuReport { name: gpu.adapter.get_info().name, neural_unavailable, has_optical_flow: gpu.has_optical_flow })
     }
 }

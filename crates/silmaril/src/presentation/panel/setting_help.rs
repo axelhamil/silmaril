@@ -31,7 +31,7 @@ pub fn of_setting(key: SettingKey, state: &PanelState) -> Help {
 }
 
 pub fn of_option(key: SettingKey, option: &ChoiceOption, state: &PanelState) -> Help {
-    let own = state.machine.blocks_option(key, option.name).map(|obstacle| obstacle.detail.to_owned());
+    let own = state.machine.blocks_option(key, option.name, &state.settings).map(|obstacle| obstacle.detail.to_owned());
 
     Help {
         obstacle: state.machine.blocks(key, &state.settings).or(own),

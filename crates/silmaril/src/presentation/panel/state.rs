@@ -178,6 +178,7 @@ impl PanelState {
             Signal::PictureSaved(path) => self.notice = Some(Notice::Info(format!("Saved as {path}"))),
             Signal::GraphicsCards(cards) => self.machine.graphics_cards = cards,
             Signal::NeuralUnsupported(reason) => self.machine.neural_obstacle = Some(reason),
+            Signal::NoOpticalFlow => self.machine.lacks_optical_flow = true,
             Signal::SettingsChanged | Signal::PresetsChanged | Signal::LookChosen(_) => {}
         }
     }

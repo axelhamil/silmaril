@@ -171,7 +171,10 @@ impl Renderer {
         let engine = self.neural.advance(&self.passes, self.wanted);
         let stability = match &engine {
             Some(engine) => self.stability.follow(gpu, &self.settings, engine.key),
-            None => 0.0,
+            None => {
+                self.stability.forget();
+                0.0
+            }
         };
         let context = FrameContext {
             plan: &plan,
@@ -180,6 +183,7 @@ impl Renderer {
             rect,
             neural_stride: engine.as_ref().map_or(0, |engine| engine.stride),
             stability,
+            blend_scale: engine.as_ref().map_or(0.0, |engine| engine.blend_scale),
             seed: self.frames,
             linear_target: self.format.has_srgb_suffix(),
         };

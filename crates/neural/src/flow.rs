@@ -308,7 +308,10 @@ impl OpticalFlow {
 
     fn record_flow(&self) {
         let device = &self.handles.device;
-        let whole = vk::OpticalFlowExecuteInfoNV::default();
+        // The hints the hardware keeps from one search to the next outlive a cut, and make the same video come out
+        // different each time. On faces they find nothing better.
+        let alone = vk::OpticalFlowExecuteFlagsNV::DISABLE_TEMPORAL_HINTS;
+        let whole = vk::OpticalFlowExecuteInfoNV::default().flags(alone);
 
         // SAFETY: the command buffer is recording, and the session has all its images, in the general layout.
         unsafe {

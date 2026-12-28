@@ -102,7 +102,9 @@ Ils demandent [le modèle](model.fr.md).
 | `neural.style` | `standard`, `bold`, `cool` | `standard` | Lequel des 3 rendus appris par le réseau. `bold` a plus de contraste et des visages plus chauds, `cool` a des ombres plus profondes. Les deux s'éloignent beaucoup de l'original |
 | `neural.intensity` | 0 à 5 | 0.85 | Mélange vers l'image du réseau. Au-dessus de 1, ce que le réseau a changé est multiplié ; au-dessus de 2, les visages durcissent |
 | `neural.keep-colors` | 0 à 1 | 1 | Part de la teinte et de la saturation de la source à garder |
-| `neural.stability` | 0 à 1 | 0.8 | Moyenne dans le temps ce que le réseau change, pour que le détail ne scintille plus. 0 désactive. Utilise le flux optique matériel de la carte |
+| `neural.stability-method` | `nvidia`, `taa`, `off` | `taa` | Comment le détail du réseau reste le même d'une image à l'autre. `nvidia` donne au réseau sa propre image précédente, comme dans les jeux, avec 1 seule passe. `taa` applique un antialiasing temporel à ce que le réseau a changé, le long du mouvement de la vidéo : plus calme sur les films, et les visages changent moins. Les deux utilisent le flux optique matériel de la carte |
+| `neural.stability` | 0 à 1 | 0.9 | Pour `taa`, part du passé qui est gardée, pour que le détail ne scintille plus. 0 désactive |
+| `neural.stability-tolerance` | 0 à 1 | 0.5 | Pour `taa`, écart permis entre le passé et le présent avant que le passé soit abandonné. Plus haut est plus stable, plus bas suit plus vite les changements |
 | `neural.motion` | `off`, `fast`, `balanced`, `precise` | `balanced` | Le soin avec lequel `neural.stability` cherche où les choses sont allées. `off` ne calme que ce qui ne bouge pas |
 | `neural.passes` | 1 à 6 | 1 | Relance le réseau sur son propre résultat ; chaque passe coûte autant que la première |
 | `neural.size-limit` | `auto`, `source` | `auto` | Taille à laquelle le réseau travaille. `auto` suit la source jusqu'à 1080 lignes, et reste à 1080 lignes au-delà. `source` n'a pas de limite : presque 4 fois plus lent sur une vidéo 4K, ou après un agrandissement en 4K. L'image elle-même n'est jamais réduite |

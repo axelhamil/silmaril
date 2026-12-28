@@ -1,4 +1,4 @@
-use silmaril_settings::{Block, Settings, SizeLimit};
+use silmaril_settings::{Block, Settings, SizeLimit, StabilityMethod};
 
 use super::{session::SessionStatus, setting_catalog::SettingKey, step::Step};
 
@@ -15,6 +15,7 @@ fn waits_for(key: SettingKey, settings: &Settings) -> Option<&'static str> {
     use SettingKey as Key;
     let Settings { neural, repeat, detail, wheels, .. } = settings;
     let tells = |is_idle: bool, words| is_idle.then_some(words);
+    let is_taa = neural.stability_method == StabilityMethod::Taa;
 
     if key.definition().step == Step::Neural
         && ![Key::NeuralEnabled, Key::Intensity].contains(&key)
@@ -28,7 +29,9 @@ fn waits_for(key: SettingKey, settings: &Settings) -> Option<&'static str> {
         Key::EdgeThreshold => tells(detail.edge_smoothing == 0.0, "Edge smoothing is at 0%."),
         Key::DebandRange => tells(detail.deband == 0.0, "Deband is at 0%."),
         Key::GrainSize | Key::GrainColor => tells(detail.grain == 0.0, "Film grain is at 0%."),
-        Key::MotionSearch => tells(neural.stability == 0.0, "Stability is at 0%."),
+        Key::MotionSearch => tells(neural.stability_method == StabilityMethod::Off, "Stability method is off.")
+            .or(tells(is_taa && neural.stability == 0.0, "Stability is at 0%.")),
+        Key::StabilityTolerance => tells(is_taa && neural.stability == 0.0, "Stability is at 0%."),
         Key::ChangeChroma => tells(neural.keep_colors == 1.0, "Keep colors is at 100%."),
         Key::RepeatCustom => tells(neural.passes == 1, "there is only 1 pass."),
         Key::RepeatStyle | Key::RepeatLight | Key::RepeatTexture | Key::RepeatSkinTexture => {

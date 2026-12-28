@@ -333,14 +333,14 @@ impl BuiltIn {
                 ..Settings::default()
             },
             Self::PrimeVideo => Settings {
-                neural: Neural { intensity: 1.1, texture: 0.8, skin_texture: 0.4, stability: 0.9, ..full },
+                neural: Neural { intensity: 1.1, texture: 0.8, skin_texture: 0.4, ..full },
                 change: darkened(0.5),
                 detail: Detail { sharpness: 0.5, deband: 0.7, grain: 0.05, ..Detail::default() },
                 color: Color { shadows: 0.05, ..Color::default() },
                 ..Settings::default()
             },
             Self::DisneyPlus => Settings {
-                neural: Neural { intensity: 1.2, skin_texture: 0.4, stability: 0.9, ..full },
+                neural: Neural { intensity: 1.2, skin_texture: 0.4, ..full },
                 change: darkened(0.5),
                 detail: Detail { sharpness: 0.45, deband: 0.6, ..Detail::default() },
                 color: Color { vibrance: 0.12, ..Color::default() },
@@ -373,14 +373,14 @@ impl BuiltIn {
                 ..Settings::default()
             },
             Self::OldVideo => Settings {
-                neural: Neural { intensity: 1.15, skin_texture: 0.6, stability: 0.9, ..full },
+                neural: Neural { intensity: 1.15, skin_texture: 0.6, ..full },
                 change: darkened(0.6),
                 detail: Detail { sharpness: 0.4, deband: 0.8, grain: 0.08, ..Detail::default() },
                 color: Color { contrast: 0.06, vibrance: 0.18, ..Color::default() },
                 ..Settings::default()
             },
             Self::Maximum => Settings {
-                neural: Neural { intensity: 1.3, passes: 2, skin_texture: 0.8, stability: 0.9, ..full },
+                neural: Neural { intensity: 1.3, passes: 2, skin_texture: 0.8, ..full },
                 // The second pass adds detail, and leaves light and skin as the first one made them.
                 repeat: Repeat { custom: true, pass_light: 0.0, pass_skin_texture: 0.0, ..Repeat::default() },
                 change: darkened(0.5),

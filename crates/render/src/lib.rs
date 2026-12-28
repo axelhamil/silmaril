@@ -11,6 +11,7 @@
 //! `Processing::run`.
 
 mod anime4k;
+mod cut;
 mod download;
 mod engine;
 mod gpu;

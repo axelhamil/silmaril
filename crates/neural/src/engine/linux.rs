@@ -49,9 +49,11 @@ struct PassInfo {
 #[derive(Default)]
 struct PassLayout {
     input: u64,
+    history: u64,
     output: u64,
     full_width: u32,
     full_height: u32,
+    blend_scale: f32,
 }
 
 #[repr(C)]
@@ -142,12 +144,20 @@ impl Pass {
         vk::Buffer::from_raw(self.layout.input)
     }
 
+    pub fn history(&self) -> vk::Buffer {
+        vk::Buffer::from_raw(self.layout.history)
+    }
+
     pub fn output(&self) -> vk::Buffer {
         vk::Buffer::from_raw(self.layout.output)
     }
 
     pub fn full_size(&self) -> (u32, u32) {
         (self.layout.full_width, self.layout.full_height)
+    }
+
+    pub fn blend_scale(&self) -> f32 {
+        self.layout.blend_scale
     }
 
     /// # Safety

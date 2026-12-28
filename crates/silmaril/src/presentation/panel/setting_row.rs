@@ -263,7 +263,7 @@ fn choice(ui: &mut Ui, key: SettingKey, value: &mut dyn Choice, state: &PanelSta
     let cards: Vec<RadioCard<'_>> = options
         .iter()
         .map(|option| {
-            let obstacle = state.machine.blocks_option(key, option.name);
+            let obstacle = state.machine.blocks_option(key, option.name, &state.settings);
             RadioCard {
                 title: option.label,
                 description: obstacle.as_ref().map_or(option.summary, |obstacle| obstacle.short),

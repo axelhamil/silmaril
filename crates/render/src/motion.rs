@@ -22,9 +22,9 @@ impl MotionPasses {
     pub fn new(device: &wgpu::Device, passes: &Passes) -> Self {
         let input_layout = buffers_layout(device, wgpu::ShaderStages::COMPUTE, &[false]);
         Self {
-            show: passes.create_compute(device, "show_flow", shader!("motion"), &input_layout),
+            show: passes.create_compute(device, "show_flow", shader!("motion"), &[&input_layout]),
             input_layout,
-            vectors_layout: buffers_layout(device, wgpu::ShaderStages::FRAGMENT, &[true]),
+            vectors_layout: buffers_layout(device, wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE, &[true]),
         }
     }
 }

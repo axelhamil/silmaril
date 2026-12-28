@@ -16,6 +16,8 @@ pub struct Gpu {
     pub queue: wgpu::Queue,
     /// Why the neural pass cannot run on this device, `None` when it can.
     pub neural_unavailable: Option<String>,
+    /// Whether the motion of the picture can be found, without which nothing of the network is steadied.
+    pub has_optical_flow: bool,
 }
 
 impl Gpu {
@@ -41,7 +43,8 @@ impl Gpu {
         let (device, queue, neural_unavailable) = open_device(&adapter, neural_unavailable)?;
 
         log::info!("GPU: {}, neural pass: {neural_unavailable:?}", adapter.get_info().name);
-        Ok(Self { instance, adapter, device, queue, neural_unavailable })
+        let has_optical_flow = interop::has_flow(&device);
+        Ok(Self { instance, adapter, device, queue, neural_unavailable, has_optical_flow })
     }
 }
 

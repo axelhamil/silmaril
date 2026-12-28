@@ -2,7 +2,7 @@
 //! panel both read them here.
 
 use silmaril_settings::{
-    LutInput, MotionSearch, Network, OutputSize, SizeLimit, SourceRange, Style, Upscaler, VideoQuality,
+    LutInput, MotionSearch, Network, OutputSize, SizeLimit, SourceRange, StabilityMethod, Style, Upscaler, VideoQuality,
 };
 
 /// One option, as shown to the user.
@@ -216,6 +216,35 @@ choices!(Style {
     },
 });
 
+choices!(StabilityMethod {
+    Nvidia => ChoiceOption {
+        name: "nvidia",
+        label: "NVIDIA",
+        summary: "DLSS 5 remembers, as in games",
+        detail: "DLSS 5 sees its own previous picture and chooses what to keep of it. Made for games, which know how \
+                 everything moves. In a video that motion is a guess, so faces can change more than with TAA.",
+        cost: Some("About 1.3 ms"),
+        recommended: false,
+    },
+    Taa => ChoiceOption {
+        name: "taa",
+        label: "TAA",
+        summary: "Best for most videos",
+        detail: "Temporal antialiasing, on what DLSS 5 changed only. It follows the motion of the video, which itself \
+                 is never mixed over time, so it cannot blur or leave a trail.",
+        cost: Some("Light, 0.3 ms"),
+        recommended: true,
+    },
+    Off => ChoiceOption {
+        name: "off",
+        label: "Off",
+        summary: "To compare, it shimmers",
+        detail: "DLSS 5 draws each frame without knowing the others. Faces and textures change all the time.",
+        cost: Some("None"),
+        recommended: false,
+    },
+});
+
 choices!(SizeLimit {
     Auto => ChoiceOption {
         name: "auto",
@@ -343,6 +372,7 @@ mod tests {
         assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
         assert_names_match_the_file::<Style>();
+        assert_names_match_the_file::<StabilityMethod>();
         assert_names_match_the_file::<SizeLimit>();
         assert_names_match_the_file::<OutputSize>();
         assert_names_match_the_file::<SourceRange>();

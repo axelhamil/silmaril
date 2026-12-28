@@ -143,15 +143,23 @@ pub(crate) fn neural_handles(device: &wgpu::Device) -> Option<VulkanHandles> {
     })
 }
 
-/// The input and the output of `pass` as wgpu buffers. They must be dropped before it.
+/// The input, the history and the output of `pass` as wgpu buffers. They must be dropped before it.
 pub(crate) fn import_neural_buffers(
     device: &wgpu::Device,
     pass: &NeuralPass,
     size: (u32, u32),
-) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
+) -> anyhow::Result<[wgpu::Buffer; 3]> {
     let input = import_buffer(device, "neural input", pass.input(), size, NEURAL_BYTES)?;
+    let history = import_buffer(device, "neural history", pass.history(), size, NEURAL_BYTES)?;
     let output = import_buffer(device, "neural output", pass.output(), pass.full_size(), NEURAL_BYTES)?;
-    Ok((input, output))
+    Ok([input, history, output])
+}
+
+/// Whether the device was opened with the optical flow.
+pub(crate) fn has_flow(device: &wgpu::Device) -> bool {
+    // SAFETY: the extensions are only read, while the device is borrowed.
+    let hal = unsafe { device.as_hal::<Vulkan>() };
+    hal.is_some_and(|hal| hal.enabled_device_extensions().contains(&OpticalFlow::EXTENSION))
 }
 
 /// Only succeeds on a device opened with the neural extensions, on a GPU with the hardware for it.
@@ -202,13 +210,13 @@ fn import_buffer(
     let descriptor = wgpu::BufferDescriptor {
         label: Some(label),
         size: u64::from(width) * u64::from(height) * bytes,
-        usage: wgpu::BufferUsages::STORAGE,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     };
 
     // SAFETY: the engine owns the buffer and frees it after the wgpu one is dropped, hence the empty callback.
     let hal = unsafe { wgpu_hal::vulkan::Buffer::from_raw_externally_owned(raw, Box::new(|| {})) };
-    // SAFETY: the buffer comes from this device, is that large, and was created with the storage usage.
+    // SAFETY: the buffer comes from this device, is that large, and was created with these usages.
     Ok(unsafe { device.create_buffer_from_hal::<Vulkan>(hal, &descriptor) })
 }
 

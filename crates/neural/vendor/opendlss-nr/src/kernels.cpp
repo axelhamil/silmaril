@@ -489,8 +489,8 @@ struct OpsPush {
 };
 }  // namespace
 
-void Kernels::preprocessFromProxy(VkCommandBuffer commands, const vk::Buffer& proxy, Activation& features,
-                                  const PreprocessArgs& a) {
+void Kernels::preprocessFromProxy(VkCommandBuffer commands, const vk::Buffer& proxy, const vk::Buffer& history,
+                                  Activation& features, const PreprocessArgs& a) {
   check(features.format == Format::F32 && features.channels == 16 && features.rows == a.fullWidth * a.fullHeight,
         "preprocess output must be f32 [full][16]");
   struct Push {
@@ -500,6 +500,7 @@ void Kernels::preprocessFromProxy(VkCommandBuffer commands, const vk::Buffer& pr
          a.autoMask ? 1.0f : -1.0f, a.localTone, a.localStructure, a.skinStructure, a.style};
   const vk::Buffer* bindings[vk::kGenericBindings] = {};
   bindings[0] = &proxy;
+  bindings[1] = &history;
   bindings[7] = &features.buffer;
   dispatchLabel_ = "preprocess";
   dispatch(commands, pipeline("preprocess", {}, 0), bindings, &push, sizeof(push), (a.fullWidth + 7) / 8,

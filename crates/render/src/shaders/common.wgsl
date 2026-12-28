@@ -19,6 +19,10 @@ struct Params {
   text_scale: f32,
   text_length: f32,
   stability: f32,
+  // The most the network lets its own past weigh.
+  blend_scale: f32,
+  // How far the past may be from the present, in standard deviations.
+  stability_tolerance: f32,
   lighten: f32,
   darken: f32,
   chroma: f32,
@@ -30,8 +34,6 @@ struct Params {
   grain_size: f32,
   grain_color: f32,
   vignette: f32,
-  unused_1: f32,
-  unused_2: f32,
   // 5x6 glyphs, one per u32.
   text: array<vec4u, 16>,
 }

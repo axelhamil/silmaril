@@ -27,8 +27,12 @@ pub(crate) fn import_neural_buffers(
     _device: &wgpu::Device,
     _pass: &NeuralPass,
     _size: (u32, u32),
-) -> anyhow::Result<(wgpu::Buffer, wgpu::Buffer)> {
+) -> anyhow::Result<[wgpu::Buffer; 3]> {
     bail!("the neural pass is not supported on this platform")
+}
+
+pub(crate) fn has_flow(_device: &wgpu::Device) -> bool {
+    false
 }
 
 pub(crate) fn open_flow(

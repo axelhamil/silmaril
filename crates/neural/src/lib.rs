@@ -77,10 +77,22 @@ impl NeuralPass {
         self.pass.input()
     }
 
+    /// Storage buffer of the size of [`Self::input`]: the previous result of the network, moved to where things are now,
+    /// in RGB. Alpha is 0 where there is none, which is how the pass starts.
+    pub fn history(&self) -> vk::Buffer {
+        self.pass.history()
+    }
+
     /// Storage buffer to read after [`Self::run`]: `full_size().0 * full_size().1` RGBA `f32`, row major.
-    /// The enhanced colour is `clamp(input.rgb + output.rgb / 4, 0, 1)`; alpha is the temporal blend logit.
+    /// The enhanced colour is `clamp(input.rgb + output.rgb / 4, 0, 1)`; alpha is the temporal blend logit:
+    /// `clamp(sigmoid(alpha) * blend_scale, 0, 1)` is the share of [`Self::history`] to mix in.
     pub fn output(&self) -> vk::Buffer {
         self.pass.output()
+    }
+
+    /// The most the network lets its history weigh, learned.
+    pub fn blend_scale(&self) -> f32 {
+        self.pass.blend_scale()
     }
 
     /// Size of the padded field, whose width is the row stride of [`Self::output`].
