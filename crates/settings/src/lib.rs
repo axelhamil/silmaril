@@ -1,12 +1,12 @@
 //! Every setting of the picture, shared by the renderer, the command line and the control panel.
 
-mod choice;
 mod order;
 mod source_height;
 
+use std::ops::RangeInclusive;
+
 use serde::{Deserialize, Serialize};
 
-pub use choice::{Choice, ChoiceOption};
 pub use order::{Block, Order};
 pub use source_height::SourceHeight;
 
@@ -65,7 +65,7 @@ pub enum VideoQuality {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SizeLimit {
-    /// The source, or about 1080 lines when it has more.
+    /// The source, or [`Self::AUTO_LINES`] when it has more.
     #[default]
     Auto,
     /// The source, however large.
@@ -85,6 +85,11 @@ pub enum OutputSize {
     Lines1440,
     #[serde(rename = "1080")]
     Lines1080,
+}
+
+impl SizeLimit {
+    /// What [`Self::Auto`] brings the source down to: what a fast GPU holds at 60 frames per second.
+    pub const AUTO_LINES: u32 = 1080;
 }
 
 impl OutputSize {
@@ -127,23 +132,23 @@ pub struct Settings {
 pub struct Neural {
     pub enabled: bool,
     pub network: Network,
-    /// Blend towards the network's picture, 0..=1.
+    /// Blend towards the network's picture.
     pub intensity: f32,
-    /// How many times the network runs on its own result, 1..=4. Each pass costs as much as the first.
+    /// How many times the network runs on its own result. Each pass costs as much as the first.
     pub passes: u32,
     pub style: Style,
     pub size_limit: SizeLimit,
-    /// Share of `size_limit` the network works at, 0.25..=1. Lower is faster.
+    /// Share of `size_limit` the network works at. Lower is faster.
     pub work_scale: f32,
-    /// Conditioning of the network, -1..=1.
+    /// Conditioning of the network.
     pub light: f32,
-    /// Conditioning of the network, 0..=1.
+    /// Conditioning of the network.
     pub texture: f32,
-    /// Conditioning of the network on skin, 0..=1. Below 0, it follows `texture`.
+    /// Conditioning of the network on skin. Below 0, it follows `texture`.
     pub skin_texture: f32,
-    /// How much of the source's hue and saturation is kept, 0..=1. At 1 the network only changes detail and light.
+    /// How much of the source's hue and saturation is kept. At 1 the network only changes detail and light.
     pub keep_colors: f32,
-    /// How much the network's change is averaged over time, 0..=1, so that detail stops shimmering. 0 skips the passes.
+    /// How much the network's change is averaged over time, so that detail stops shimmering. 0 skips the passes.
     pub stability: f32,
 }
 
@@ -235,40 +240,83 @@ impl Default for Compare {
     }
 }
 
+impl Neural {
+    pub const INTENSITY: RangeInclusive<f32> = 0.0..=1.0;
+    pub const PASSES: RangeInclusive<u32> = 1..=4;
+    pub const WORK_SCALE: RangeInclusive<f32> = 0.25..=1.0;
+    pub const LIGHT: RangeInclusive<f32> = -1.0..=1.0;
+    pub const TEXTURE: RangeInclusive<f32> = 0.0..=1.0;
+    pub const SKIN_TEXTURE: RangeInclusive<f32> = -1.0..=1.0;
+    pub const KEEP_COLORS: RangeInclusive<f32> = 0.0..=1.0;
+    pub const STABILITY: RangeInclusive<f32> = 0.0..=1.0;
+}
+
+impl Detail {
+    /// Of every amount.
+    pub const AMOUNT: RangeInclusive<f32> = 0.0..=1.0;
+}
+
+impl Color {
+    /// Of every amount.
+    pub const AMOUNT: RangeInclusive<f32> = -1.0..=1.0;
+}
+
+impl Compare {
+    pub const POSITION: RangeInclusive<f32> = 0.0..=1.0;
+}
+
 impl Settings {
+    pub const FRAME_LIMIT: RangeInclusive<u32> = 10..=480;
+
     /// Brings every value back into its documented range, for what comes from a file or a command. NaN takes the default.
     pub fn sanitized(mut self) -> Self {
         let default = Self::default();
-        let fix = |value: &mut f32, min: f32, max: f32, default: f32| {
-            *value = if value.is_nan() { default } else { value.clamp(min, max) };
-        };
 
         self.source_height = self.source_height.sanitized();
-        self.frame_limit = self.frame_limit.map(|limit| limit.clamp(10, 480));
-        self.neural.passes = self.neural.passes.clamp(1, 4);
-
-        fix(&mut self.neural.intensity, 0.0, 1.0, default.neural.intensity);
-        fix(&mut self.neural.work_scale, 0.25, 1.0, default.neural.work_scale);
-        fix(&mut self.neural.light, -1.0, 1.0, default.neural.light);
-        fix(&mut self.neural.texture, 0.0, 1.0, default.neural.texture);
-        fix(&mut self.neural.skin_texture, -1.0, 1.0, default.neural.skin_texture);
-        fix(&mut self.neural.keep_colors, 0.0, 1.0, default.neural.keep_colors);
-        fix(&mut self.neural.stability, 0.0, 1.0, default.neural.stability);
-
-        fix(&mut self.detail.sharpness, 0.0, 1.0, default.detail.sharpness);
-        fix(&mut self.detail.denoise, 0.0, 1.0, 0.0);
-        fix(&mut self.detail.deband, 0.0, 1.0, 0.0);
-        fix(&mut self.detail.grain, 0.0, 1.0, 0.0);
-
-        fix(&mut self.color.brightness, -1.0, 1.0, 0.0);
-        fix(&mut self.color.contrast, -1.0, 1.0, 0.0);
-        fix(&mut self.color.saturation, -1.0, 1.0, 0.0);
-        fix(&mut self.color.vibrance, -1.0, 1.0, 0.0);
-        fix(&mut self.color.warmth, -1.0, 1.0, 0.0);
-        fix(&mut self.color.shadows, -1.0, 1.0, 0.0);
-
-        fix(&mut self.compare.position, 0.0, 1.0, 0.5);
+        self.frame_limit =
+            self.frame_limit.map(|limit| limit.clamp(*Self::FRAME_LIMIT.start(), *Self::FRAME_LIMIT.end()));
+        fix(&mut self.compare.position, Compare::POSITION, default.compare.position);
+        self.neural.sanitize(&default.neural);
+        self.detail.sanitize(&default.detail);
+        self.color.sanitize(&default.color);
 
         self
     }
+}
+
+impl Neural {
+    fn sanitize(&mut self, default: &Self) {
+        self.passes = self.passes.clamp(*Self::PASSES.start(), *Self::PASSES.end());
+        fix(&mut self.intensity, Self::INTENSITY, default.intensity);
+        fix(&mut self.work_scale, Self::WORK_SCALE, default.work_scale);
+        fix(&mut self.light, Self::LIGHT, default.light);
+        fix(&mut self.texture, Self::TEXTURE, default.texture);
+        fix(&mut self.skin_texture, Self::SKIN_TEXTURE, default.skin_texture);
+        fix(&mut self.keep_colors, Self::KEEP_COLORS, default.keep_colors);
+        fix(&mut self.stability, Self::STABILITY, default.stability);
+    }
+}
+
+impl Detail {
+    fn sanitize(&mut self, default: &Self) {
+        fix(&mut self.sharpness, Self::AMOUNT, default.sharpness);
+        fix(&mut self.denoise, Self::AMOUNT, default.denoise);
+        fix(&mut self.deband, Self::AMOUNT, default.deband);
+        fix(&mut self.grain, Self::AMOUNT, default.grain);
+    }
+}
+
+impl Color {
+    fn sanitize(&mut self, default: &Self) {
+        fix(&mut self.brightness, Self::AMOUNT, default.brightness);
+        fix(&mut self.contrast, Self::AMOUNT, default.contrast);
+        fix(&mut self.saturation, Self::AMOUNT, default.saturation);
+        fix(&mut self.vibrance, Self::AMOUNT, default.vibrance);
+        fix(&mut self.warmth, Self::AMOUNT, default.warmth);
+        fix(&mut self.shadows, Self::AMOUNT, default.shadows);
+    }
+}
+
+fn fix(value: &mut f32, range: RangeInclusive<f32>, default: f32) {
+    *value = if value.is_nan() { default } else { value.clamp(*range.start(), *range.end()) };
 }

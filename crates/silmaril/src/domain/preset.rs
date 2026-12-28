@@ -1,8 +1,8 @@
 use std::fmt;
 
-use silmaril_settings::{ChoiceOption, Color, Detail, Network, Neural, Order, Settings, SourceHeight, Upscaler};
+use silmaril_settings::{Color, Detail, Network, Neural, Order, Settings, SourceHeight, Upscaler};
 
-use super::cost::Cost;
+use super::{choice::ChoiceOption, cost::Cost};
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PresetError {

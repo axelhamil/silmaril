@@ -1,6 +1,8 @@
-use silmaril_settings::{Block, Choice, Order, Settings, Upscaler};
+use silmaril_settings::{Block, Order, Settings, Upscaler};
 
-use super::{chain_advice::is_neural_unlimited, cost::Cost, setting_catalog::SettingKey, setting_key::Slot};
+use super::{
+    chain_advice::is_neural_unlimited, choice::Choice, cost::Cost, setting_catalog::SettingKey, setting_key::Slot,
+};
 
 /// A stage in the life of a picture, with the settings that act there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

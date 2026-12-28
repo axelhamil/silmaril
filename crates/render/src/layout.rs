@@ -7,9 +7,6 @@ pub(crate) type Size = (u32, u32);
 /// The network needs a few blocks to look at.
 const SMALLEST_WORK: u32 = 64;
 
-/// Lines the network works on at most when it picks its size: what a fast GPU holds at 60 frames per second.
-const AUTO_LINES: u32 = 1080;
-
 /// Where the picture sits in the target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Rect {
@@ -40,7 +37,7 @@ pub(crate) fn work_size(source: Size, limit: SizeLimit, scale: f32) -> Size {
     // The short side, or a portrait video would get a third of what the same one gets on its side.
     let lines = source.0.min(source.1);
     let fitted = match limit {
-        SizeLimit::Auto if lines > AUTO_LINES => AUTO_LINES as f32 / lines as f32,
+        SizeLimit::Auto if lines > SizeLimit::AUTO_LINES => SizeLimit::AUTO_LINES as f32 / lines as f32,
         _ => 1.0,
     };
     let scale = fitted * scale;

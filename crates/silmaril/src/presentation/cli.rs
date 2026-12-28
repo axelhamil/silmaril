@@ -4,7 +4,6 @@ use std::{
 };
 
 use clap::{Parser, Subcommand};
-use silmaril_settings::Choice;
 
 use crate::{
     application::{
@@ -25,7 +24,7 @@ use crate::{
             update_setting::UpdateSetting,
         },
     },
-    domain::setting_key::SettingKey,
+    domain::{choice::Choice, setting_catalog::SettingKey},
 };
 
 /// Enhances the video playing in a window. Without a command, opens the control panel.

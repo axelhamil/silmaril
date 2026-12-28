@@ -2,9 +2,6 @@ use silmaril_settings::{Block, OutputSize, Settings, SizeLimit, Upscaler};
 
 use super::step::Step;
 
-/// Lines DLSS 5 brings the picture down to when its size limit is automatic.
-const AUTO_LINES: u32 = 1080;
-
 /// Why the place of `block` looks worse or costs more than it could. Any order still runs. `found` is the height of the
 /// video, once known.
 pub fn warning(block: Block, settings: &Settings, found: Option<u32>) -> Option<&'static str> {
@@ -38,7 +35,7 @@ fn neural_cost(settings: &Settings, found: Option<u32>) -> Option<&'static str> 
         return Some("Very slow here without a size limit.");
     }
 
-    let is_small = settings.source_height.lines(found).is_some_and(|height| height < AUTO_LINES);
+    let is_small = settings.source_height.lines(found).is_some_and(|height| height < SizeLimit::AUTO_LINES);
     let is_enlarged = settings.order.is_before(Block::Upscale, Block::Neural) && is_small;
     is_enlarged.then_some("Slower here: more pixels than the video.")
 }

@@ -1,6 +1,6 @@
-use silmaril_settings::{Choice, Network, Settings, Upscaler};
+use silmaril_settings::{Network, Settings, Upscaler};
 
-use super::{session::SessionStatus, setting_catalog::SettingKey, step::Step};
+use super::{choice::Choice, session::SessionStatus, setting_catalog::SettingKey, step::Step};
 
 /// What this computer brings to the steps that need NVIDIA.
 #[derive(Debug, Clone, Default, PartialEq)]

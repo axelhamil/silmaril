@@ -3,7 +3,7 @@
 use std::ops::RangeInclusive;
 
 use egui::{Response, Ui};
-use silmaril_settings::{Choice, Settings, SourceHeight};
+use silmaril_settings::{Settings, SourceHeight};
 
 use super::{
     kit::{
@@ -20,6 +20,7 @@ use super::{
     theme::{self, Weight},
 };
 use crate::domain::{
+    choice::Choice,
     setting_catalog::SettingKey,
     setting_key::{Scale, Slot},
     step::found_words,

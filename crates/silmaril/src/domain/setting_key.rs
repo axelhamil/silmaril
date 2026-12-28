@@ -1,9 +1,8 @@
 use std::ops::RangeInclusive;
 
-use silmaril_settings::{Block, Choice, Order, Settings, SourceHeight};
+use silmaril_settings::{Block, Order, Settings, SourceHeight};
 
-pub use super::setting_catalog::SettingKey;
-use super::step::Step;
+use super::{choice::Choice, setting_catalog::SettingKey, step::Step};
 
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum SettingError {

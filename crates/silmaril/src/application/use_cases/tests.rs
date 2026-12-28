@@ -25,11 +25,7 @@ use crate::{
         error::AppError,
         ports::{VideoPackage, Window},
     },
-    domain::{
-        preset::PresetError,
-        session::WindowChoice,
-        setting_key::{SettingError, SettingKey},
-    },
+    domain::{preset::PresetError, session::WindowChoice, setting_catalog::SettingKey, setting_key::SettingError},
 };
 
 fn sharpened(sharpness: f32) -> Settings {

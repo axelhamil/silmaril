@@ -1,6 +1,6 @@
 use crate::{
     application::{error::AppResult, services::live_settings::LiveSettings},
-    domain::setting_key::SettingKey,
+    domain::setting_catalog::SettingKey,
 };
 
 pub struct UpdateSetting {

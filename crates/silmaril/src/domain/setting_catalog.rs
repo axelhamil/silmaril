@@ -1,9 +1,7 @@
 //! Every setting, defined once: its name, its place, its values and its words. The command line and the panel both read
 //! this list. To add a setting, add its field in `silmaril-settings` and its entry here.
 
-use std::ops::RangeInclusive;
-
-use silmaril_settings::Settings;
+use silmaril_settings::{Color, Compare, Detail, Neural, Settings};
 
 use super::{
     setting_key::{Scale, Slot},
@@ -27,9 +25,6 @@ pub struct Setting {
     pub cost: &'static str,
     pub recommended: &'static str,
 }
-
-const UNIT: RangeInclusive<f32> = 0.0..=1.0;
-const SIGNED: RangeInclusive<f32> = -1.0..=1.0;
 
 const HEIGHTS: Scale = Scale { none: "As shown", unit: "p", usual: &[480, 720, 1080, 1440, 2160] };
 const FRAME_RATES: Scale = Scale { none: "No limit", unit: " fps", usual: &[24, 30, 60, 120] };
@@ -82,7 +77,7 @@ catalog! {
     ComparePosition => Setting {
         name: "compare.position",
         step: Step::View,
-        slot: |settings| Slot::Amount(&mut settings.compare.position, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.compare.position, Compare::POSITION),
         label: "Split position",
         hint: "Where the original ends and the result begins.",
         more: "The line goes right: more of the original.",
@@ -120,7 +115,7 @@ catalog! {
     FrameLimit => Setting {
         name: "frame-limit",
         step: Step::Source,
-        slot: |settings| Slot::Limit(&mut settings.frame_limit, 10..=480, &FRAME_RATES),
+        slot: |settings| Slot::Limit(&mut settings.frame_limit, Settings::FRAME_LIMIT, &FRAME_RATES),
         label: "Frame limit",
         hint: "How many frames per second are enhanced at most. The others are skipped.",
         more: "Smoother motion, up to the frame rate of the video.",
@@ -132,7 +127,7 @@ catalog! {
     Denoise => Setting {
         name: "detail.denoise",
         step: Step::Denoise,
-        slot: |settings| Slot::Amount(&mut settings.detail.denoise, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.detail.denoise, Detail::AMOUNT),
         label: "Denoise",
         hint: "Removes the dirt left by compression: blocks, and dots that dance around edges.",
         more: "A cleaner picture. Too much makes skin look like wax.",
@@ -192,7 +187,7 @@ catalog! {
     Intensity => Setting {
         name: "neural.intensity",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.intensity, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.neural.intensity, Neural::INTENSITY),
         label: "Intensity",
         hint: "How much of the DLSS 5 picture is mixed with the original.",
         more: "A stronger effect. Faces can start to look unreal.",
@@ -204,7 +199,7 @@ catalog! {
     KeepColors => Setting {
         name: "neural.keep-colors",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.keep_colors, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.neural.keep_colors, Neural::KEEP_COLORS),
         label: "Keep colors",
         hint: "Keeps the colors of the video, so that DLSS 5 only changes detail and light.",
         more: "Faithful colors.",
@@ -216,7 +211,7 @@ catalog! {
     Stability => Setting {
         name: "neural.stability",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.stability, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.neural.stability, Neural::STABILITY),
         label: "Stability",
         hint: "Calms the detail DLSS 5 adds, which would shimmer from one frame to the next.",
         more: "Steadier detail.",
@@ -228,7 +223,7 @@ catalog! {
     Light => Setting {
         name: "neural.light",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.light, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.neural.light, Neural::LIGHT),
         label: "Light",
         hint: "How much DLSS 5 changes the light of small areas.",
         more: "More depth between light and shadow.",
@@ -240,7 +235,7 @@ catalog! {
     Texture => Setting {
         name: "neural.texture",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.texture, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.neural.texture, Neural::TEXTURE),
         label: "Texture",
         hint: "How much fine detail DLSS 5 adds, on fabric, walls or leaves.",
         more: "More texture.",
@@ -252,7 +247,7 @@ catalog! {
     SkinTexture => Setting {
         name: "neural.skin-texture",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.skin_texture, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.neural.skin_texture, Neural::SKIN_TEXTURE),
         label: "Skin texture",
         hint: "How much fine detail DLSS 5 adds on skin. Below 0%, skin follows Texture.",
         more: "Pores and wrinkles stand out.",
@@ -276,7 +271,7 @@ catalog! {
     WorkScale => Setting {
         name: "neural.work-scale",
         step: Step::Neural,
-        slot: |settings| Slot::Amount(&mut settings.neural.work_scale, 0.25..=1.0),
+        slot: |settings| Slot::Amount(&mut settings.neural.work_scale, Neural::WORK_SCALE),
         label: "Work scale",
         hint: "Size of the picture given to DLSS 5, compared with its size limit.",
         more: "Finer detail.",
@@ -288,7 +283,7 @@ catalog! {
     Passes => Setting {
         name: "neural.passes",
         step: Step::Neural,
-        slot: |settings| Slot::Count(&mut settings.neural.passes, 1..=4),
+        slot: |settings| Slot::Count(&mut settings.neural.passes, Neural::PASSES),
         label: "Passes",
         hint: "Runs DLSS 5 again on its own result.",
         more: "A stronger effect, that quickly looks unreal.",
@@ -300,7 +295,7 @@ catalog! {
     Deband => Setting {
         name: "detail.deband",
         step: Step::Deband,
-        slot: |settings| Slot::Amount(&mut settings.detail.deband, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.detail.deband, Detail::AMOUNT),
         label: "Deband",
         hint: "Hides the stripes in skies and dark scenes, where the color should change smoothly.",
         more: "Smoother skies. Too much can erase faint texture.",
@@ -348,7 +343,7 @@ catalog! {
     Sharpness => Setting {
         name: "detail.sharpness",
         step: Step::Sharpness,
-        slot: |settings| Slot::Amount(&mut settings.detail.sharpness, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.detail.sharpness, Detail::AMOUNT),
         label: "Sharpness",
         hint: "Makes edges and texture crisper.",
         more: "Crisper. Too much draws bright lines around edges.",
@@ -360,7 +355,7 @@ catalog! {
     Brightness => Setting {
         name: "color.brightness",
         step: Step::Color,
-        slot: |settings| Slot::Amount(&mut settings.color.brightness, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.color.brightness, Color::AMOUNT),
         label: "Brightness",
         hint: "Lightens or darkens the whole picture.",
         more: "A lighter picture. Bright areas can turn white.",
@@ -372,7 +367,7 @@ catalog! {
     Contrast => Setting {
         name: "color.contrast",
         step: Step::Color,
-        slot: |settings| Slot::Amount(&mut settings.color.contrast, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.color.contrast, Color::AMOUNT),
         label: "Contrast",
         hint: "Sets how far apart dark and light areas are.",
         more: "A punchier picture.",
@@ -384,7 +379,7 @@ catalog! {
     Saturation => Setting {
         name: "color.saturation",
         step: Step::Color,
-        slot: |settings| Slot::Amount(&mut settings.color.saturation, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.color.saturation, Color::AMOUNT),
         label: "Saturation",
         hint: "Strengthens or weakens every color.",
         more: "Stronger colors. Skin quickly turns orange.",
@@ -396,7 +391,7 @@ catalog! {
     Vibrance => Setting {
         name: "color.vibrance",
         step: Step::Color,
-        slot: |settings| Slot::Amount(&mut settings.color.vibrance, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.color.vibrance, Color::AMOUNT),
         label: "Vibrance",
         hint: "Strengthens the dull colors only, and spares skin.",
         more: "Livelier skies and landscapes.",
@@ -408,7 +403,7 @@ catalog! {
     Warmth => Setting {
         name: "color.warmth",
         step: Step::Color,
-        slot: |settings| Slot::Amount(&mut settings.color.warmth, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.color.warmth, Color::AMOUNT),
         label: "Warmth",
         hint: "Pulls the picture towards orange or towards blue.",
         more: "Warmer, like the evening sun.",
@@ -420,7 +415,7 @@ catalog! {
     Shadows => Setting {
         name: "color.shadows",
         step: Step::Color,
-        slot: |settings| Slot::Amount(&mut settings.color.shadows, SIGNED),
+        slot: |settings| Slot::Amount(&mut settings.color.shadows, Color::AMOUNT),
         label: "Shadows",
         hint: "Changes the dark areas only.",
         more: "Shows what hides in the dark. Noise can show too.",
@@ -432,7 +427,7 @@ catalog! {
     Grain => Setting {
         name: "detail.grain",
         step: Step::Output,
-        slot: |settings| Slot::Amount(&mut settings.detail.grain, UNIT),
+        slot: |settings| Slot::Amount(&mut settings.detail.grain, Detail::AMOUNT),
         label: "Film grain",
         hint: "Adds the fine grain of film, which makes areas that are too smooth look natural.",
         more: "A visible grain, like an old film.",

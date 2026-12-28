@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
-use silmaril_settings::Choice;
-
-use crate::application::ports::{
-    GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
+use crate::{
+    application::ports::{
+        GpuProbe, ModelRepository, PresetRepository, SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
+    },
+    domain::choice::Choice,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

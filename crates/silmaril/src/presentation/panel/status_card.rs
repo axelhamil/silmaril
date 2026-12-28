@@ -14,13 +14,13 @@ use super::{
     theme::{self, Weight, color, height, radius},
 };
 use crate::domain::{
+    choice::Choice,
     frame_budget::{FrameBudget, Verdict},
     machine::NeuralStanding,
     session::{Phase, SessionStatus},
     setting_catalog::SettingKey,
     view_mode::ViewMode,
 };
-use silmaril_settings::Choice;
 
 /// Under that width, some messages take two lines: the height is kept for all, so that nothing moves.
 const ONE_LINE: f32 = 460.0;

@@ -1,7 +1,7 @@
 //! The settings, step by step, in the order the picture goes through them.
 
 use egui::{Align, Key, Label, Layout, Modifiers, Ui, vec2};
-use silmaril_settings::{Choice, Network};
+use silmaril_settings::Network;
 
 use super::{
     kit::{
@@ -16,7 +16,7 @@ use super::{
     theme::{self, Weight},
 };
 use crate::domain::{
-    chain_advice, cost::Cost, machine::NeuralStanding, session::StepTime, setting_catalog::SettingKey,
+    chain_advice, choice::Choice, cost::Cost, machine::NeuralStanding, session::StepTime, setting_catalog::SettingKey,
     setting_key::Slot, setting_search::search, step::Step,
 };
 

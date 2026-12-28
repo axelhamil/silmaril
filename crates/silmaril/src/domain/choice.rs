@@ -1,7 +1,7 @@
-//! The settings that take one value out of a list, with the words that explain each option. The command line, the panel
-//! and the documentation all read them here.
+//! The settings that take one value out of a list, with the words that explain each option. The command line and the
+//! panel both read them here.
 
-use crate::{Network, OutputSize, SizeLimit, Style, Upscaler, VideoQuality};
+use silmaril_settings::{Network, OutputSize, SizeLimit, Style, Upscaler, VideoQuality};
 
 /// One option, as shown to the user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
