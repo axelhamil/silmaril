@@ -282,6 +282,7 @@ fn a_failed_download_can_be_tried_again() {
 #[test]
 fn once_installed_rtx_video_can_be_chosen_then_tuned() {
     let mut state = offered();
+    state.settings.upscaler = Upscaler::Fsr;
     state.receive(Signal::RtxVideoInstalled);
     assert_eq!(state.machine.rtx_video, RtxVideoPackage::Installed);
     let mut harness = open(420.0, state);

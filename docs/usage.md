@@ -65,7 +65,7 @@ Change them in the control panel, on the command line or in the settings file. T
 | --- | --- | --- | --- |
 | `enabled` | `on`, `off` | `on` | `off` shows the capture untouched |
 | `source-height` | `none`, 144 to 4320 | 1080 | Height the picture is brought down to first: set the real height of the video. `none` keeps the capture as it is |
-| `upscaler` | `fsr`, `bilinear`, `rtx-video` | `fsr` | `bilinear` is there to compare. [`rtx-video`](rtx-video.md) needs NVIDIA's package |
+| `upscaler` | `fsr`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.md) needs NVIDIA's package: without it, `fsr` stands in. `bilinear` is there to compare |
 | `rtx-video-quality` | `low`, `medium`, `high`, `ultra`, `clean` | `high` | Network of RTX Video. `clean` is for sources without compression artifacts |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
 

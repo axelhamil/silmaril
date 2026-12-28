@@ -82,7 +82,7 @@ For my taste, DLSS 5 adds far more than it takes away. The art direction is resp
 
 It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
-<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %. The **Old CGI** preset gives you exactly these. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
+<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %, enlarged by FSR 1. The **Old CGI** preset comes closest: it uses RTX Video once installed, and steadies the detail. The bar sweeps over a single still frame: the original is on its left, Silmaril on its right. Pictures cropped, titles and rights holders in the [credits](#credits).</sub>
 
 ## What it does
 
@@ -90,7 +90,7 @@ It is a matter of taste, and everything can be set in the app. DLSS 5 also rewor
 - **Out of the way.** The overlay lets clicks and keys through: you keep using the window below.
 - **FSR 1 and sharpening**, on any Vulkan GPU and on macOS. No model needed.
 - **DLSS 5**, optional, on an NVIDIA RTX 40 or newer under Linux, with [a model you supply](#the-dlss-5-model).
-- **RTX Video**, optional, NVIDIA's upscaler for compressed video, on an RTX card under Linux. [One command](docs/rtx-video.md) installs it from NVIDIA.
+- **RTX Video**, optional, NVIDIA's upscaler for compressed video, on an RTX card under Linux. Every preset uses it once installed. [One command](docs/rtx-video.md) installs it from NVIDIA.
 - **Clean up and colours.** Compression noise, jagged edges, banding, grain, contrast, warmth, and a split view to compare with the original.
 
 It is made for video, not for games.

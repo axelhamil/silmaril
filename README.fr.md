@@ -82,7 +82,7 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
-<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. Le préréglage **Old CGI** donne exactement ceux-là. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
+<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %, agrandi par FSR 1. Le préréglage **Old CGI** s'en approche le plus : il utilise RTX Video une fois installé, et stabilise le détail. La barre balaie une seule image fixe : l'original est à sa gauche, Silmaril à sa droite. Images recadrées, titres et ayants droit dans les [crédits](#crédits).</sub>
 
 ## Ce qu'il fait
 
@@ -90,7 +90,7 @@ C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille a
 - **Sans gêner.** La surcouche laisse passer les clics et les touches : vous continuez à utiliser la fenêtre du dessous.
 - **FSR 1 et netteté**, sur toute carte graphique Vulkan et sous macOS. Aucun modèle requis.
 - **DLSS 5**, facultatif, sur une NVIDIA RTX 40 ou plus récente sous Linux, avec [un modèle que vous fournissez](#le-modèle-dlss-5).
-- **RTX Video**, facultatif, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. [Une commande](docs/rtx-video.fr.md) l'installe depuis NVIDIA.
+- **RTX Video**, facultatif, l'agrandisseur de NVIDIA pour la vidéo compressée, sur une carte RTX sous Linux. Tous les préréglages s'en servent une fois installé. [Une commande](docs/rtx-video.fr.md) l'installe depuis NVIDIA.
 - **Nettoyage et couleurs.** Bruit de compression, bords en escalier, dégradés en bandes, grain, contraste, chaleur, et une vue partagée pour comparer avec l'original.
 
 Il est fait pour la vidéo, pas pour les jeux.

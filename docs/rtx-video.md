@@ -2,7 +2,7 @@
 
 [Français](rtx-video.fr.md)
 
-RTX Video Super Resolution is NVIDIA's upscaler for video. It can take the place of FSR 1: it enlarges the picture with a neural network that was trained on compressed video, and removes compression artifacts at the same time. It is optional, and FSR 1 stays the default.
+RTX Video Super Resolution is NVIDIA's upscaler for video. It can take the place of FSR 1: it enlarges the picture with a neural network that was trained on compressed video, and removes compression artifacts at the same time. It is the default and used by every preset once its package is installed. Without it, FSR 1 does the job.
 
 ## What you need
 

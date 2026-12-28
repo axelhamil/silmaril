@@ -2,7 +2,7 @@
 
 [English](rtx-video.md)
 
-RTX Video Super Resolution est l'agrandisseur de NVIDIA pour la vidéo. Il peut prendre la place de FSR 1 : il agrandit l'image avec un réseau de neurones entraîné sur de la vidéo compressée, et retire en même temps les défauts de compression. Il est facultatif, et FSR 1 reste le choix par défaut.
+RTX Video Super Resolution est l'agrandisseur de NVIDIA pour la vidéo. Il peut prendre la place de FSR 1 : il agrandit l'image avec un réseau de neurones entraîné sur de la vidéo compressée, et retire en même temps les défauts de compression. C'est le choix par défaut, et celui de tous les préréglages, une fois son paquet installé. Sans lui, FSR 1 fait le travail.
 
 ## Ce qu'il vous faut
 

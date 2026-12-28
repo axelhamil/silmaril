@@ -56,10 +56,10 @@ choices!(Upscaler {
     Fsr => ChoiceOption {
         name: "fsr",
         label: "FSR 1",
-        summary: "Best for films and live streams",
-        detail: "Redraws clean edges from the pixels around them. Works on any graphics card.",
+        summary: "For any graphics card",
+        detail: "Redraws clean edges from the pixels around them. It also takes over when RTX Video cannot run.",
         cost: Some("Light, 0.2 ms"),
-        recommended: true,
+        recommended: false,
     },
     Bilinear => ChoiceOption {
         name: "bilinear",
@@ -72,11 +72,11 @@ choices!(Upscaler {
     RtxVideo => ChoiceOption {
         name: "rtx-video",
         label: "RTX Video",
-        summary: "Best for compressed video",
+        summary: "Best for most videos",
         detail: "A network from NVIDIA removes compression artifacts while it enlarges. Needs Linux, an RTX card and \
                  a package from NVIDIA.",
         cost: Some("Varies with its quality"),
-        recommended: false,
+        recommended: true,
     },
 });
 

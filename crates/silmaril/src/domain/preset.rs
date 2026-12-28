@@ -166,7 +166,7 @@ impl BuiltIn {
         }
     }
 
-    /// DLSS 5 makes the difference: the other steps are light in every preset.
+    /// DLSS 5 makes the difference between presets: the upscaler is the same in all of them.
     pub fn cost(self) -> Cost {
         Cost::of_neural(&self.look().0)
     }
@@ -179,7 +179,7 @@ impl BuiltIn {
             _ => current.source_height,
         };
 
-        Settings { source_height, upscaler: Upscaler::Fsr, neural, detail, color, ..current.clone() }
+        Settings { source_height, upscaler: Upscaler::RtxVideo, neural, detail, color, ..current.clone() }
     }
 
     fn look(self) -> (Neural, Detail, Color) {

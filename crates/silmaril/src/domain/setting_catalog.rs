@@ -303,9 +303,9 @@ catalog! {
         hint: "How the picture grows from the size of the video to the size of your screen.",
         more: "",
         less: "",
-        when: "Take RTX Video for a compressed video, on an RTX card. Bilinear is there to compare.",
+        when: "Take FSR 1 if frames take too long. Bilinear is there to compare.",
         cost: "See each method.",
-        recommended: "FSR 1",
+        recommended: "RTX Video, or FSR 1 without an RTX card",
     },
     RtxVideoQuality => Setting {
         name: "rtx-video-quality",

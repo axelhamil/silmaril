@@ -33,11 +33,11 @@ pub enum Network {
 #[serde(rename_all = "kebab-case")]
 pub enum Upscaler {
     /// FSR 1 EASU.
-    #[default]
     Fsr,
     /// Plain bilinear, to compare.
     Bilinear,
     /// NVIDIA RTX Video Super Resolution, from the package the user installed. FSR 1 stands in when it cannot run.
+    #[default]
     RtxVideo,
 }
 
