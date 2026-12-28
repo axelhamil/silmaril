@@ -122,14 +122,6 @@ choices!(VideoQuality {
         cost: Some("High"),
         recommended: false,
     },
-    Clean => ChoiceOption {
-        name: "clean",
-        label: "Clean source",
-        summary: "The sharpest, removes no artifact",
-        detail: "Only for a source with a high bitrate: it sharpens compression artifacts along with the detail.",
-        cost: Some("The highest"),
-        recommended: false,
-    },
 });
 
 choices!(Network {

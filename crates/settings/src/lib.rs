@@ -57,8 +57,6 @@ pub enum VideoQuality {
     #[default]
     High,
     Ultra,
-    /// For a source without compression artifacts, which it does not look for.
-    Clean,
 }
 
 /// What the network's work scale is a share of.

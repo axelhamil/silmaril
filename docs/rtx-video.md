@@ -36,11 +36,10 @@ The control panel does the same: open **Upscale** in the fine tuning, press **In
 | `medium` | a little cleaner than `low` |
 | `high` (default) | the best balance on compressed video |
 | `ultra` | the largest network: a little more fine detail, for much more work |
-| `clean` | a source with a high bitrate only: the sharpest, but it removes no artifact |
 
 Turn on `show-stats` to see what it costs on your card.
 
-- When the video already has the size of the screen, every level but `clean` still runs, to remove artifacts. FSR 1 has nothing to do there.
+- When the video already has the size of the screen, every level still runs, to remove artifacts. FSR 1 has nothing to do there.
 - `detail.denoise` does a similar job before the upscale. Leave it at 0 with RTX Video, unless the source is very noisy.
 - With DLSS 5 on, the network works first, at the size of the video, and RTX Video enlarges its result.
 

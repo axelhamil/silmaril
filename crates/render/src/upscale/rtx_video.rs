@@ -130,7 +130,7 @@ impl Upscale for RtxVideo {
     }
 
     fn cleans_at_same_size(&self) -> bool {
-        self.quality != VideoQuality::Clean
+        true
     }
 
     fn is_busy(&self) -> bool {

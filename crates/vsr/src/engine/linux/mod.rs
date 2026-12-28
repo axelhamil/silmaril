@@ -89,7 +89,6 @@ fn level(quality: VideoQuality) -> u32 {
         VideoQuality::Medium => 2,
         VideoQuality::High => 3,
         VideoQuality::Ultra => 4,
-        VideoQuality::Clean => 19,
     }
 }
 

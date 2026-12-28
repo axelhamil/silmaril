@@ -324,7 +324,7 @@ catalog! {
         hint: "Which network of RTX Video enlarges and cleans the picture.",
         more: "",
         less: "",
-        when: "Go down when frames take too long. Take Clean source only for a video with a high bitrate.",
+        when: "Go down when frames take too long.",
         cost: "Each level takes more time than the one before. Watch the time per frame at the top.",
         recommended: "High",
     },

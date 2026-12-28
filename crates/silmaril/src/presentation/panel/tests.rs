@@ -302,16 +302,16 @@ fn once_installed_rtx_video_can_be_chosen_then_tuned() {
     state.receive(Signal::RtxVideoInstalled);
     assert_eq!(state.machine.rtx_video, RtxVideoPackage::Installed);
     let mut harness = open(420.0, state);
-    let quality = harness.get_by_role_and_label(Role::RadioButton, "Clean source");
+    let quality = harness.get_by_role_and_label(Role::RadioButton, "Ultra");
     assert!(quality.accesskit_node().description().is_some_and(|text| text.contains("Choose RTX Video")));
 
     harness.get_by_role_and_label(Role::RadioButton, "RTX Video").click();
     harness.run();
-    harness.get_by_role_and_label(Role::RadioButton, "Clean source").click();
+    harness.get_by_role_and_label(Role::RadioButton, "Ultra").click();
     harness.run();
 
     let settings = &harness.state().state.settings;
-    assert_eq!((settings.upscaler, settings.rtx_video_quality), (Upscaler::RtxVideo, VideoQuality::Clean));
+    assert_eq!((settings.upscaler, settings.rtx_video_quality), (Upscaler::RtxVideo, VideoQuality::Ultra));
 }
 
 #[test]

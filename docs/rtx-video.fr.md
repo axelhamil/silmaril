@@ -36,11 +36,10 @@ Le panneau fait la même chose : ouvrez **Upscale** dans les réglages fins, cli
 | `medium` | un peu plus propre que `low` |
 | `high` (par défaut) | le meilleur équilibre sur une vidéo compressée |
 | `ultra` | le plus grand réseau : un peu plus de détail fin, pour beaucoup plus de travail |
-| `clean` | une source à haut débit seulement : le plus net, mais il ne retire aucun défaut |
 
 Activez `show-stats` pour voir ce qu'il coûte sur votre carte.
 
-- Quand la vidéo a déjà la taille de l'écran, tous les niveaux sauf `clean` tournent quand même, pour retirer les défauts. FSR 1 n'a rien à y faire.
+- Quand la vidéo a déjà la taille de l'écran, tous les niveaux tournent quand même, pour retirer les défauts. FSR 1 n'a rien à y faire.
 - `detail.denoise` fait un travail proche avant l'agrandissement. Laissez-le à 0 avec RTX Video, sauf pour une source très bruitée.
 - Avec DLSS 5, le réseau travaille d'abord, à la taille de la vidéo, et RTX Video agrandit son résultat.
 
