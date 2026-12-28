@@ -38,10 +38,6 @@ impl Block {
     }
 
     pub fn named(name: &str) -> Option<Self> {
-        // What the block was called while it also removed noise.
-        if name == "denoise" {
-            return Some(Self::Edges);
-        }
         Self::ALL.into_iter().find(|block| block.name() == name)
     }
 }
@@ -58,7 +54,7 @@ impl Default for Order {
 
 impl Order {
     /// Keeps the order of `blocks`. A repeated one counts once, and a missing one goes back after all those it follows
-    /// by default: a list written before a block existed still loads, and sharpness never slips before DLSS 5.
+    /// by default: a short list is enough, and sharpness never slips before DLSS 5.
     pub fn repaired(blocks: impl IntoIterator<Item = Block>) -> Self {
         let mut order: Vec<Block> = Vec::with_capacity(Block::ALL.len());
         for block in blocks {
@@ -109,7 +105,7 @@ impl Serialize for Order {
 }
 
 impl<'de> Deserialize<'de> for Order {
-    /// An unknown name is dropped, not refused: it may come from a newer version.
+    /// An unknown name is dropped, not refused: one bad value must not refuse the whole file.
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let names = Vec::<String>::deserialize(deserializer)?;
         Ok(Self::repaired(names.iter().filter_map(|name| Block::named(name))))
@@ -155,7 +151,7 @@ mod tests {
     #[test]
     fn unknown_and_repeated_blocks_are_dropped() {
         assert_eq!(
-            read(&["denoise", "upscale", "sepia", "neural", "upscale", "deband", "sharpness", "color"]),
+            read(&["edges", "upscale", "sepia", "neural", "upscale", "deband", "sharpness", "color"]),
             ["edges", "restore", "upscale", "neural", "deband", "sharpness", "color"]
         );
     }

@@ -75,8 +75,6 @@ To turn it off, use **Check for new versions**, in the **Source** step under **T
 
 Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`. A name that is no setting is left out, with a warning that names it.
 
-The file holds `format = 2`, and so do the settings of each preset. Keep that line, and write it in a file made by hand: without it, `detail.sharpness` is read on its older scale, where 0.6 is the 0.35 of today, and converted.
-
 ### Video
 
 | Setting | Values | Default | What it does |

@@ -75,8 +75,6 @@ Pour la couper, utilisez **Check for new versions**, dans l'étape **Source** so
 
 Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche. Dans le fichier, les mots sont entre guillemets, `source-height = "none"`, et `on` et `off` s'écrivent `true` et `false`. Un nom qui n'est pas un réglage est laissé de côté, avec un avertissement qui le nomme.
 
-Le fichier contient `format = 2`, comme les réglages de chaque préréglage. Gardez cette ligne, et écrivez-la dans un fichier fait à la main : sans elle, `detail.sharpness` est lu sur son ancienne échelle, où 0.6 est le 0.35 d'aujourd'hui, et converti.
-
 ### Vidéo
 
 | Réglage | Valeurs | Défaut | Ce qu'il fait |

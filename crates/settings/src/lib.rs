@@ -132,7 +132,6 @@ pub enum StabilityMethod {
     Nvidia,
     /// Temporal antialiasing of what the network changed, by [`Neural::stability`].
     #[default]
-    #[serde(alias = "average")]
     Taa,
     Off,
 }
@@ -148,7 +147,7 @@ pub enum SourceRange {
     Limited,
 }
 
-/// A missing field takes its default, so an older file always loads.
+/// A missing field takes its default, so a file only needs to hold what differs.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct Settings {
@@ -387,11 +386,6 @@ impl Detail {
         if shown >= 1.0 { shown } else { shown / (1.0 - Self::BEND + Self::BEND * shown) }
     }
 
-    /// The sharpness that gives the picture of this strength of RCAS, which is what the files once held.
-    pub fn sharpness_of_strength(strength: f32) -> f32 {
-        if strength >= 1.0 { strength } else { strength * (1.0 - Self::BEND) / (1.0 - Self::BEND * strength) }
-    }
-
     /// Of every amount.
     pub const AMOUNT: RangeInclusive<f32> = 0.0..=2.0;
     pub const SHARE: RangeInclusive<f32> = 0.0..=1.0;
@@ -491,4 +485,21 @@ impl Color {
 
 fn fix(value: &mut f32, range: RangeInclusive<f32>, default: f32) {
     *value = if value.is_nan() { default } else { value.clamp(*range.start(), *range.end()) };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What RCAS shows at a strength is measured: see `Detail::BEND`.
+    #[test]
+    fn each_part_of_the_sharpness_shows_as_much_as_the_others() {
+        let shown = |strength: f32| strength * (1.0 - Detail::BEND) / (1.0 - Detail::BEND * strength);
+
+        for sharpness in [0.0, 0.25, 0.5, 0.75, 1.0] {
+            let strength = Detail { sharpness, ..Detail::default() }.sharpness_strength();
+            assert!((shown(strength) - sharpness).abs() < 1e-6, "{sharpness}");
+        }
+        assert_eq!(Detail { sharpness: 1.7, ..Detail::default() }.sharpness_strength(), 1.7);
+    }
 }
