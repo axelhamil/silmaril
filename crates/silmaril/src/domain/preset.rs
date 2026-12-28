@@ -383,7 +383,7 @@ impl BuiltIn {
             Self::Maximum => Settings {
                 neural: Neural { intensity: 1.3, passes: 2, skin_texture: 0.8, ..full },
                 // The second pass adds detail, and leaves light and skin as the first one made them.
-                repeat: Repeat { custom: true, pass_light: 0.0, pass_skin_texture: 0.0, ..Repeat::default() },
+                repeat: Repeat { custom: true, light: 0.0, skin_texture: 0.0, ..Repeat::default() },
                 change: darkened(0.5),
                 detail: Detail { sharpness: 0.6, deband: 0.4, ..Detail::default() },
                 color: Color { contrast: 0.05, vibrance: 0.08, ..Color::default() },

@@ -7,7 +7,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 #[serde(rename_all = "kebab-case")]
 pub enum Block {
     /// Smoothing of the stairs of slanted edges.
-    Edges,
+    EdgeSmoothing,
     /// The lines of animation.
     Restore,
     /// DLSS 5.
@@ -22,12 +22,12 @@ pub enum Block {
 impl Block {
     /// In the default order.
     pub const ALL: [Self; 7] =
-        [Self::Edges, Self::Restore, Self::Neural, Self::Deband, Self::Upscale, Self::Sharpness, Self::Color];
+        [Self::EdgeSmoothing, Self::Restore, Self::Neural, Self::Deband, Self::Upscale, Self::Sharpness, Self::Color];
 
     /// As written in the settings file and on the command line.
     pub fn name(self) -> &'static str {
         match self {
-            Self::Edges => "edges",
+            Self::EdgeSmoothing => "edge-smoothing",
             Self::Restore => "restore",
             Self::Neural => "neural",
             Self::Deband => "deband",
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn a_complete_order_is_kept() {
-        let order = ["upscale", "color", "neural", "restore", "deband", "sharpness", "edges"];
+        let order = ["upscale", "color", "neural", "restore", "deband", "sharpness", "edge-smoothing"];
 
         assert_eq!(read(&order), order);
     }
@@ -140,19 +140,19 @@ mod tests {
         assert_eq!(read(&[]), names_of(Order::default()));
         assert_eq!(
             read(&["upscale", "neural", "color"]),
-            ["edges", "restore", "upscale", "neural", "deband", "sharpness", "color"]
+            ["edge-smoothing", "restore", "upscale", "neural", "deband", "sharpness", "color"]
         );
         assert_eq!(
-            read(&["edges", "deband", "upscale", "neural"]),
-            ["edges", "restore", "deband", "upscale", "neural", "sharpness", "color"]
+            read(&["edge-smoothing", "deband", "upscale", "neural"]),
+            ["edge-smoothing", "restore", "deband", "upscale", "neural", "sharpness", "color"]
         );
     }
 
     #[test]
     fn unknown_and_repeated_blocks_are_dropped() {
         assert_eq!(
-            read(&["edges", "upscale", "sepia", "neural", "upscale", "deband", "sharpness", "color"]),
-            ["edges", "restore", "upscale", "neural", "deband", "sharpness", "color"]
+            read(&["edge-smoothing", "upscale", "sepia", "neural", "upscale", "deband", "sharpness", "color"]),
+            ["edge-smoothing", "restore", "upscale", "neural", "deband", "sharpness", "color"]
         );
     }
 
@@ -161,13 +161,13 @@ mod tests {
         let mut order = Order::default();
 
         order.move_to(Block::Neural, 4);
-        assert_eq!(names_of(order), ["edges", "restore", "deband", "upscale", "neural", "sharpness", "color"]);
+        assert_eq!(names_of(order), ["edge-smoothing", "restore", "deband", "upscale", "neural", "sharpness", "color"]);
 
         order.move_to(Block::Color, 0);
-        assert_eq!(names_of(order), ["color", "edges", "restore", "deband", "upscale", "neural", "sharpness"]);
+        assert_eq!(names_of(order), ["color", "edge-smoothing", "restore", "deband", "upscale", "neural", "sharpness"]);
 
-        order.move_to(Block::Edges, 99);
-        assert_eq!(names_of(order), ["color", "restore", "deband", "upscale", "neural", "sharpness", "edges"]);
+        order.move_to(Block::EdgeSmoothing, 99);
+        assert_eq!(names_of(order), ["color", "restore", "deband", "upscale", "neural", "sharpness", "edge-smoothing"]);
     }
 
     /// The command line, the settings file and the socket must write the same word.

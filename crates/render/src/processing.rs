@@ -46,7 +46,7 @@ impl Processing<'_> {
         for (block, _) in &self.plan.steps {
             recorder.enter(Stage::Block(*block));
             picture = match block {
-                Block::Edges => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
+                Block::EdgeSmoothing => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
                 Block::Restore => self.restore(recorder, picture),
                 Block::Neural => {
                     let (enhanced, time) = self.enhance(recorder, picture, engine.take());

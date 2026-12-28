@@ -10,7 +10,7 @@ pub fn warning(block: Block, settings: &Settings, found: Option<u32>) -> Option<
     let is_before = |first, second| is_on(first) && is_on(second) && order.is_before(first, second);
 
     match block {
-        Block::Edges if is_before(Block::Neural, block) => Some("DLSS 5 already sharpened the stairs."),
+        Block::EdgeSmoothing if is_before(Block::Neural, block) => Some("DLSS 5 already sharpened the stairs."),
         Block::Restore if is_before(block, Block::Upscale) && settings.upscaler == Upscaler::Anime4k => {
             Some("Anime4K in Upscale does this too: with both, detail is lost.")
         }
@@ -47,7 +47,7 @@ mod tests {
     use super::*;
 
     const NEURAL_AFTER: [Block; 6] =
-        [Block::Edges, Block::Deband, Block::Upscale, Block::Neural, Block::Sharpness, Block::Color];
+        [Block::EdgeSmoothing, Block::Deband, Block::Upscale, Block::Neural, Block::Sharpness, Block::Color];
 
     fn ordered(blocks: &[Block]) -> Settings {
         let mut settings = Settings { order: Order::repaired(blocks.iter().copied()), ..Settings::default() };
@@ -68,13 +68,13 @@ mod tests {
 
     #[test]
     fn what_dlss_5_should_not_see_is_told_only_while_it_acts() {
-        let order = [Block::Sharpness, Block::Color, Block::Neural, Block::Edges];
+        let order = [Block::Sharpness, Block::Color, Block::Neural, Block::EdgeSmoothing];
         let mut settings = ordered(&order);
         settings.detail.restore = false;
-        assert_eq!(warned(&settings), [Block::Edges, Block::Sharpness, Block::Color]);
+        assert_eq!(warned(&settings), [Block::EdgeSmoothing, Block::Sharpness, Block::Color]);
 
         settings.detail.sharpness = 0.0;
-        assert_eq!(warned(&settings), [Block::Edges, Block::Color]);
+        assert_eq!(warned(&settings), [Block::EdgeSmoothing, Block::Color]);
 
         settings.neural.enabled = false;
         assert!(warned(&settings).is_empty());

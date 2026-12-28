@@ -357,13 +357,13 @@ mod tests {
     fn an_order_is_typed_as_a_list_of_names() {
         let mut settings = Settings::default();
 
-        SettingKey::Order.write_text(&mut settings, "edges, upscale,neural").expect("known names");
+        SettingKey::Order.write_text(&mut settings, "edge-smoothing, upscale,neural").expect("known names");
         assert_eq!(
             SettingKey::Order.value_text(&settings),
-            "edges, restore, upscale, neural, deband, sharpness, color"
+            "edge-smoothing, restore, upscale, neural, deband, sharpness, color"
         );
         assert!(!SettingKey::Order.is_default(&settings));
-        assert!(SettingKey::Order.write_text(&mut settings, "edges,uspcale").is_err());
+        assert!(SettingKey::Order.write_text(&mut settings, "edge-smoothing,uspcale").is_err());
 
         SettingKey::Order.reset(&mut settings);
         assert_eq!(settings, Settings::default());

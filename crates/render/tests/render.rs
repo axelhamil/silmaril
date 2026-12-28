@@ -652,7 +652,7 @@ fn the_motion_search_is_what_calms_a_moving_picture() -> anyhow::Result<()> {
     };
     let pan: Vec<_> = (0..12).map(|index| picture_of(|x, y| wall(x + index * PAN, y))).collect();
     let shimmer = |motion| {
-        let neural = Neural { stability: 1.0, motion, ..Default::default() };
+        let neural = Neural { stability: 1.0, motion_search: motion, ..Default::default() };
         let outputs = enhance_with(&gpu, &models, neural, &pan)?;
         anyhow::Ok(difference_along_the_pan(&outputs[10], &outputs[11]))
     };
@@ -874,7 +874,7 @@ fn later_passes_follow_their_own_settings() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let frame = colorful();
     let draw = |passes, custom| {
-        let repeat = Repeat { custom, pass_light: -1.0, ..Default::default() };
+        let repeat = Repeat { custom, light: -1.0, ..Default::default() };
         let settings = strong(Change::default());
         let neural = Neural { passes, ..settings.neural };
         render_settings_with_network(&gpu, &models, Settings { neural, repeat, ..settings }, &frame)

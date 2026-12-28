@@ -24,7 +24,7 @@ pub(crate) struct Key {
 pub(crate) fn conditionings(settings: &Settings) -> [Conditioning; 2] {
     let Settings { neural, repeat, .. } = settings;
     let first = conditioning(neural.style, [neural.light, neural.texture, neural.skin_texture]);
-    let own = conditioning(repeat.pass_style, [repeat.pass_light, repeat.pass_texture, repeat.pass_skin_texture]);
+    let own = conditioning(repeat.style, [repeat.light, repeat.texture, repeat.skin_texture]);
 
     [first, if repeat.custom { own } else { first }]
 }

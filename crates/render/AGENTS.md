@@ -23,7 +23,7 @@
 
 ## Stability
 
-- `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. `neural.motion` sets how careful it is, and `off` gives vectors of zero. Without that hardware there is no stability, and no home made search replaces it.
+- `motion.rs` asks the optical flow hardware where things were, on a queue of its own, while the network runs. `neural.motion-search` sets how careful it is, and `off` gives vectors of zero. Without that hardware there is no stability, and no home made search replaces it.
 - Only what the network changed has a past, never the picture: the source goes through untouched, so nothing of it can trail.
 - Two methods. NVIDIA's gives the network its previous result, moved (`network_history.wgsl`): the loop of its runtime, with a seed that counts the frames of the shot, and 1 pass only. The other is the TAA of Intel on the change (`taa.wgsl`). On film TAA is steadier, faces included: the network redraws its detail at the slightest shift or recompression, which its own past does not cure.
 - It works at the size of the network (`Key`) and knows nothing of what comes before or after: keep it so.

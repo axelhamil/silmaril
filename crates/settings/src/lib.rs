@@ -212,7 +212,7 @@ pub struct Neural {
     /// How far from the present [`StabilityMethod::Taa`] lets the past be.
     pub stability_tolerance: f32,
     /// Only with `stability`.
-    pub motion: MotionSearch,
+    pub motion_search: MotionSearch,
 }
 
 /// What the passes of the network after the first one are asked for, when `custom` is on. Otherwise, the same as it.
@@ -220,10 +220,10 @@ pub struct Neural {
 #[serde(default, rename_all = "kebab-case")]
 pub struct Repeat {
     pub custom: bool,
-    pub pass_style: Style,
-    pub pass_light: f32,
-    pub pass_texture: f32,
-    pub pass_skin_texture: f32,
+    pub style: Style,
+    pub light: f32,
+    pub texture: f32,
+    pub skin_texture: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -322,7 +322,7 @@ impl Default for Neural {
             stability_method: StabilityMethod::default(),
             stability: 0.9,
             stability_tolerance: 0.5,
-            motion: MotionSearch::default(),
+            motion_search: MotionSearch::default(),
         }
     }
 }
@@ -330,13 +330,7 @@ impl Default for Neural {
 impl Default for Repeat {
     fn default() -> Self {
         let Neural { style, light, texture, skin_texture, .. } = Neural::default();
-        Self {
-            custom: false,
-            pass_style: style,
-            pass_light: light,
-            pass_texture: texture,
-            pass_skin_texture: skin_texture,
-        }
+        Self { custom: false, style, light, texture, skin_texture }
     }
 }
 
@@ -452,9 +446,9 @@ impl Neural {
 
 impl Repeat {
     fn sanitize(&mut self, default: &Self) {
-        fix(&mut self.pass_light, Neural::LIGHT, default.pass_light);
-        fix(&mut self.pass_texture, Neural::TEXTURE, default.pass_texture);
-        fix(&mut self.pass_skin_texture, Neural::SKIN_TEXTURE, default.pass_skin_texture);
+        fix(&mut self.light, Neural::LIGHT, default.light);
+        fix(&mut self.texture, Neural::TEXTURE, default.texture);
+        fix(&mut self.skin_texture, Neural::SKIN_TEXTURE, default.skin_texture);
     }
 }
 
