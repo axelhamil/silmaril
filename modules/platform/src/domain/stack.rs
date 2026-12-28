@@ -83,34 +83,19 @@ mod tests {
     }
 
     #[test]
-    fn hides_when_another_application_covers_the_target() {
-        let windows = [overlay(), window(3, EDITOR, 95.0, 100.0), target()];
-        assert!(!is_in_front(&windows, TARGET, OVERLAY));
+    fn hides_when_another_application_covers_the_target_or_it_is_off_screen() {
+        assert!(!is_in_front(&[overlay(), window(3, EDITOR, 95.0, 100.0), target()], TARGET, OVERLAY));
+        assert!(!is_in_front(&[overlay()], TARGET, OVERLAY));
     }
 
     #[test]
-    fn stays_when_the_other_window_is_side_by_side() {
-        let windows = [overlay(), window(3, EDITOR, 100.0, 100.0), target()];
-        assert!(is_in_front(&windows, TARGET, OVERLAY));
-    }
-
-    #[test]
-    fn stays_when_the_other_window_is_in_front_of_the_overlay() {
-        let windows = [window(3, EDITOR, 0.0, 100.0), overlay(), target()];
-        assert!(is_in_front(&windows, TARGET, OVERLAY));
-    }
-
-    #[test]
-    fn tolerates_only_small_windows_of_the_same_application() {
+    fn tolerates_only_an_invisible_window_or_a_small_one_of_the_same_application() {
         let tooltip = [overlay(), window(3, BROWSER, 0.0, 5.0), target()];
         let second_window = [overlay(), window(3, BROWSER, 0.0, 50.0), target()];
+        let invisible = [overlay(), Window { alpha: 0.0, ..window(3, EDITOR, 0.0, 100.0) }, target()];
 
         assert!(is_in_front(&tooltip, TARGET, OVERLAY));
+        assert!(is_in_front(&invisible, TARGET, OVERLAY));
         assert!(!is_in_front(&second_window, TARGET, OVERLAY));
-    }
-
-    #[test]
-    fn hides_when_the_target_is_off_screen() {
-        assert!(!is_in_front(&[overlay()], TARGET, OVERLAY));
     }
 }

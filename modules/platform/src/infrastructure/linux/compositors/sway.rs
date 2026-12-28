@@ -241,6 +241,10 @@ mod tests {
         window
     }
 
+    fn fullscreen_target() -> Value {
+        window("target", SCREEN, &json!({ "fullscreen_mode": 1, "window_rect": rect([0, 0, 1920, 1080]) }))
+    }
+
     fn view_of(tiled: &Value, floating: &Value) -> View {
         let tree = json!({ "type": "root", "name": "root", "rect": rect([0, 0, 4480, 1440]), "nodes": [
             { "type": "output", "name": "DP-2", "rect": rect(SCREEN), "nodes": [
@@ -253,41 +257,31 @@ mod tests {
     }
 
     #[test]
-    fn covers_the_window_without_its_borders_from_the_corner_of_its_own_screen() {
+    fn covers_the_window_without_its_borders_or_the_screen_when_fullscreen() {
         let nested = json!({ "type": "con", "name": null, "rect": rect(SCREEN),
                              "nodes": [window("target", [3000, 40, 800, 600], &json!({}))] });
-
-        let placement = view_of(&json!([nested]), &json!([])).placement;
-
         let inside = Rect { x: 442, y: 60, width: 796, height: 578 };
+        let placement = view_of(&json!([nested]), &json!([])).placement;
         assert_eq!(placement, Some(Placement { output: "DP-2".into(), window: Some(inside) }));
-    }
 
-    #[test]
-    fn covers_the_screen_when_fullscreen() {
-        let whole = json!({ "fullscreen_mode": 1, "window_rect": rect([0, 0, 1920, 1080]) });
-
-        let view = view_of(&json!([window("target", SCREEN, &whole)]), &json!([]));
-
+        let view = view_of(&json!([fullscreen_target()]), &json!([]));
         assert!(view.visible && !view.can_change_silently);
         assert_eq!(view.placement, Some(Placement { output: "DP-2".into(), window: None }));
     }
 
     #[test]
-    fn hides_behind_a_tab_or_on_another_workspace() {
-        let hidden = window("target", [3000, 40, 800, 600], &json!({ "visible": false }));
-
-        assert!(!view_of(&json!([hidden]), &json!([])).visible);
-    }
-
-    #[test]
-    fn hides_under_a_floating_window_only_where_they_overlap() {
+    fn hides_behind_a_tab_or_under_a_window_that_overlaps() {
         let target = window("target", [2560, 0, 960, 1080], &json!({}));
         let shows = |area, changes| view_of(&json!([target]), &json!([window("other", area, &changes)])).visible;
-
         assert!(!shows([3000, 40, 800, 600], json!({})), "over");
         assert!(shows([3520, 40, 800, 600], json!({})), "beside");
         assert!(shows([3000, 40, 800, 600], json!({ "visible": false })), "not on show");
+
+        let behind_a_tab = window("target", [3000, 40, 800, 600], &json!({ "visible": false }));
+        assert!(!view_of(&json!([behind_a_tab]), &json!([])).visible);
+
+        let dialog = window("dialog", [3000, 40, 800, 600], &json!({}));
+        assert!(!view_of(&json!([fullscreen_target()]), &json!([dialog])).visible);
     }
 
     #[test]
@@ -297,13 +291,5 @@ mod tests {
 
         assert!(view_of(&json!([]), &json!([other, target])).visible);
         assert!(!view_of(&json!([]), &json!([target, other])).visible);
-    }
-
-    #[test]
-    fn a_dialog_covers_its_fullscreen_window() {
-        let whole = json!({ "fullscreen_mode": 1, "window_rect": rect([0, 0, 1920, 1080]) });
-        let dialog = window("dialog", [3000, 40, 800, 600], &json!({}));
-
-        assert!(!view_of(&json!([window("target", SCREEN, &whole)]), &json!([dialog])).visible);
     }
 }

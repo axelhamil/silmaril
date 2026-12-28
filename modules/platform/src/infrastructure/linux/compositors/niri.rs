@@ -194,10 +194,12 @@ impl Desk {
 mod tests {
     use super::*;
 
-    const SCREEN: (u32, u32) = (1920, 1080);
+    /// A window that fills its screen, focused on the workspace on show.
+    fn fullscreen() -> Desk {
+        let layout = Layout { window_size: (1920, 1080) };
+        let screen = LogicalOutput { width: 1920, height: 1080 };
 
-    fn is_visible(size: (u32, u32), active_window: u64, is_overview_open: bool) -> bool {
-        let desk = Desk {
+        Desk {
             windows: vec![Window {
                 id: 1,
                 title: None,
@@ -205,32 +207,32 @@ mod tests {
                 pid: None,
                 workspace_id: Some(7),
                 is_focused: true,
-                layout: Layout { window_size: size },
+                layout,
             }],
             workspaces: vec![Workspace {
                 id: 7,
                 output: Some("DP-1".into()),
                 is_active: true,
-                active_window_id: Some(active_window),
+                active_window_id: Some(1),
             }],
-            outputs: HashMap::from([(
-                "DP-1".into(),
-                Output { logical: Some(LogicalOutput { width: SCREEN.0, height: SCREEN.1 }) },
-            )]),
-            overview: Overview { is_open: is_overview_open },
-        };
+            outputs: HashMap::from([("DP-1".into(), Output { logical: Some(screen) })]),
+            overview: Overview { is_open: false },
+        }
+    }
+
+    fn shows(change: impl Fn(&mut Desk)) -> bool {
+        let mut desk = fullscreen();
+        change(&mut desk);
         desk.view(1).expect("a view").visible
     }
 
     #[test]
-    fn shows_over_a_fullscreen_window_only() {
-        assert!(is_visible(SCREEN, 1, false));
-        assert!(!is_visible((900, 1000), 1, false));
-    }
+    fn shows_only_over_a_fullscreen_window_that_is_in_front() {
+        assert!(shows(|_| {}));
 
-    #[test]
-    fn hides_when_another_column_has_the_focus_and_in_the_overview() {
-        assert!(!is_visible(SCREEN, 2, false));
-        assert!(!is_visible(SCREEN, 1, true));
+        assert!(!shows(|desk| desk.windows[0].layout.window_size = (900, 1000)));
+        assert!(!shows(|desk| desk.workspaces[0].active_window_id = Some(2)), "another column");
+        assert!(!shows(|desk| desk.workspaces[0].is_active = false));
+        assert!(!shows(|desk| desk.overview.is_open = true));
     }
 }

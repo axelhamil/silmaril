@@ -184,3 +184,59 @@ impl Report {
         *self = Self::new();
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write as _;
+
+    use async_io::block_on;
+
+    use super::*;
+
+    /// `None` without a graphics card, and says so past the test harness, which hides what a passing test prints.
+    fn open_gpu() -> Option<(wgpu::Device, wgpu::Queue)> {
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends: wgpu::Backends::VULKAN,
+            ..wgpu::InstanceDescriptor::new_without_display_handle_from_env()
+        });
+        let opened = block_on(async {
+            let adapter = instance.request_adapter(&wgpu::RequestAdapterOptions::default()).await?;
+            anyhow::Ok(adapter.request_device(&wgpu::DeviceDescriptor::default()).await?)
+        });
+
+        opened.inspect_err(|error| skipped(&format!("no GPU: {error:#}"))).ok()
+    }
+
+    fn skipped(reason: &str) {
+        let test = std::thread::current();
+        let _ = writeln!(std::io::stderr(), "test {} ... skipped, {reason}", test.name().unwrap_or("?"));
+    }
+
+    #[test]
+    fn an_image_is_delivered_when_it_changed_or_is_wanted_again() {
+        const SIZE: (u32, u32) = (20, 12);
+        let Some((device, queue)) = open_gpu() else { return };
+        let mut copies = Copies::new(&device, &queue);
+        let is_delivered = |copies: &mut Copies, bytes: &[u8]| {
+            let picture = Picture::Pixels { bytes, stride: SIZE.0 * 4 };
+            let part = Part { left: 0, top: 0, width: SIZE.0, height: SIZE.1 };
+            copies.copy(&picture, part, wgpu::TextureFormat::Bgra8Unorm).expect("copied").is_some()
+        };
+        let still = [40; (SIZE.0 * SIZE.1 * 4) as usize];
+        let (mut other_alpha, mut moved) = (still, still);
+        other_alpha[3] = 0;
+        moved[still.len() - 2] = 41;
+
+        assert!(is_delivered(&mut copies, &still));
+        assert!(!is_delivered(&mut copies, &still));
+        assert!(!is_delivered(&mut copies, &other_alpha), "nobody sees it");
+        assert!(is_delivered(&mut copies, &moved), "one pixel, in the last corner");
+        assert!(!is_delivered(&mut copies, &moved));
+
+        copies.forget();
+        assert!(is_delivered(&mut copies, &moved));
+        copies.redeliver();
+        assert!(copies.held().is_some());
+        assert!(copies.held().is_none());
+    }
+}

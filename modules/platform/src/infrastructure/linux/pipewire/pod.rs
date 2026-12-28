@@ -194,26 +194,32 @@ fn push(into: &mut Vec<u8>, kind: u32, body: &[u8]) {
 mod tests {
     use super::*;
 
-    fn bytes(pod: &Pod) -> Vec<u8> {
-        pod.iter().flat_map(|word| word.to_ne_bytes()).collect()
-    }
+    /// What PipeWire 1.6 handed to this program once the format was agreed, one property per line.
+    #[rustfmt::skip]
+    const AGREED: [u32; 82] = [
+        320, 15, 0x40003, 4,
+        1, 0, 20, 19, 0, 0, 4, 3, 2, 0,
+        2, 0, 20, 19, 0, 0, 4, 3, 1, 0,
+        0x20001, 0, 20, 19, 0, 0, 4, 3, 8, 0,
+        0x20002, 8, 40, 19, 0, 0, 8, 5, 0x0060_6014, 0x0300_0000, 0x0060_6014, 0x0300_0000, 0x0060_6014, 0x0300_0000,
+        0x20003, 0, 24, 19, 0, 0, 8, 10, 1280, 536,
+        0x20004, 0, 24, 19, 0, 0, 8, 11, 0, 1,
+        0x20005, 0, 40, 19, 0, 0, 8, 11, 60, 1, 1, 1, 60, 1,
+    ];
+    const END_OF_SIZE: usize = 232;
 
     #[test]
-    fn what_is_offered_reads_back_as_an_agreement() {
-        let shared = agreed(&bytes(&offer(8, &[0x0300_0000_0060_6014, 0])));
-        let through_memory = agreed(&bytes(&offer(12, &[])));
+    fn an_agreement_is_read_and_a_cut_one_refused() {
+        let real: Vec<u8> = AGREED.iter().flat_map(|word| word.to_ne_bytes()).collect();
+        let modifier = Some(0x0300_0000_0060_6014);
+        assert_eq!(agreed(&real), Some(Agreed { format: BGRX, width: 1280, height: 536, modifier }));
 
-        let size = Agreed { width: 1920, height: 1080, ..Agreed::default() };
-        assert_eq!(shared, Some(Agreed { format: 8, modifier: Some(0x0300_0000_0060_6014), ..size }));
-        assert_eq!(through_memory, Some(Agreed { format: 12, modifier: None, ..size }));
-    }
-
-    #[test]
-    fn a_cut_parameter_is_refused() {
-        let whole = bytes(&offer(8, &[]));
-
-        for length in 0..60 {
-            assert_eq!(agreed(&whole[..length]), None, "{length} bytes");
+        for length in 0..END_OF_SIZE {
+            assert_eq!(agreed(&real[..length]), None, "{length} bytes");
         }
+
+        let offered: Vec<u8> =
+            offer(BGRX, &[0x0300_0000_0060_6014]).iter().flat_map(|word| word.to_ne_bytes()).collect();
+        assert_eq!(agreed(&offered), Some(Agreed { format: BGRX, width: 1920, height: 1080, modifier }));
     }
 }

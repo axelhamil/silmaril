@@ -43,8 +43,8 @@ mod tests {
 
     #[test]
     fn a_text_is_looked_for_in_the_application_and_the_title_case_ignored() {
-        assert!(matches("firefox", "A film", "FireFox"));
-        assert!(matches("firefox", "A Film", "a film"));
-        assert!(!matches("firefox", "A film", "mpv"));
+        assert!(matches("Firefox", "A film", "fireFox"));
+        assert!(matches("Firefox", "A Film", "a film"));
+        assert!(!matches("Firefox", "A film", "mpv"));
     }
 }

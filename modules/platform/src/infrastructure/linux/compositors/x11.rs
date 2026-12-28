@@ -3,7 +3,9 @@
 use std::os::fd::BorrowedFd;
 
 use anyhow::Context;
-use x11rb::protocol::xproto::{ConnectionExt as _, MapState, Window, WindowClass};
+use x11rb::protocol::xproto::{
+    ConnectionExt as _, GetGeometryReply, GetWindowAttributesReply, MapState, Window, WindowClass,
+};
 
 use crate::domain::view::{Found, Placement, Rect, View};
 use crate::infrastructure::linux::contracts::{Compositor, Source};
@@ -71,21 +73,13 @@ impl Desk {
         })
     }
 
-    /// Whether a single opaque window hides `area`: working for it would be a waste.
     fn hides(&self, window: Window, area: &Rect) -> anyhow::Result<bool> {
         let (attributes, geometry) =
             (self.x11.connection.get_window_attributes(window)?, self.x11.connection.get_geometry(window)?);
         // It may be gone since the list was made.
         let (Ok(attributes), Ok(geometry)) = (attributes.reply(), geometry.reply()) else { return Ok(false) };
 
-        let is_opaque = geometry.depth != 32 && attributes.class == WindowClass::INPUT_OUTPUT;
-        let place = Rect {
-            x: geometry.x.into(),
-            y: geometry.y.into(),
-            width: geometry.width.into(),
-            height: geometry.height.into(),
-        };
-        Ok(attributes.map_state == MapState::VIEWABLE && is_opaque && place.contains(area))
+        Ok(hides(&attributes, &geometry, area))
     }
 
     fn look(&self, window: Window) -> anyhow::Result<View> {
@@ -95,12 +89,11 @@ impl Desk {
         let stack = connection.query_tree(self.x11.root)?.reply()?.children;
         let overlay = self.x11.stack().overlay;
 
-        let mut above = stack.iter().copied().skip_while(|other| *other != frame).skip(1).peekable();
-        let is_right_above = overlay.is_some() && above.peek().copied() == overlay;
+        let is_right_above = overlay.is_some_and(|overlay| stack.windows(2).any(|pair| pair == [frame, overlay]));
         self.x11.must_go_above((!is_right_above).then_some(frame));
 
         let mut is_hidden = false;
-        for other in above.filter(|other| Some(*other) != overlay) {
+        for other in above(&stack, frame, overlay) {
             is_hidden |= self.hides(other, &area)?;
         }
         let placement = Placement { output: String::new(), window: Some(area) };
@@ -148,6 +141,56 @@ impl Compositor for Desk {
     }
 }
 
+/// What is drawn over `frame`, from back to front, but our overlay.
+fn above(stack: &[Window], frame: Window, overlay: Option<Window>) -> impl Iterator<Item = Window> {
+    let above = stack.iter().copied().skip_while(move |window| *window != frame).skip(1);
+    above.filter(move |window| Some(*window) != overlay)
+}
+
+/// Whether a single opaque window hides `area`: working for it would be a waste.
+fn hides(attributes: &GetWindowAttributesReply, geometry: &GetGeometryReply, area: &Rect) -> bool {
+    let is_opaque = geometry.depth != 32 && attributes.class == WindowClass::INPUT_OUTPUT;
+    let place = Rect {
+        x: geometry.x.into(),
+        y: geometry.y.into(),
+        width: geometry.width.into(),
+        height: geometry.height.into(),
+    };
+
+    attributes.map_state == MapState::VIEWABLE && is_opaque && place.contains(area)
+}
+
 fn id(window: &Found) -> anyhow::Result<Window> {
     window.id.parse().context("not a window of the X server")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hides_only_under_an_opaque_window_that_covers_all_of_it() {
+        const BELOW: Window = 1;
+        const FRAME: Window = 2;
+        const OVERLAY: Window = 3;
+        const OTHER: Window = 4;
+        let over: Vec<_> = above(&[BELOW, FRAME, OVERLAY, OTHER], FRAME, Some(OVERLAY)).collect();
+        assert_eq!(over, [OTHER]);
+
+        let area = Rect { x: 100, y: 50, width: 800, height: 600 };
+        let shown = GetWindowAttributesReply {
+            class: WindowClass::INPUT_OUTPUT,
+            map_state: MapState::VIEWABLE,
+            ..Default::default()
+        };
+        let unmapped = GetWindowAttributesReply { map_state: MapState::UNMAPPED, ..shown };
+        let without_picture = GetWindowAttributesReply { class: WindowClass::INPUT_ONLY, ..shown };
+        let whole = GetGeometryReply { depth: 24, x: 100, y: 50, width: 800, height: 600, ..Default::default() };
+
+        assert!(hides(&shown, &whole, &area));
+        assert!(!hides(&shown, &GetGeometryReply { width: 799, ..whole }, &area), "a part still shows");
+        assert!(!hides(&shown, &GetGeometryReply { depth: 32, ..whole }, &area), "transparent");
+        assert!(!hides(&unmapped, &whole, &area));
+        assert!(!hides(&without_picture, &whole, &area));
+    }
 }

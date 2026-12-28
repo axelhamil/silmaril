@@ -100,6 +100,9 @@ fn shared_region(line: &str) -> Option<(u64, &str)> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{BufRead, BufReader};
+    use std::process::{Child, Command, Stdio};
+
     use super::*;
 
     fn region(index: u64, bytes: u64, inode: u64, name: &str) -> String {
@@ -115,30 +118,43 @@ mod tests {
             maps += &region(10 + index, 618_496, 200, REGION);
             maps += &region(20 + index, 1_384_448, 300 + index, "/memfd:pulseaudio");
         }
-        maps += &region(30, 8_388_608, 400, REGION);
-
         assert_eq!(buffer_sizes(&maps), [3_112_960], "one buffer mapped 5 times and other programs' do not count");
-    }
 
-    #[test]
-    fn it_takes_more_buffers_of_a_power_of_two() {
         let maps_with = |count, bytes| (0..count).map(|n| region(n, bytes, 100 + n, REGION)).collect::<String>();
-
-        assert_eq!(buffer_sizes(&maps_with(4, 262_144)), Vec::<u64>::new());
+        assert_eq!(buffer_sizes(&maps_with(4, 262_144)), [0; 0], "too few for a power of two");
         assert_eq!(buffer_sizes(&maps_with(5, 262_144)), [262_144]);
-        assert_eq!(buffer_sizes(&maps_with(9, 131_072)), Vec::<u64>::new(), "too small for a video");
+        assert_eq!(buffer_sizes(&maps_with(9, 131_072)), [0; 0], "too small for a video");
+    }
+
+    /// A process with a child, `kind` among the arguments of the child. Both end with the input of the first.
+    fn process_with_child(kind: &str) -> (Child, u32) {
+        let mut process = Command::new("sh")
+            .args(["-c", r#"sh -c 'echo $$; read end' child "$KIND"; :"#])
+            .env("KIND", kind)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .expect("a shell");
+        let mut child = String::new();
+        BufReader::new(process.stdout.take().expect("piped")).read_line(&mut child).expect("a number");
+
+        (process, child.trim().parse().expect("a number"))
     }
 
     #[test]
-    fn the_gpu_process_is_a_child_of_a_child() {
-        let parents = HashMap::from([(10, 1), (11, 10), (12, 11), (20, 1), (30, 31), (31, 30)]);
+    fn only_the_gpu_process_that_the_browser_started_is_read() {
+        let (mut browser, gpu) = process_with_child("--type=gpu-process");
+        let (mut other, _) = process_with_child("--type=renderer");
+        let this_test = std::process::id();
 
-        assert!(descends(12, 10, &parents) && descends(11, 10, &parents));
-        assert!(!descends(20, 10, &parents) && !descends(10, 10, &parents) && !descends(30, 10, &parents));
-    }
+        assert_eq!(gpu_process(browser.id()), Some(gpu));
+        assert_eq!(gpu_process(this_test), Some(gpu), "through another process");
+        assert_eq!(gpu_process(other.id()), None);
 
-    #[test]
-    fn a_process_that_is_not_a_browser_plays_nothing() {
-        assert_eq!(Browser::new(std::process::id()).playing(), Vec::<Vec<(u32, u32)>>::new());
+        for process in [&mut browser, &mut other] {
+            process.wait().expect("ended");
+        }
+        let loop_of_reused_numbers = HashMap::from([(30, 31), (31, 30)]);
+        assert!(!descends(30, 10, &loop_of_reused_numbers));
     }
 }

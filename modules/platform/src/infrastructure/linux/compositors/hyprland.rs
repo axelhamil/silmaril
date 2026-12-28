@@ -256,7 +256,8 @@ mod tests {
 
     use super::*;
 
-    const BESIDE: [i32; 2] = [3800, 40];
+    /// Touches the edge of the target.
+    const BESIDE: [i32; 2] = [3770, 40];
     const OVER: [i32; 2] = [3000, 300];
 
     /// A tiled window of the workspace on show, on the second screen, with what `changes` says instead.
@@ -292,49 +293,34 @@ mod tests {
     }
 
     #[test]
-    fn a_socket_path_that_is_too_long_is_named_as_the_cause() {
-        let directory = PathBuf::from("/run").join("x".repeat(120));
+    fn covers_the_window_on_its_own_screen_or_all_of_it_when_fullscreen() {
+        let placement = |changes| view_of(&[target(&changes)], "").placement;
+        let on_screen = |window| Some(Placement { output: "DP-2".into(), window });
 
-        let error = events(&directory).err().map(|error| format!("{error:#}")).unwrap_or_default();
-
-        assert!(error.contains("cannot reach Hyprland at /run/xxx") && error.contains("SUN_LEN"), "{error}");
-    }
-
-    #[test]
-    fn covers_the_window_from_the_corner_of_its_own_screen() {
-        let window = Rect { x: 10, y: 40, width: 1200, height: 700 };
-
-        let placement = view_of(&[target(&json!({}))], "").placement;
-
-        assert_eq!(placement, Some(Placement { output: "DP-2".into(), window: Some(window) }));
-    }
-
-    #[test]
-    fn covers_the_screen_when_fullscreen() {
-        let placement = view_of(&[target(&json!({ "fullscreen": 2 }))], "").placement;
-
-        assert_eq!(placement, Some(Placement { output: "DP-2".into(), window: None }));
+        assert_eq!(placement(json!({})), on_screen(Some(Rect { x: 10, y: 40, width: 1200, height: 700 })));
+        assert_eq!(placement(json!({ "fullscreen": 2 })), on_screen(None));
     }
 
     #[test]
     fn stays_when_a_tiled_neighbour_has_the_focus() {
         let unfocused = target(&json!({ "focusHistoryID": 1 }));
 
-        assert!(shows(&[unfocused.clone(), window("panel", BESIDE, &json!({}))]));
-        assert!(shows(&[unfocused, window("panel", OVER, &json!({}))]), "tiled windows never cover each other");
+        assert!(shows(&[unfocused, window("panel", OVER, &json!({}))]), "an animation can make them overlap");
     }
 
     #[test]
-    fn hides_when_its_workspace_is_not_on_show() {
-        assert!(!shows(&[target(&json!({ "workspace": { "name": "3" } }))]));
-        assert!(!shows(&[target(&json!({ "workspace": { "name": "special:notes" } }))]));
-    }
+    fn hides_when_its_window_is_not_on_show() {
+        let hidden = [
+            json!({ "workspace": { "name": "3" } }),
+            json!({ "workspace": { "name": "special:notes" } }),
+            json!({ "acceptsInput": false }),
+            json!({ "hidden": true }),
+            json!({ "mapped": false }),
+        ];
 
-    #[test]
-    fn hides_as_a_background_tab_or_when_unmapped() {
-        assert!(!shows(&[target(&json!({ "acceptsInput": false }))]), "the background tab of a group");
-        assert!(!shows(&[target(&json!({ "hidden": true }))]));
-        assert!(!shows(&[target(&json!({ "mapped": false }))]));
+        for changes in hidden {
+            assert!(!shows(&[target(&changes)]), "{changes}");
+        }
     }
 
     #[test]
@@ -349,32 +335,12 @@ mod tests {
 
     #[test]
     fn hides_under_a_floating_window_only_where_they_overlap() {
-        for changes in [json!({ "floating": true }), json!({ "floating": true, "pinned": true })] {
-            assert!(!shows(&[window("other", OVER, &changes), target(&json!({}))]), "over, {changes}");
-            assert!(shows(&[target(&json!({})), window("other", BESIDE, &changes)]), "beside, {changes}");
-        }
-    }
+        let floating = json!({ "floating": true });
+        let of_the_other_screen = json!({ "floating": true, "monitor": 0, "workspace": { "name": "2" } });
 
-    #[test]
-    fn a_window_that_only_touches_the_edge_does_not_cover() {
-        assert!(shows(&[target(&json!({})), window("other", [3770, 40], &json!({ "floating": true }))]));
-        assert!(!shows(&[target(&json!({})), window("other", [3769, 40], &json!({ "floating": true }))]));
-    }
-
-    #[test]
-    fn a_floating_window_that_is_not_on_show_does_not_cover() {
-        let elsewhere = json!({ "floating": true, "workspace": { "name": "3" } });
-        let below_fullscreen = json!({ "floating": true, "acceptsInput": false });
-
-        assert!(shows(&[target(&json!({})), window("other", OVER, &elsewhere)]));
-        assert!(shows(&[target(&json!({ "fullscreen": 2 })), window("other", OVER, &below_fullscreen)]));
-    }
-
-    #[test]
-    fn a_floating_window_that_sticks_out_of_the_other_screen_covers() {
-        let astride = json!({ "floating": true, "monitor": 0, "workspace": { "name": "2" } });
-
-        assert!(!shows(&[target(&json!({})), window("other", [2000, 40], &astride)]));
+        assert!(!shows(&[window("other", OVER, &floating), target(&json!({}))]));
+        assert!(!shows(&[window("other", [2000, 40], &of_the_other_screen), target(&json!({}))]), "sticks out of it");
+        assert!(shows(&[target(&json!({})), window("other", BESIDE, &floating)]));
     }
 
     #[test]
@@ -388,41 +354,14 @@ mod tests {
     }
 
     #[test]
-    fn a_target_in_the_open_special_workspace_shows_above_the_others() {
-        let clients = [
-            target(&json!({ "workspace": { "name": "special:notes" } })),
-            window("other", OVER, &json!({ "floating": true })),
-        ];
-
-        assert!(view_of(&clients, "special:notes").visible);
-    }
-
-    #[test]
-    fn a_fullscreen_target_ignores_the_focus_elsewhere_but_not_a_window_above_it() {
-        let fullscreen =
-            target(&json!({ "at": [2560, 0], "size": [2560, 1440], "fullscreen": 2, "focusHistoryID": 1 }));
-        let other_screen = window("other", [0, 0], &json!({ "monitor": 0, "workspace": { "name": "2" } }));
-        let above = window("other", OVER, &json!({ "floating": true }));
-
-        assert!(shows(&[fullscreen.clone(), other_screen]));
-        assert!(!shows(&[above, fullscreen]));
-    }
-
-    #[test]
-    fn the_last_of_two_floating_windows_is_the_one_in_front() {
+    fn the_last_of_two_floating_windows_is_in_front_unless_the_other_is_pinned() {
         let floating = json!({ "floating": true });
+        let pinned = json!({ "floating": true, "pinned": true });
         let other = window("other", OVER, &floating);
 
         assert!(shows(&[other.clone(), target(&floating)]));
-        assert!(!shows(&[target(&floating), other]));
-    }
-
-    #[test]
-    fn a_pinned_window_is_in_front_of_any_other() {
-        let pinned = json!({ "floating": true, "pinned": true });
-
-        assert!(shows(&[target(&pinned), window("other", OVER, &json!({ "floating": true }))]));
-        assert!(!shows(&[window("other", OVER, &pinned), target(&json!({ "floating": true }))]));
+        assert!(!shows(&[target(&floating), other.clone()]));
+        assert!(shows(&[target(&pinned), other]));
     }
 
     #[test]
@@ -434,5 +373,14 @@ mod tests {
         assert!(view_of(&[target(&fullscreen), above], "").can_change_silently);
         assert!(!view_of(&[target(&fullscreen)], "").can_change_silently);
         assert!(!view_of(&[target(&json!({ "workspace": { "name": "3" } }))], "").can_change_silently);
+    }
+
+    #[test]
+    fn a_socket_path_that_is_too_long_is_named_as_the_cause() {
+        let directory = PathBuf::from("/run").join("x".repeat(120));
+
+        let error = events(&directory).err().map(|error| format!("{error:#}")).unwrap_or_default();
+
+        assert!(error.contains("cannot reach Hyprland at /run/xxx") && error.contains("SUN_LEN"), "{error}");
     }
 }

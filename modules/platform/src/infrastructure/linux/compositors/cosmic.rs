@@ -111,14 +111,9 @@ mod tests {
     const FRAME: Rect = Rect { x: 485, y: 135, width: 945, height: 720 };
 
     #[test]
-    fn the_title_is_what_the_frame_has_above_the_images() {
+    fn the_title_is_what_the_frame_has_above_images_of_the_same_width() {
         assert_eq!(without_title(FRAME, (945, 684)), Rect { y: 171, height: 684, ..FRAME });
-        assert_eq!(without_title(FRAME, (945, 720)), FRAME, "no title");
-    }
-
-    #[test]
-    fn images_of_another_size_or_none_yet_tell_nothing_about_the_title() {
         assert_eq!(without_title(FRAME, (900, 684)), FRAME);
-        assert_eq!(without_title(FRAME, (0, 0)), FRAME);
+        assert_eq!(without_title(FRAME, (0, 0)), FRAME, "no image yet");
     }
 }

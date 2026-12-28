@@ -299,37 +299,28 @@ mod tests {
     }
 
     #[test]
-    fn covers_the_content_and_not_the_title_bar() {
-        let desk = desk(&[window("a", (2000, 100), (800, 630))]);
+    fn covers_the_content_without_the_title_bar_nor_a_menu_that_sticks_out() {
+        let content = Rect { x: 80, y: 130, width: 800, height: 600 };
+        let alone = desk(&[window("a", (2000, 100), (800, 630))]);
+        assert_eq!(alone.placement("a"), Some(Placement { output: "DP-2".into(), window: Some(content) }));
+        assert_eq!(alone.part("a"), Some(Region { x: 0, y: 45, width: 1200, height: 900 }));
 
-        let window = Rect { x: 80, y: 130, width: 800, height: 600 };
-        assert_eq!(desk.placement("a"), Some(Placement { output: "DP-2".into(), window: Some(window) }));
-        assert_eq!(desk.part("a"), Some(Region { x: 0, y: 45, width: 1200, height: 900 }));
+        let with_menu = desk(&[window("a", (2000, 100), (800, 630)), menu_of("a", (1980, 60), (100, 200))]);
+        assert_eq!(with_menu.part("a"), Some(Region { x: 30, y: 105, width: 1200, height: 900 }));
+        assert!(with_menu.is_clear("a"));
     }
 
     #[test]
-    fn a_menu_that_sticks_out_moves_the_content_inside_the_images() {
-        let desk = desk(&[window("a", (2000, 100), (800, 630)), menu_of("a", (1980, 60), (100, 200))]);
-
-        assert_eq!(desk.part("a"), Some(Region { x: 30, y: 105, width: 1200, height: 900 }));
-        assert!(desk.is_clear("a"));
-    }
-
-    #[test]
-    fn hides_under_another_window_but_not_beside_it() {
+    fn hides_with_its_window_or_under_another_but_not_beside_it() {
         let covered = desk(&[window("a", (2000, 100), (800, 630)), window("b", (2500, 200), (800, 630))]);
         assert!(!covered.is_clear("a"));
         assert!(covered.is_clear("b"));
 
         let beside = desk(&[window("a", (2000, 100), (800, 630)), window("b", (2800, 100), (800, 630))]);
         assert!(beside.is_clear("a"));
-    }
 
-    #[test]
-    fn hides_with_its_window() {
         let mut minimised = window("a", (2000, 100), (800, 630));
         minimised["is_shown"] = json!(false);
-
         assert!(!desk(&[minimised]).is_clear("a"));
     }
 
