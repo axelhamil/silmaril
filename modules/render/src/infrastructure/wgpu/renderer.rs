@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use silmaril_neural::model::Model;
-use silmaril_settings::{Block, Settings, Upscaler, VideoQuality};
+use silmaril_settings::{Settings, Step, Upscaler, VideoQuality};
 use silmaril_vsr::Package;
 
 use super::anime4k::{Loader, RESTORE};
@@ -163,7 +163,7 @@ impl Renderer {
         self.collect_timings(gpu)?;
         self.follow_upscaler(gpu);
         self.follow_restore(gpu, &plan);
-        self.is_upscaling = plan.size_at(Block::Upscale).is_some_and(|size| self.upscale.has_work(size, plan.output));
+        self.is_upscaling = plan.size_at(Step::Upscale).is_some_and(|size| self.upscale.has_work(size, plan.output));
         self.wanted = self.wanted_network(&plan);
         self.frames = self.frames.wrapping_add(1);
         self.follow_grading(gpu);
@@ -232,7 +232,7 @@ impl Renderer {
     }
 
     fn follow_restore(&mut self, gpu: &Gpu, plan: &Plan) {
-        if plan.size_at(Block::Restore).is_none() {
+        if plan.size_at(Step::Restore).is_none() {
             self.restore.take_if(|restore| !restore.is_busy());
         } else if self.restore.is_none() {
             self.restore = Some(Loader::new(&gpu.device, &RESTORE));
@@ -279,7 +279,7 @@ impl Renderer {
 
     fn wanted_network(&self, plan: &Plan) -> Option<Key> {
         let neural = &self.settings.neural;
-        let picture = plan.size_at(Block::Neural)?;
+        let picture = plan.size_at(Step::Neural)?;
         Some(Key { network: neural.network, size: work_size(picture, neural.size_limit, neural.work_scale) })
     }
 

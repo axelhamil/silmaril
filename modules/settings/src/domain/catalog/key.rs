@@ -1,8 +1,8 @@
 use std::{ops::RangeInclusive, path::Path};
 
 use crate::domain::{
-    catalog::{SettingKey, choice::Choice, step::Step},
-    chain::order::{Block, Order},
+    catalog::{SettingKey, choice::Choice, section::Section},
+    chain::order::{Order, Step},
     grade::curve::Curve,
     settings::{Settings, shortcuts::Shortcuts, source_height::SourceHeight},
 };
@@ -183,7 +183,7 @@ impl Slot<'_> {
             Self::Height(value, _) => value.to_string(),
             Self::Limit(value, ..) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
             Self::Choice(value) => value.selected().name.to_owned(),
-            Self::Order(value) => joined(value.blocks().map(Block::name)),
+            Self::Order(value) => joined(value.steps().map(Step::name)),
             Self::Curve(value) => value.to_string(),
             Self::File(value) | Self::Card(value) | Self::Shortcut(value) if value.is_empty() => NO_LIMIT.to_owned(),
             Self::File(value) | Self::Card(value) | Self::Shortcut(value) => value.to_string(),
@@ -200,7 +200,7 @@ impl Slot<'_> {
             Self::Height(value, scale) => scale.shown_height(**value),
             Self::Limit(value, _, scale) => scale.shown(**value),
             Self::Choice(value) => value.selected().label.to_owned(),
-            Self::Order(value) => joined(value.blocks().map(|block| Step::of(block).words().title)),
+            Self::Order(value) => joined(value.steps().map(|step| Section::of(step).words().title)),
             Self::Curve(value) if value.is_neutral() => "Straight".to_owned(),
             Self::Curve(value) => format!("{} points", value.points().len()),
             Self::Card(value) if value.is_empty() => "Automatic".to_owned(),
@@ -229,7 +229,7 @@ impl Slot<'_> {
             Self::File(_) => format!("{NO_LIMIT}, or the full path of a file"),
             Self::Card(_) => format!("{NO_LIMIT}, or the name of a graphics card, or a part of it"),
             Self::Shortcut(_) => format!("{NO_LIMIT}, or keys joined by +, such as SUPER + F9"),
-            Self::Order(_) => format!("these names in any order: {}", Block::ALL.map(Block::name).join(",")),
+            Self::Order(_) => format!("these names in any order: {}", Step::ALL.map(Step::name).join(",")),
         }
     }
 }
@@ -273,10 +273,10 @@ fn joined<'a>(names: impl Iterator<Item = &'a str>) -> String {
     names.collect::<Vec<_>>().join(", ")
 }
 
-/// A misspelled name is refused here, where someone can correct it. A block left out goes back to its default place.
+/// A misspelled name is refused here, where someone can correct it. A step left out goes back to its default place.
 fn parse_order(text: &str) -> Option<Order> {
-    let blocks: Option<Vec<Block>> = text.split(',').map(|name| Block::named(name.trim())).collect();
-    blocks.map(Order::repaired)
+    let steps: Option<Vec<Step>> = text.split(',').map(|name| Step::named(name.trim())).collect();
+    steps.map(Order::repaired)
 }
 
 fn parse_toggle(text: &str) -> Option<bool> {

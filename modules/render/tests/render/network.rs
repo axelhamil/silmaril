@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use silmaril_neural::model::{Model, Network};
 use silmaril_render::{EngineState, Gpu, Renderer};
-use silmaril_settings::{Block, Change, Neural, Repeat, Settings, Upscaler};
+use silmaril_settings::{Change, Neural, Repeat, Settings, Step, Upscaler};
 
 use crate::support::differences::{largest_difference, mean_difference};
 use crate::support::drawing::{neutral, order, render, run_until_ready};
@@ -48,7 +48,7 @@ fn changing_network_does_not_freeze_the_picture() -> anyhow::Result<()> {
 fn after_the_upscale_the_network_keeps_its_size_limit() -> anyhow::Result<()> {
     let Some((_turn, gpu, models)) = open_network() else { return Ok(()) };
     let settings = Settings {
-        order: order(&[Block::Upscale, Block::Neural]),
+        order: order(&[Step::Upscale, Step::Neural]),
         neural: Neural::default(),
         upscaler: Upscaler::Fsr,
         ..neutral()

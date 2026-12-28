@@ -2,14 +2,14 @@ pub mod choice;
 pub mod fold;
 pub mod key;
 pub mod search;
-pub mod step;
+pub mod section;
 pub mod view_mode;
 
 use crate::domain::{
     catalog::{
         fold::Fold,
         key::{Scale, Slot, Unit},
-        step::Step,
+        section::Section,
     },
     grade::{Lut, Mixer, Primaries, Tone, Wheels},
     settings::{Color, Compare, Detail, Neural, Settings, change::Change},
@@ -19,7 +19,7 @@ use crate::domain::{
 pub struct Setting {
     /// The path of the setting in the file, also its name on the command line.
     pub name: &'static str,
-    pub step: Step,
+    pub section: Section,
     /// Where it is folded with others. `None` for what most people use.
     pub fold: Option<Fold>,
     pub slot: SlotOf,
@@ -49,7 +49,7 @@ const fn of_mixer(name: &'static str, label: &'static str, slot: SlotOf, words: 
     let MixerWords { fold, hint, more, less } = words;
     Setting {
         name,
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(fold),
         slot,
         label,
@@ -107,7 +107,7 @@ const fn of_wheel(
 ) -> Setting {
     Setting {
         name,
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Wheels),
         slot,
         label,
@@ -142,7 +142,7 @@ const fn of_curve(
 ) -> Setting {
     Setting {
         name,
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Curves),
         slot,
         label,
@@ -163,7 +163,7 @@ const fn of_primary(
 ) -> Setting {
     Setting {
         name,
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Primaries),
         slot,
         label,
@@ -185,7 +185,7 @@ const fn of_shortcut(
 ) -> Setting {
     Setting {
         name,
-        step: Step::Shortcuts,
+        section: Section::Shortcuts,
         fold: None,
         slot,
         label,
@@ -221,7 +221,7 @@ macro_rules! catalog {
 catalog! {
     Enabled => Setting {
         name: "enabled",
-        step: Step::View,
+        section: Section::View,
         fold: None,
         slot: |settings| Slot::Toggle(&mut settings.enabled),
         label: "Enhance",
@@ -234,7 +234,7 @@ catalog! {
     },
     CompareEnabled => Setting {
         name: "compare.enabled",
-        step: Step::View,
+        section: Section::View,
         fold: None,
         slot: |settings| Slot::Toggle(&mut settings.compare.enabled),
         label: "Before and after",
@@ -247,7 +247,7 @@ catalog! {
     },
     ComparePosition => Setting {
         name: "compare.position",
-        step: Step::View,
+        section: Section::View,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.compare.position, Compare::POSITION),
         label: "Split position",
@@ -260,7 +260,7 @@ catalog! {
     },
     Order => Setting {
         name: "order",
-        step: Step::Order,
+        section: Section::Order,
         fold: None,
         slot: |settings| Slot::Order(&mut settings.order),
         label: "Order",
@@ -273,7 +273,7 @@ catalog! {
     },
     SourceHeight => Setting {
         name: "source-height",
-        step: Step::Source,
+        section: Section::Source,
         fold: None,
         slot: |settings| Slot::Height(&mut settings.source_height, &HEIGHTS),
         label: "Video height",
@@ -288,7 +288,7 @@ catalog! {
     },
     SourceRange => Setting {
         name: "source-range",
-        step: Step::Source,
+        section: Section::Source,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.source_range),
         label: "Levels",
@@ -301,7 +301,7 @@ catalog! {
     },
     FrameLimit => Setting {
         name: "frame-limit",
-        step: Step::Source,
+        section: Section::Source,
         fold: None,
         slot: |settings| Slot::Limit(&mut settings.frame_limit, Settings::FRAME_LIMIT, &FRAME_RATES),
         label: "Frame limit",
@@ -314,7 +314,7 @@ catalog! {
     },
     EdgeSmoothing => Setting {
         name: "detail.edge-smoothing",
-        step: Step::EdgeSmoothing,
+        section: Section::EdgeSmoothing,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.edge_smoothing, Detail::SHARE),
         label: "Edge smoothing",
@@ -327,7 +327,7 @@ catalog! {
     },
     EdgeThreshold => Setting {
         name: "detail.edge-threshold",
-        step: Step::EdgeSmoothing,
+        section: Section::EdgeSmoothing,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.edge_threshold, Detail::EDGE_THRESHOLD),
         label: "Smallest edge",
@@ -340,7 +340,7 @@ catalog! {
     },
     Restore => Setting {
         name: "detail.restore",
-        step: Step::Restore,
+        section: Section::Restore,
         fold: None,
         slot: |settings| Slot::Toggle(&mut settings.detail.restore),
         label: "Restore lines",
@@ -353,7 +353,7 @@ catalog! {
     },
     NeuralEnabled => Setting {
         name: "neural.enabled",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Toggle(&mut settings.neural.enabled),
         label: "DLSS 5",
@@ -366,7 +366,7 @@ catalog! {
     },
     Network => Setting {
         name: "neural.network",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.neural.network),
         label: "Network",
@@ -379,7 +379,7 @@ catalog! {
     },
     Style => Setting {
         name: "neural.style",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.neural.style),
         label: "Style",
@@ -392,7 +392,7 @@ catalog! {
     },
     Intensity => Setting {
         name: "neural.intensity",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.intensity, Neural::INTENSITY),
         label: "Intensity",
@@ -405,7 +405,7 @@ catalog! {
     },
     KeepColors => Setting {
         name: "neural.keep-colors",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.keep_colors, Neural::KEEP_COLORS),
         label: "Keep colors",
@@ -418,7 +418,7 @@ catalog! {
     },
     StabilityMethod => Setting {
         name: "neural.stability-method",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.neural.stability_method),
         label: "Stability method",
@@ -431,7 +431,7 @@ catalog! {
     },
     Stability => Setting {
         name: "neural.stability",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.stability, Neural::STABILITY),
         label: "Stability",
@@ -444,7 +444,7 @@ catalog! {
     },
     StabilityTolerance => Setting {
         name: "neural.stability-tolerance",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::Motion),
         slot: |settings| Slot::Amount(&mut settings.neural.stability_tolerance, Neural::STABILITY_TOLERANCE),
         label: "Tolerance to change",
@@ -457,7 +457,7 @@ catalog! {
     },
     MotionSearch => Setting {
         name: "neural.motion-search",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::Motion),
         slot: |settings| Slot::Choice(&mut settings.neural.motion_search),
         label: "Motion search",
@@ -470,7 +470,7 @@ catalog! {
     },
     Light => Setting {
         name: "neural.light",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.light, Neural::LIGHT),
         label: "Relighting",
@@ -483,7 +483,7 @@ catalog! {
     },
     Texture => Setting {
         name: "neural.texture",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.texture, Neural::TEXTURE),
         label: "Texture",
@@ -496,7 +496,7 @@ catalog! {
     },
     SkinTexture => Setting {
         name: "neural.skin-texture",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.skin_texture, Neural::SKIN_TEXTURE),
         label: "Skin texture",
@@ -509,7 +509,7 @@ catalog! {
     },
     SizeLimit => Setting {
         name: "neural.size-limit",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.neural.size_limit),
         label: "Size limit",
@@ -522,7 +522,7 @@ catalog! {
     },
     WorkScale => Setting {
         name: "neural.work-scale",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.neural.work_scale, Neural::WORK_SCALE),
         label: "Work scale",
@@ -535,7 +535,7 @@ catalog! {
     },
     Passes => Setting {
         name: "neural.passes",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: None,
         slot: |settings| Slot::Count(&mut settings.neural.passes, Neural::PASSES),
         label: "Passes",
@@ -548,7 +548,7 @@ catalog! {
     },
     ChangeLighten => Setting {
         name: "change.lighten",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::ChangeParts),
         slot: |settings| Slot::Amount(&mut settings.change.lighten, Change::LIGHTEN),
         label: "Lighten",
@@ -561,7 +561,7 @@ catalog! {
     },
     ChangeDarken => Setting {
         name: "change.darken",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::ChangeParts),
         slot: |settings| Slot::Amount(&mut settings.change.darken, Change::DARKEN),
         label: "Darken",
@@ -574,7 +574,7 @@ catalog! {
     },
     ChangeChroma => Setting {
         name: "change.chroma",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::ChangeParts),
         slot: |settings| Slot::Amount(&mut settings.change.chroma, Change::CHROMA),
         label: "Vividness",
@@ -587,7 +587,7 @@ catalog! {
     },
     RepeatCustom => Setting {
         name: "repeat.custom",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::LaterPasses),
         slot: |settings| Slot::Toggle(&mut settings.repeat.custom),
         label: "Settings of their own",
@@ -600,7 +600,7 @@ catalog! {
     },
     RepeatStyle => Setting {
         name: "repeat.style",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::LaterPasses),
         slot: |settings| Slot::Choice(&mut settings.repeat.style),
         label: "Style of later passes",
@@ -613,7 +613,7 @@ catalog! {
     },
     RepeatLight => Setting {
         name: "repeat.light",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::LaterPasses),
         slot: |settings| Slot::Amount(&mut settings.repeat.light, Neural::LIGHT),
         label: "Relighting of later passes",
@@ -626,7 +626,7 @@ catalog! {
     },
     RepeatTexture => Setting {
         name: "repeat.texture",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::LaterPasses),
         slot: |settings| Slot::Amount(&mut settings.repeat.texture, Neural::TEXTURE),
         label: "Texture of later passes",
@@ -639,7 +639,7 @@ catalog! {
     },
     RepeatSkinTexture => Setting {
         name: "repeat.skin-texture",
-        step: Step::Neural,
+        section: Section::Neural,
         fold: Some(Fold::LaterPasses),
         slot: |settings| Slot::Amount(&mut settings.repeat.skin_texture, Neural::SKIN_TEXTURE),
         label: "Skin of later passes",
@@ -652,7 +652,7 @@ catalog! {
     },
     Deband => Setting {
         name: "detail.deband",
-        step: Step::Deband,
+        section: Section::Deband,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.deband, Detail::AMOUNT),
         label: "Deband",
@@ -665,7 +665,7 @@ catalog! {
     },
     DebandRange => Setting {
         name: "detail.deband-range",
-        step: Step::Deband,
+        section: Section::Deband,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.deband_range, Detail::DEBAND_RANGE),
         label: "Reach",
@@ -678,7 +678,7 @@ catalog! {
     },
     Upscaler => Setting {
         name: "upscaler",
-        step: Step::Upscale,
+        section: Section::Upscale,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.upscaler),
         label: "Method",
@@ -691,7 +691,7 @@ catalog! {
     },
     RtxVideoQuality => Setting {
         name: "rtx-video-quality",
-        step: Step::Upscale,
+        section: Section::Upscale,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.rtx_video_quality),
         label: "RTX Video quality",
@@ -704,7 +704,7 @@ catalog! {
     },
     OutputSize => Setting {
         name: "output-size",
-        step: Step::Upscale,
+        section: Section::Upscale,
         fold: None,
         slot: |settings| Slot::Choice(&mut settings.output_size),
         label: "Output size",
@@ -717,7 +717,7 @@ catalog! {
     },
     Sharpness => Setting {
         name: "detail.sharpness",
-        step: Step::Sharpness,
+        section: Section::Sharpness,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.sharpness, Detail::AMOUNT),
         label: "Sharpness",
@@ -730,7 +730,7 @@ catalog! {
     },
     Brightness => Setting {
         name: "color.brightness",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.color.brightness, Color::BRIGHTNESS),
         label: "Brightness",
@@ -743,7 +743,7 @@ catalog! {
     },
     Contrast => Setting {
         name: "color.contrast",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.color.contrast, Color::CONTRAST),
         label: "Contrast",
@@ -756,7 +756,7 @@ catalog! {
     },
     Saturation => Setting {
         name: "color.saturation",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.color.saturation, Color::SATURATION),
         label: "Saturation",
@@ -769,7 +769,7 @@ catalog! {
     },
     Vibrance => Setting {
         name: "color.vibrance",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.color.vibrance, Color::VIBRANCE),
         label: "Vibrance",
@@ -782,7 +782,7 @@ catalog! {
     },
     Warmth => Setting {
         name: "color.warmth",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.color.warmth, Color::WARMTH),
         label: "Warmth",
@@ -795,7 +795,7 @@ catalog! {
     },
     Shadows => Setting {
         name: "color.shadows",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.color.shadows, Color::SHADOWS),
         label: "Shadows",
@@ -808,7 +808,7 @@ catalog! {
     },
     Highlights => Setting {
         name: "tone.highlights",
-        step: Step::Color,
+        section: Section::Color,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.tone.highlights, Tone::HIGHLIGHTS),
         label: "Highlights",
@@ -821,7 +821,7 @@ catalog! {
     },
     Exposure => Setting {
         name: "tone.exposure",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::LightParts),
         slot: |settings| Slot::Measure(&mut settings.tone.exposure, Tone::EXPOSURE, &EXPOSURE),
         label: "Exposure",
@@ -834,7 +834,7 @@ catalog! {
     },
     Whites => Setting {
         name: "tone.whites",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::LightParts),
         slot: |settings| Slot::Amount(&mut settings.tone.whites, Tone::WHITES),
         label: "Whites",
@@ -847,7 +847,7 @@ catalog! {
     },
     Blacks => Setting {
         name: "tone.blacks",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::LightParts),
         slot: |settings| Slot::Amount(&mut settings.tone.blacks, Tone::BLACKS),
         label: "Blacks",
@@ -860,7 +860,7 @@ catalog! {
     },
     BlackPoint => Setting {
         name: "tone.black-point",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::LightParts),
         slot: |settings| Slot::Amount(&mut settings.tone.black_point, Tone::BLACK_POINT),
         label: "Black point",
@@ -873,7 +873,7 @@ catalog! {
     },
     WhitePoint => Setting {
         name: "tone.white-point",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::LightParts),
         slot: |settings| Slot::Amount(&mut settings.tone.white_point, Tone::WHITE_POINT),
         label: "White point",
@@ -886,7 +886,7 @@ catalog! {
     },
     Tint => Setting {
         name: "tone.tint",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Hues),
         slot: |settings| Slot::Amount(&mut settings.tone.tint, Tone::TINT),
         label: "Tint",
@@ -899,7 +899,7 @@ catalog! {
     },
     Hue => Setting {
         name: "tone.hue",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Hues),
         slot: |settings| Slot::Measure(&mut settings.tone.hue, Tone::HUE, &DEGREES),
         label: "Hue",
@@ -1115,7 +1115,7 @@ catalog! {
     ),
     LutFile => Setting {
         name: "lut.file",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Lut),
         slot: |settings| Slot::File(&mut settings.lut.file),
         label: "Look file",
@@ -1128,7 +1128,7 @@ catalog! {
     },
     LutStrength => Setting {
         name: "lut.strength",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Lut),
         slot: |settings| Slot::Amount(&mut settings.lut.strength, Lut::STRENGTH),
         label: "Look strength",
@@ -1141,7 +1141,7 @@ catalog! {
     },
     LutInput => Setting {
         name: "lut.input",
-        step: Step::Color,
+        section: Section::Color,
         fold: Some(Fold::Lut),
         slot: |settings| Slot::Choice(&mut settings.lut.input),
         label: "Look made for",
@@ -1154,7 +1154,7 @@ catalog! {
     },
     Grain => Setting {
         name: "detail.grain",
-        step: Step::Output,
+        section: Section::Output,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.grain, Detail::AMOUNT),
         label: "Film grain",
@@ -1167,7 +1167,7 @@ catalog! {
     },
     GrainSize => Setting {
         name: "detail.grain-size",
-        step: Step::Output,
+        section: Section::Output,
         fold: Some(Fold::GrainParts),
         slot: |settings| Slot::Amount(&mut settings.detail.grain_size, Detail::GRAIN_SIZE),
         label: "Size of the grain",
@@ -1180,7 +1180,7 @@ catalog! {
     },
     GrainColor => Setting {
         name: "detail.grain-color",
-        step: Step::Output,
+        section: Section::Output,
         fold: Some(Fold::GrainParts),
         slot: |settings| Slot::Amount(&mut settings.detail.grain_color, Detail::SHARE),
         label: "Color of the grain",
@@ -1193,7 +1193,7 @@ catalog! {
     },
     Vignette => Setting {
         name: "detail.vignette",
-        step: Step::Output,
+        section: Section::Output,
         fold: None,
         slot: |settings| Slot::Amount(&mut settings.detail.vignette, Detail::VIGNETTE),
         label: "Vignette",
@@ -1206,7 +1206,7 @@ catalog! {
     },
     ShowStats => Setting {
         name: "show-stats",
-        step: Step::Output,
+        section: Section::Output,
         fold: None,
         slot: |settings| Slot::Toggle(&mut settings.show_stats),
         label: "Show statistics",
@@ -1219,7 +1219,7 @@ catalog! {
     },
     GraphicsCard => Setting {
         name: "graphics-card",
-        step: Step::Source,
+        section: Section::Source,
         fold: Some(Fold::Machine),
         slot: |settings| Slot::Card(&mut settings.graphics_card),
         label: "Graphics card",
@@ -1232,7 +1232,7 @@ catalog! {
     },
     CheckUpdates => Setting {
         name: "check-updates",
-        step: Step::Source,
+        section: Section::Source,
         fold: Some(Fold::Machine),
         slot: |settings| Slot::Toggle(&mut settings.check_updates),
         label: "Check for new versions",

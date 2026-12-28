@@ -16,7 +16,7 @@ const MEDIUM_FROM: f32 = 2.0;
 const HEAVY_FROM: f32 = 6.0;
 
 impl Cost {
-    /// The one rule for DLSS 5, whether it is shown on its step, on a network or on a preset.
+    /// The one rule for DLSS 5, whether it is shown on its section, on a network or on a preset.
     pub fn of_neural(neural: &Neural) -> Self {
         if !neural.enabled {
             return Self::None;
@@ -64,10 +64,10 @@ fn neural_ms(neural: &Neural) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{catalog::step::Step, preset::BuiltIn, settings::Settings};
+    use crate::domain::{catalog::section::Section, preset::BuiltIn, settings::Settings};
 
     #[test]
-    fn the_network_its_passes_and_its_work_scale_all_count_and_a_preset_costs_what_its_step_says() {
+    fn the_network_its_passes_and_its_work_scale_all_count_and_a_preset_costs_what_its_section_says() {
         let cost =
             |network, passes, work_scale| Cost::of_neural(&Neural { network, passes, work_scale, ..Neural::default() });
         assert_eq!(cost(Network::Small, 1, 1.0), Cost::Medium);
@@ -82,7 +82,7 @@ mod tests {
         for neural in [Neural::default(), heavy, off] {
             let current = Settings { neural, ..Settings::default() };
             for preset in BuiltIn::ALL {
-                assert_eq!(preset.cost(), Step::Neural.cost(&preset.applied_to(&current)), "{preset:?}");
+                assert_eq!(preset.cost(), Section::Neural.cost(&preset.applied_to(&current)), "{preset:?}");
             }
         }
     }

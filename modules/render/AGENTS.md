@@ -13,10 +13,10 @@
 
 ## Picture
 
-- No block may count on its place: `domain/plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
+- No step may count on its place: `domain/plan.rs` gives each its size, and the order comes from the settings. The default order is held by `tests/pictures/default-order.png`; redraw it (`SILMARIL_REDRAW`) only for a change of the picture that is wanted.
 - A setting at its neutral value records no pass and changes no pixel.
 - An upscaler that cannot run hands the frame to FSR 1, with a reason for the UI (`EngineState`).
-- The color block is one pass, `grade.rs`, whatever is asked. Only the sharpness can be done by the final draw, when it is the last block.
+- The color step is one pass, `grade.rs`, whatever is asked. Only the sharpness can be done by the final draw, when it is the last step.
 - No image processing of our own: each algorithm is a port of a published one under a permissive licence, or a formula as published. Its origin and commit open the file, its notice goes in `THIRD_PARTY_NOTICES.md`, and a test compares it with the original (`tests/references`, written by `tooling/references/grade.py`).
 - A `.cube` file comes from anywhere: `domain/grade/cube.rs` checks its size before it allocates, and a bad one leaves the picture as it is, with a reason for the UI.
 - The notices of ported code (`THIRD_PARTY_NOTICES.md` here) must follow the binaries.

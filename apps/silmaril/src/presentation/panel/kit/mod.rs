@@ -12,10 +12,10 @@ pub mod icon;
 pub mod input;
 pub mod meter;
 pub mod radio_card;
+pub mod section_card;
 pub mod segments;
 pub mod select;
 pub mod slider;
-pub mod step_card;
 pub mod switch;
 pub mod tooltip;
 

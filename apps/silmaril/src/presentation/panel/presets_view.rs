@@ -1,5 +1,5 @@
 use egui::{Key, Label, Response, Ui, vec2};
-use silmaril_settings::{BuiltIn, Preset, PresetGroup, SettingKey, Step};
+use silmaril_settings::{BuiltIn, Preset, PresetGroup, Section, SettingKey};
 
 use super::{
     kit::{
@@ -242,10 +242,10 @@ fn is_sent(ui: &Ui, field: &Response) -> bool {
 
 /// What the preset changes, since only its author knows what it is made for.
 fn describe(preset: &Preset) -> String {
-    let changed: Vec<&str> = std::iter::once(Step::Order)
-        .chain(Step::in_order(preset.settings.order))
-        .filter(|step| step.changed(&preset.settings) > 0)
-        .map(|step| step.words().title)
+    let changed: Vec<&str> = std::iter::once(Section::Order)
+        .chain(Section::in_order(preset.settings.order))
+        .filter(|section| section.changed(&preset.settings) > 0)
+        .map(|section| section.words().title)
         .collect();
 
     if changed.is_empty() {

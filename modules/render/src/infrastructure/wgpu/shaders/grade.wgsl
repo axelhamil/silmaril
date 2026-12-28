@@ -1,4 +1,4 @@
-// The color block in one pass: a matrix on linear colors, a curve for each channel, the hues, the saturation, a look.
+// The color step in one pass: a matrix on linear colors, a curve for each channel, the hues, the saturation, a look.
 //
 // `to_hsy`, `from_hsy` and `turn_hues` are ports of the video style of RGB_TO_HSY and GradingHueCurve of OpenColorIO:
 // https://github.com/AcademySoftwareFoundation/OpenColorIO/tree/592a122b37467c3376f2387fbbdbe7b571fad39f

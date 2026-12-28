@@ -1,7 +1,7 @@
 pub mod neural_standing;
 pub mod rtx_video;
 
-use silmaril_settings::{Choice, Network, SettingKey, Settings, StabilityMethod, Step, Upscaler};
+use silmaril_settings::{Choice, Network, Section, SettingKey, Settings, StabilityMethod, Upscaler};
 
 use self::{neural_standing::NeuralStanding, rtx_video::RtxVideoPackage};
 use crate::domain::session::SessionStatus;
@@ -56,7 +56,7 @@ impl Machine {
         if key == SettingKey::RtxVideoQuality {
             return self.blocks_rtx_video_quality(settings).map(str::to_owned);
         }
-        if key.definition().step != Step::Neural {
+        if key.definition().section != Section::Neural {
             return None;
         }
         if let Some(obstacle) = &self.neural_obstacle {

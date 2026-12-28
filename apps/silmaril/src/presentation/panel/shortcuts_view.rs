@@ -1,5 +1,5 @@
 use egui::{CornerRadius, Frame, Label, Margin, Ui};
-use silmaril_settings::{NO_LIMIT, SettingKey, Step, changed_words};
+use silmaril_settings::{NO_LIMIT, Section, SettingKey, changed_words};
 
 use super::{
     kit::{button::Button, collapsible::Collapsible, icon::Icon, tooltip::WithTooltip},
@@ -54,13 +54,13 @@ fn command(key: SettingKey) -> Option<&'static str> {
 }
 
 pub fn show(ui: &mut Ui, bindings: KeyBindings, state: &mut PanelState, intents: &mut Vec<Intent>) {
-    let words = Step::Shortcuts.words();
-    let note = changed_words(Step::Shortcuts.changed(&state.settings)).unwrap_or_default();
+    let words = Section::Shortcuts.words();
+    let note = changed_words(Section::Shortcuts.changed(&state.settings)).unwrap_or_default();
 
     Collapsible { title: words.title, note: &note, is_open_at_first: false, help: words.hint }.show(ui, |ui| {
         ui.label(theme::muted(format!("{} {}", words.detail, bindings.intro())));
 
-        for key in Step::Shortcuts.keys() {
+        for key in Section::Shortcuts.keys() {
             let Some(command) = command(key) else { continue };
             let purpose = key.definition().label;
 
@@ -109,7 +109,7 @@ mod tests {
     /// A reminder of a command that does not exist would be worse than none.
     #[test]
     fn every_key_has_a_command_that_exists_written_as_the_desktop_wants_it() {
-        for key in Step::Shortcuts.keys() {
+        for key in Section::Shortcuts.keys() {
             let command = command(key).unwrap_or_else(|| panic!("{} does nothing", key.name()));
             assert!(Cli::try_parse_from(command.split(' ')).is_ok(), "{command}");
 

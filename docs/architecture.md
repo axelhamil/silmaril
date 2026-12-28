@@ -18,12 +18,12 @@ A module that changes something ends on a fact, such as `SettingsChanged` or `Mo
 
 1. **Capture.** The platform hands a texture of the target window, valid during the call only. Frames that arrive while one is being processed are dropped, never queued: latency does not pile up.
 2. **Back to the source size.** An area average brings the picture to `source-height`, never above the capture. When it is `auto` or `auto-1080`, `domain/video_height/` decides from two witnesses: the sizes of the buffers the browser shares (`platform`), and how well 96 rows of the capture fit an enlargement from each size (`render/src/domain/picture_rows.rs`). The network and FSR both want the real pixels of the video, not those the browser enlarged.
-3. **The blocks**, in the order of the `order` setting. By default:
+3. **The steps**, in the order of the `order` setting. By default:
    - **Edge smoothing** (FXAA), optional.
    - **Restore lines**: Restore CNN S of Anime4K, a small network made for animation, on by default.
    - **Neural pass**, optional: the network runs at `neural.size-limit` times `neural.work-scale`: the size of the picture it gets, or 1080 lines when it has more. What it changed is enlarged and applied to the full picture, shaped by the `change` settings, and blended by `neural.intensity` and `neural.keep-colors`. Its detail would shimmer on its own, so `neural.stability-method` steadies it along the motion of the picture: either what it changed goes through temporal antialiasing before the blend (`neural.stability`), or the network is given its previous result, as in the runtime of NVIDIA, and a detected cut empties that past. The optical flow hardware of the GPU finds that motion, while the network runs for the antialiasing, before it otherwise.
    - **Debanding**, optional.
-   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. RTX Video also runs when the size does not change, to remove artifacts. The blocks before it work at the size of the source, those after it at the size of the output.
+   - **Upscale** to `output-size`, never above the overlay, with EASU, the upscaler of FSR 1, RTX Video, Anime4K, or bilinear. RTX Video also runs when the size does not change, to remove artifacts. The steps before it work at the size of the source, those after it at the size of the output.
    - **RCAS sharpening**, then **colours**: the simple ones, then local contrast (a guided filter at a quarter of the size), then one pass for everything else, curves, colour mixer, wheels and `.cube` look included.
 4. **Present**, in a single draw: stretch to the overlay, letterbox, grain, comparison and statistics. Sharpening and colours are done in that draw when nothing comes after them, which saves their passes; sharpening only when the picture is not stretched.
 

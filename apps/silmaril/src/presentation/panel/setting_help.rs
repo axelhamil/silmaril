@@ -1,6 +1,6 @@
 //! The tooltips, built from the words of the catalog: none is written here for one setting alone.
 
-use silmaril_settings::{ChoiceOption, Cost, SettingKey, Settings, Slot, Step};
+use silmaril_settings::{ChoiceOption, Cost, Section, SettingKey, Settings, Slot};
 
 use super::{kit::tooltip::Help, state::PanelState};
 use crate::domain::session::step_times::StepTime;
@@ -49,7 +49,7 @@ pub fn option_cost(key: SettingKey, option: &ChoiceOption, settings: &Settings) 
         value.select(option.name);
     }
 
-    key.definition().step.cost(&settings).label()
+    key.definition().section.cost(&settings).label()
 }
 
 pub fn of_choice(option: &ChoiceOption, cost: &str) -> Help {
@@ -61,8 +61,8 @@ pub fn of_choice(option: &ChoiceOption, cost: &str) -> Help {
     }
 }
 
-pub fn of_step(step: Step, cost: Cost, time: Option<StepTime>) -> Help {
-    let words = step.words();
+pub fn of_section(section: Section, cost: Cost, time: Option<StepTime>) -> Help {
+    let words = section.words();
     let fact = match time {
         Some(StepTime::WithOutput) if cost != Cost::None => {
             ("Time", "Done on the way by the last pass. The time of Output holds it.".to_owned())

@@ -3,16 +3,16 @@ use crate::domain::{
     chain::{
         advice::is_neural_unlimited,
         cost::Cost,
-        order::{Block, Order},
+        order::{Order, Step},
     },
     settings::{Settings, Upscaler},
 };
 
 const MOST_IN_SUMMARY: usize = 3;
 
-/// A stage in the life of a picture, with the settings that act there.
+/// A part of the panel: a stage in the life of a picture, with the settings that act there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Step {
+pub enum Section {
     /// The order of the others, not a stage itself.
     Order,
     Source,
@@ -30,98 +30,98 @@ pub enum Step {
     Shortcuts,
 }
 
-pub struct StepWords {
+pub struct SectionWords {
     pub title: &'static str,
     /// What it does, in one line.
     pub hint: &'static str,
     pub detail: &'static str,
 }
 
-impl Step {
+impl Section {
     /// The stages, in the order the picture goes through them.
     pub fn in_order(order: Order) -> impl Iterator<Item = Self> + Clone {
-        let blocks = order.blocks().map(Self::of).collect::<Vec<_>>();
+        let steps = order.steps().map(Self::of).collect::<Vec<_>>();
 
-        std::iter::once(Self::Source).chain(blocks).chain([Self::Output])
+        std::iter::once(Self::Source).chain(steps).chain([Self::Output])
     }
 
-    pub fn of(block: Block) -> Self {
-        match block {
-            Block::EdgeSmoothing => Self::EdgeSmoothing,
-            Block::Restore => Self::Restore,
-            Block::Neural => Self::Neural,
-            Block::Deband => Self::Deband,
-            Block::Upscale => Self::Upscale,
-            Block::Sharpness => Self::Sharpness,
-            Block::Color => Self::Color,
+    pub fn of(step: Step) -> Self {
+        match step {
+            Step::EdgeSmoothing => Self::EdgeSmoothing,
+            Step::Restore => Self::Restore,
+            Step::Neural => Self::Neural,
+            Step::Deband => Self::Deband,
+            Step::Upscale => Self::Upscale,
+            Step::Sharpness => Self::Sharpness,
+            Step::Color => Self::Color,
         }
     }
 
     /// `None` for a stage that keeps its place.
-    pub fn block(self) -> Option<Block> {
-        Block::ALL.into_iter().find(|block| Self::of(*block) == self)
+    pub fn step(self) -> Option<Step> {
+        Step::ALL.into_iter().find(|step| Self::of(*step) == self)
     }
 
-    pub fn words(self) -> StepWords {
+    pub fn words(self) -> SectionWords {
         match self {
-            Self::Order => StepWords {
+            Self::Order => SectionWords {
                 title: "Order",
                 hint: "Which step works on the result of which.",
                 detail: "The source always comes first and the output last.",
             },
-            Self::Source => StepWords {
+            Self::Source => SectionWords {
                 title: "Source",
                 hint: "Takes the picture of the window, at the real size of the video.",
                 detail: "The browser stretches the video to fill the screen. This step undoes it, so that the next ones \
                          work on real pixels.",
             },
-            Self::EdgeSmoothing => StepWords {
+            Self::EdgeSmoothing => SectionWords {
                 title: "Edge smoothing",
                 hint: "Smooths the stairs of slanted lines, as in games.",
                 detail: "It belongs before DLSS 5, which would sharpen the stairs.",
             },
-            Self::Restore => StepWords {
+            Self::Restore => SectionWords {
                 title: "Restore lines",
                 hint: "Firms up soft lines, before DLSS 5 and Upscale work on them.",
                 detail: "A small network made for drawings, that suits films too. On a video that is already sharp, it \
                          moves a little away from the source: turn it off if lines look overdrawn.",
             },
-            Self::Neural => StepWords {
+            Self::Neural => SectionWords {
                 title: "DLSS 5",
                 hint: "A neural network from NVIDIA rebuilds detail and light.",
                 detail: "The strongest step, and the one that takes the most time. The others work without it.",
             },
-            Self::Deband => StepWords {
+            Self::Deband => SectionWords {
                 title: "Deband",
                 hint: "Hides the stripes in skies and dark scenes.",
                 detail: "It belongs after DLSS 5, which can bring stripes back.",
             },
-            Self::Upscale => StepWords {
+            Self::Upscale => SectionWords {
                 title: "Upscale",
                 hint: "Enlarges the picture, up to the size of your screen.",
                 detail: "A 1080p video has 4 times fewer pixels than a 4K screen: this step draws the missing ones.",
             },
-            Self::Sharpness => StepWords {
+            Self::Sharpness => SectionWords {
                 title: "Sharpness",
                 hint: "Makes the picture crisp.",
                 detail: "It belongs after Upscale, so that it works on the pixels you see.",
             },
-            Self::Color => StepWords {
+            Self::Color => SectionWords {
                 title: "Color",
                 hint: "Changes the light and the colors to your taste.",
                 detail: "Everything is neutral at 0%.",
             },
-            Self::Output => StepWords {
+            Self::Output => SectionWords {
                 title: "Output",
                 hint: "The last touches before the screen.",
                 detail: "Film grain, and the figures written over the video.",
             },
-            Self::View => StepWords {
+            Self::View => SectionWords {
                 title: "View",
                 hint: "What you look at: the result, the original, or both.",
                 detail: "None of this changes the enhanced picture.",
             },
-            Self::Shortcuts => StepWords {
+            Self::Shortcuts => SectionWords {
                 title: "Keyboard shortcuts",
                 hint: "Keys that work everywhere, even with the video in full screen.",
                 detail: "Your desktop listens to the keys, not Silmaril: each line goes in its settings.",
@@ -135,10 +135,10 @@ impl Step {
     }
 
     pub fn keys(self) -> impl Iterator<Item = SettingKey> {
-        SettingKey::ALL.iter().copied().filter(move |key| key.definition().step == self)
+        SettingKey::ALL.iter().copied().filter(move |key| key.definition().section == self)
     }
 
-    /// The setting that turns the whole step on and off, for a step that has one.
+    /// The setting that turns the whole section on and off, for a section that has one.
     pub fn switch(self) -> Option<SettingKey> {
         match self {
             Self::Restore => Some(SettingKey::Restore),
@@ -147,7 +147,7 @@ impl Step {
         }
     }
 
-    /// Turns the whole step on or off. Nothing happens to a step without a switch.
+    /// Turns the whole section on or off. Nothing happens to a section without a switch.
     pub fn turn(self, settings: &mut Settings, is_on: bool) {
         if let Some(Slot::Toggle(value)) = self.switch().map(|key| key.slot(settings)) {
             *value = is_on;

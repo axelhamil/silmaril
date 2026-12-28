@@ -2,7 +2,7 @@ use toml::{Table, Value};
 
 use crate::domain::{
     catalog::{SettingKey, key::NO_LIMIT},
-    chain::order::Block,
+    chain::order::Step,
     settings::Settings,
 };
 
@@ -34,7 +34,7 @@ pub fn into_settings(mut table: Table) -> anyhow::Result<Settings> {
 fn unknown_names(table: &Table) -> Vec<String> {
     let is_known = |name: &String| SettingKey::ALL.iter().any(|key| key.name() == name);
     let steps = table.get(SettingKey::Order.name()).and_then(Value::as_array).into_iter().flatten();
-    let steps = steps.filter_map(Value::as_str).filter(|step| Block::named(step).is_none()).map(str::to_owned);
+    let steps = steps.filter_map(Value::as_str).filter(|step| Step::named(step).is_none()).map(str::to_owned);
 
     paths("", table).into_iter().filter(|name| !is_known(name)).chain(steps).collect()
 }
@@ -91,7 +91,7 @@ mod tests {
 
         let settings = read(text);
         assert_eq!(settings.detail.grain, 0.5);
-        assert!(settings.order.is_before(Block::Color, Block::Neural));
+        assert!(settings.order.is_before(Step::Color, Step::Neural));
         assert!(unknown_names(&from_settings(&Settings::default()).expect("a table")).is_empty());
     }
 }

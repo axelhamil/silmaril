@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
-use silmaril_settings::Block;
+use silmaril_settings::Step;
 
 const PASSES: u32 = 32;
 const BYTES: u64 = PASSES as u64 * 2 * size_of::<u64>() as u64;
@@ -19,7 +19,7 @@ pub enum Stage {
     /// Bringing the capture to the size of the video.
     #[default]
     Source,
-    Block(Block),
+    Step(Step),
     /// The final draw, which may sharpen: see [`Renderer::sharpens_in_output`](crate::Renderer::sharpens_in_output).
     Output,
 }

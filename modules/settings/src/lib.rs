@@ -24,13 +24,13 @@ pub use domain::{
         fold::Fold,
         key::{NO_LIMIT, Scale, SettingError, Slot, Unit, file_name},
         search::search,
-        step::{Step, StepWords, changed_words, found_words},
+        section::{Section, SectionWords, changed_words, found_words},
         view_mode::ViewMode,
     },
     chain::{
         advice as chain_advice,
         cost::Cost,
-        order::{Block, Order},
+        order::{Order, Step},
     },
     grade::{
         Curves, Lut, LutInput, Mixer, Primaries, Tone, Wheels,

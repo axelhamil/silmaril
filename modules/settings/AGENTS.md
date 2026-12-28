@@ -4,10 +4,10 @@ Knows nothing of the GPU, the panel or the command line. `lib.rs` is the public 
 
 ## A new setting
 
-- It takes its field in `domain/settings/mod.rs` (or the group it belongs to) and one entry in `domain/catalog/mod.rs`: the command line, its step, the search, the reset, the tooltip and the tests follow. Its proof goes in the app, in `infrastructure/overlay/setting_proofs.rs`: nothing compiles without it.
+- It takes its field in `domain/settings/mod.rs` (or the group it belongs to) and one entry in `domain/catalog/mod.rs`: the command line, its section, the search, the reset, the tooltip and the tests follow. Its proof goes in the app, in `infrastructure/overlay/setting_proofs.rs`: nothing compiles without it.
 - What few people need gets a `fold`: hidden under a title, still found by the search.
-- The words of an option live in `domain/catalog/choice.rs`, those of a setting in the catalog, those of a step in `domain/catalog/step.rs`: the command line and the panel both read them there.
-- A step that can move has a `Block`. A new one takes its `Step`, its place in `Block::ALL`, which is the default order, and its warning, if any, in `domain/chain/advice.rs`.
+- The words of an option live in `domain/catalog/choice.rs`, those of a setting in the catalog, those of a section in `domain/catalog/section.rs`: the command line and the panel both read them there.
+- A step that can move is a `Step`. A new one takes its variant, its `Section`, its place in `Step::ALL`, which is the default order, and its warning, if any, in `domain/chain/advice.rs`.
 - A name is also a key of the user's files: renaming one breaks what was saved.
 
 ## Presets

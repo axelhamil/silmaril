@@ -8,7 +8,7 @@ use std::{
 use silmaril_neural::ModelFolder;
 use silmaril_platform::SessionEvent;
 use silmaril_render::{Download, EngineState, Gpu, Renderer, Stage};
-use silmaril_settings::{Block, Settings};
+use silmaril_settings::{Settings, Step};
 use silmaril_vsr::PackageFolder;
 
 use super::{height_finder::HeightFinder, held_frame::HeldFrame, screen::Screen, snapshot};
@@ -314,15 +314,15 @@ fn step_times(renderer: &Renderer) -> Option<StepTimes> {
     }
 
     let spent = |stage| timings.iter().filter(|timing| timing.stage == stage).map(|timing| timing.ms).sum::<f32>();
-    let block_time = |block| {
-        let is_with_output = block == Block::Sharpness && renderer.sharpens_in_output();
-        let time = if is_with_output { StepTime::WithOutput } else { StepTime::Own(spent(Stage::Block(block))) };
-        (block, time)
+    let step_time = |step| {
+        let is_with_output = step == Step::Sharpness && renderer.sharpens_in_output();
+        let time = if is_with_output { StepTime::WithOutput } else { StepTime::Own(spent(Stage::Step(step))) };
+        (step, time)
     };
 
     Some(StepTimes {
         source_ms: spent(Stage::Source),
-        blocks: Block::ALL.map(block_time).to_vec(),
+        steps: Step::ALL.map(step_time).to_vec(),
         output_ms: spent(Stage::Output),
     })
 }

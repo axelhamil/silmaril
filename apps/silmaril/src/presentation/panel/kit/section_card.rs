@@ -24,15 +24,15 @@ const PAST_GRIP: f32 = 28.0;
 /// Kept for the cost, so that a figure that changes moves nothing.
 const COST_WIDTH: f32 = 52.0;
 
-/// The switch of a step that can be turned off as a whole.
-pub struct StepSwitch<'a> {
+/// The switch of a section that can be turned off as a whole.
+pub struct SectionSwitch<'a> {
     pub value: &'a mut bool,
     pub label: &'a str,
     pub is_enabled: bool,
     pub help: Help,
 }
 
-/// The place of a step among those that can be moved.
+/// The place of a section among those that can be moved.
 pub struct Grip {
     /// Read aloud, such as "2 of 6".
     pub place: String,
@@ -48,7 +48,7 @@ pub struct ShownCard {
 }
 
 /// One stage of a chain: its place on the rail, what it does now, what it costs, and its settings once opened.
-pub struct StepCard<'a> {
+pub struct SectionCard<'a> {
     pub number: usize,
     pub title: &'a str,
     pub summary: &'a str,
@@ -65,14 +65,14 @@ pub struct StepCard<'a> {
     /// What is wrong with it, in one line.
     pub warning: Option<&'a str>,
     pub help: Help,
-    pub switch: Option<StepSwitch<'a>>,
+    pub switch: Option<SectionSwitch<'a>>,
 }
 
-impl StepCard<'_> {
+impl SectionCard<'_> {
     pub fn show(mut self, ui: &mut Ui, content: impl FnOnce(&mut Ui)) -> ShownCard {
         let outer = ui.available_rect_before_wrap();
-        // Tied to the step, not to its place: the focus and the animations follow a step that moves.
-        let builder = UiBuilder::new().scope_id(Id::unique(("step card", self.title)));
+        // Tied to the section, not to its place: the focus and the animations follow a section that moves.
+        let builder = UiBuilder::new().scope_id(Id::unique(("section card", self.title)));
         let mut child = ui.new_child(builder.max_rect(outer.with_min_x(outer.left() + RAIL)));
         if ui.ctx().is_being_dragged(self.grip_id()) {
             child.set_opacity(0.5);
@@ -89,7 +89,7 @@ impl StepCard<'_> {
                 if let Some(warning) = self.warning {
                     warning_line(ui, warning);
                 }
-                let id = Id::unique(("step", self.title));
+                let id = Id::unique(("section", self.title));
                 let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, self.is_open);
                 state.set_open(self.is_open);
                 state.show_body_unindented(ui, |ui| {
@@ -132,7 +132,7 @@ impl StepCard<'_> {
     }
 
     fn grip_id(&self) -> Id {
-        Id::unique(("step grip", self.title))
+        Id::unique(("section grip", self.title))
     }
 
     fn grip(&self, ui: &Ui, header: Rect) -> Option<Response> {
@@ -211,7 +211,7 @@ impl StepCard<'_> {
     }
 }
 
-impl StepSwitch<'_> {
+impl SectionSwitch<'_> {
     fn show(&mut self, ui: &mut Ui, place: Rect) {
         let layout = Layout::left_to_right(Align::Center);
         let mut ui = ui.new_child(UiBuilder::new().max_rect(place).layout(layout));

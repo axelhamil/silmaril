@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use silmaril_render::{EngineState, Gpu, Renderer};
-use silmaril_settings::{Block, Detail, Neural, Order, Settings, SourceHeight};
+use silmaril_settings::{Detail, Neural, Order, Settings, SourceHeight, Step};
 
 use super::transfer::{FORMAT, Picture, create_target, download, upload};
 
@@ -17,8 +17,8 @@ pub fn neutral() -> Settings {
     }
 }
 
-pub fn order(blocks: &[Block]) -> Order {
-    Order::repaired(blocks.iter().copied())
+pub fn order(steps: &[Step]) -> Order {
+    Order::repaired(steps.iter().copied())
 }
 
 pub fn render(gpu: &Gpu, settings: Settings, frame: &Picture, size: (u32, u32)) -> anyhow::Result<Picture> {

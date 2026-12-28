@@ -7,7 +7,7 @@ use egui_kittest::{
 };
 use silmaril_platform::WindowInfo;
 use silmaril_settings::{
-    Block, History, Network, Order, PresetName, SettingKey, Settings, Step, Upscaler, VideoQuality,
+    History, Network, Order, PresetName, Section, SettingKey, Settings, Step, Upscaler, VideoQuality,
 };
 use silmaril_vsr::PackageOffer;
 
@@ -59,9 +59,10 @@ pub fn window(title: &str) -> WindowInfo {
     WindowInfo { id: title.to_owned(), app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
 }
 
-/// A computer that can do everything, with a video open and every step unfolded.
+/// A computer that can do everything, with a video open and every section unfolded.
 fn ready() -> PanelState {
-    let mut state = PanelState { open_steps: Step::in_order(Order::default()).collect(), ..PanelState::default() };
+    let mut state =
+        PanelState { open_sections: Section::in_order(Order::default()).collect(), ..PanelState::default() };
     state.machine = Machine { imported: vec![Network::Small], ..Machine::default() };
     state.show_windows(vec![window("YouTube")]);
     state
@@ -80,7 +81,7 @@ fn sharpened(sharpness: f32) -> PanelState {
 }
 
 #[test]
-fn a_step_is_reset_as_a_whole_or_one_setting_alone_and_undo_brings_it_back() {
+fn a_section_is_reset_as_a_whole_or_one_setting_alone_and_undo_brings_it_back() {
     let mut settings = Settings::default();
     settings.color.warmth = 0.3;
     settings.color.contrast = -0.2;
@@ -147,7 +148,7 @@ pub fn with_long_messages() -> Vec<(&'static str, PanelState)> {
     download.receive(Signal::RtxVideoFailed(LONG_REASON.to_owned()));
     let mut look = running(SessionStatus { look_off: reason(), ..status() });
     look.settings.lut.file = format!("{LONG_REASON}.cube");
-    look.open_steps = [Step::Color].into();
+    look.open_sections = [Section::Color].into();
     let mut unsupported = ready();
     unsupported.machine.neural_obstacle = reason();
     let mut title = ready();
@@ -270,11 +271,12 @@ fn every_control_has_a_tooltip() {
 #[test]
 fn every_setting_is_within_reach() {
     let mut harness = open(700.0, ready());
-    let keys = SettingKey::ALL.iter().filter(|key| ![Step::View, Step::Order].contains(&key.definition().step));
+    let keys =
+        SettingKey::ALL.iter().filter(|key| ![Section::View, Section::Order].contains(&key.definition().section));
 
     for setting in keys.map(|key| key.definition()) {
         // What is folded is found by the search.
-        let search = if setting.fold.is_some() || setting.step == Step::Shortcuts { setting.label } else { "" };
+        let search = if setting.fold.is_some() || setting.section == Section::Shortcuts { setting.label } else { "" };
         if harness.state().state.search != search {
             harness.state_mut().state.search = search.to_owned();
             harness.run();
@@ -478,7 +480,7 @@ fn the_keyboard_alone_starts_the_overlay_moves_a_slider_and_opens_its_tooltip() 
 fn everything_fits_from_the_narrowest_width_to_two_columns() {
     for width in [360.0, 420.0, 708.0, 860.0, 1200.0] {
         let mut state = ready();
-        state.settings.order.move_to(Block::Color, 0);
+        state.settings.order.move_to(Step::Color, 0);
         state.update = "0.2.0".parse().ok();
         let harness = open(width, state);
 
@@ -544,12 +546,12 @@ fn the_chosen_window_stays_chosen_until_it_closes() {
     assert_eq!(state.window, Some(window("Twitch")));
 }
 
-fn order(harness: &Harness<'static, Screen>) -> Vec<Block> {
-    harness.state().state.settings.order.blocks().collect()
+fn order(harness: &Harness<'static, Screen>) -> Vec<Step> {
+    harness.state().state.settings.order.steps().collect()
 }
 
 fn folded() -> PanelState {
-    PanelState { open_steps: [].into(), ..ready() }
+    PanelState { open_sections: [].into(), ..ready() }
 }
 
 #[test]
@@ -569,29 +571,21 @@ fn a_step_is_dragged_to_another_place_unless_escape_is_pressed() {
     harness.run();
     harness.drop_at(under_sharpness);
     harness.run();
-    assert_eq!(order(&harness), Block::ALL);
+    assert_eq!(order(&harness), Step::ALL);
 
     drag(&mut harness);
-    assert_eq!(order(&harness), Block::ALL, "nothing moves before it is let go");
+    assert_eq!(order(&harness), Step::ALL, "nothing moves before it is let go");
     harness.drop_at(under_sharpness);
     harness.run();
     assert_eq!(
         order(&harness),
-        [
-            Block::EdgeSmoothing,
-            Block::Restore,
-            Block::Deband,
-            Block::Upscale,
-            Block::Sharpness,
-            Block::Neural,
-            Block::Color,
-        ]
+        [Step::EdgeSmoothing, Step::Restore, Step::Deband, Step::Upscale, Step::Sharpness, Step::Neural, Step::Color,]
     );
     assert!(harness.query_by_label("DLSS 5 will exaggerate sharpened edges.").is_some());
 
     harness.get_by_label("Undo").click();
     harness.run();
-    assert_eq!(order(&harness), Block::ALL);
+    assert_eq!(order(&harness), Step::ALL);
 }
 
 #[test]
@@ -630,7 +624,7 @@ fn a_point_is_added_dragged_and_removed_on_a_curve() {
 #[test]
 fn the_arrows_and_the_buttons_move_a_step_and_the_order_is_reset_in_one_click() {
     let mut harness = open(420.0, folded());
-    let position = |harness: &Harness<'static, Screen>, block| harness.state().state.settings.order.position(block);
+    let position = |harness: &Harness<'static, Screen>, step| harness.state().state.settings.order.position(step);
     assert!(harness.query_by_label("Reset order").is_none());
 
     harness.get_by_role_and_label(Role::Button, "Move DLSS 5").focus();
@@ -638,18 +632,18 @@ fn the_arrows_and_the_buttons_move_a_step_and_the_order_is_reset_in_one_click() 
     for (key, expected) in [(Key::ArrowDown, 3), (Key::ArrowDown, 4), (Key::ArrowUp, 3)] {
         harness.key_press(key);
         harness.run();
-        assert_eq!(position(&harness, Block::Neural), expected);
+        assert_eq!(position(&harness, Step::Neural), expected);
         assert!(harness.get_by_role_and_label(Role::Button, "Move DLSS 5").is_focused());
     }
     harness.get_by_label("Reset order").click();
     harness.run();
-    assert_eq!(order(&harness), Block::ALL);
+    assert_eq!(order(&harness), Step::ALL);
 
-    harness.state_mut().state.open_steps = Step::in_order(Order::default()).collect();
+    harness.state_mut().state.open_sections = Section::in_order(Order::default()).collect();
     harness.run();
     assert!(harness.get_by_label("Move Edge smoothing up").accesskit_node().is_disabled());
     harness.get_by_label("Move Color up").click();
     harness.run();
-    assert_eq!(position(&harness, Block::Color), 5);
+    assert_eq!(position(&harness, Step::Color), 5);
     assert!(harness.query_by_label_contains("with your changes: Order").is_some());
 }

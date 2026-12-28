@@ -52,7 +52,7 @@ impl History {
 pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
     let differs = |key: &SettingKey| key.value_text(before) != key.value_text(after);
     let kept = [SettingKey::ShowStats, SettingKey::GraphicsCard, SettingKey::CheckUpdates];
-    let is_of_the_moment = |key: &SettingKey| !key.definition().step.is_of_the_chain() || kept.contains(key);
+    let is_of_the_moment = |key: &SettingKey| !key.definition().section.is_of_the_chain() || kept.contains(key);
 
     SettingKey::ALL.iter().copied().filter(|key| !is_of_the_moment(key) && differs(key)).collect()
 }
@@ -60,7 +60,7 @@ pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::chain::order::{Block, Order};
+    use crate::domain::chain::order::{Order, Step};
 
     fn sharpened(sharpness: f32) -> Settings {
         let mut settings = Settings::default();
@@ -72,7 +72,7 @@ mod tests {
     fn undo_takes_back_a_new_order_and_leaves_the_comparison_as_it_is() {
         let mut history = History::starting_at(&sharpened(0.1));
         let mut current = sharpened(0.1);
-        current.order.move_to(Block::Neural, 3);
+        current.order.move_to(Step::Neural, 3);
         current.compare.enabled = true;
 
         assert_eq!(history.last_change(&current), [SettingKey::Order]);

@@ -1,5 +1,5 @@
 use silmaril_render::Renderer;
-use silmaril_settings::{Block, Color, Curve, Curves, Detail, Settings, SourceHeight, SourceRange, Upscaler};
+use silmaril_settings::{Color, Curve, Curves, Detail, Settings, SourceHeight, SourceRange, Step, Upscaler};
 
 use crate::support::differences::largest_difference;
 use crate::support::drawing::{neutral, order, render};
@@ -38,13 +38,13 @@ fn every_filter_draws_what_it_did() -> anyhow::Result<()> {
 }
 
 #[test]
-fn blocks_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
+fn steps_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
     if !gpu.device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
         eprintln!("skipped, this GPU does not time its passes");
         return Ok(());
     }
-    let reversed: Vec<Block> = Block::ALL.into_iter().rev().collect();
+    let reversed: Vec<Step> = Step::ALL.into_iter().rev().collect();
     let settings = Settings { order: order(&reversed), ..every_filter() };
     let mut renderer = Renderer::new(&gpu, Vec::new(), settings, FORMAT)?;
     let frame = upload(&gpu, &pattern(320, 180));
@@ -69,7 +69,7 @@ fn sharpness_is_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Resul
 
     let in_final_draw = render(&gpu, settings.clone(), &frame, (160, 90))?;
     // Nothing to enlarge and nothing to color, so only the passes change.
-    let order = order(&[Block::Sharpness, Block::Upscale]);
+    let order = order(&[Step::Sharpness, Step::Upscale]);
     let in_its_own_pass = render(&gpu, Settings { order, ..settings }, &frame, (160, 90))?;
 
     let step = largest_difference(&in_final_draw, &in_its_own_pass);

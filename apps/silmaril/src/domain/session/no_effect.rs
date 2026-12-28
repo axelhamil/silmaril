@@ -1,4 +1,4 @@
-use silmaril_settings::{Block, SettingKey, Settings, SizeLimit, StabilityMethod, Step};
+use silmaril_settings::{Section, SettingKey, Settings, SizeLimit, StabilityMethod, Step};
 
 use super::SessionStatus;
 
@@ -17,7 +17,7 @@ fn waits_for(key: SettingKey, settings: &Settings) -> Option<&'static str> {
     let tells = |is_idle: bool, words| is_idle.then_some(words);
     let is_taa = neural.stability_method == StabilityMethod::Taa;
 
-    if key.definition().step == Step::Neural
+    if key.definition().section == Section::Neural
         && ![Key::NeuralEnabled, Key::Intensity].contains(&key)
         && neural.intensity == 0.0
     {
@@ -66,7 +66,7 @@ fn makes_no_difference(key: SettingKey, settings: &Settings, session: &SessionSt
             Some("It equals Texture, which skin follows below 0% too: both give the same picture.".to_owned())
         }
         Key::SizeLimit => {
-            let is_enlarged_first = settings.order.is_before(Block::Upscale, Block::Neural);
+            let is_enlarged_first = settings.order.is_before(Step::Upscale, Step::Neural);
             let given = if is_enlarged_first { output } else { source };
             (given <= SizeLimit::AUTO_LINES).then(|| {
                 format!("DLSS 5 gets {given} lines: both choices are the same up to {}.", SizeLimit::AUTO_LINES)
@@ -108,8 +108,7 @@ mod tests {
     fn a_setting_that_gives_the_same_picture_says_so() {
         use SettingKey as Key;
         let plain = Settings::default();
-        let enlarged_first =
-            Settings { order: Order::repaired([Block::Upscale, Block::Neural]), ..Settings::default() };
+        let enlarged_first = Settings { order: Order::repaired([Step::Upscale, Step::Neural]), ..Settings::default() };
         let limited = |limit| Settings { frame_limit: Some(limit), ..Settings::default() };
         let output = Settings { output_size: OutputSize::Lines1440, ..Settings::default() };
         let by_hand = Settings { source_height: SourceHeight::Lines(720), ..Settings::default() };

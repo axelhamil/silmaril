@@ -9,7 +9,7 @@ use std::{
 
 use egui::{Key, Vec2, accesskit::Role, vec2};
 use egui_kittest::{Harness, kittest::Queryable};
-use silmaril_settings::{Block, History, Network, Order, OutputSize, PresetName, Settings, Step, Upscaler};
+use silmaril_settings::{History, Network, Order, OutputSize, PresetName, Section, Settings, Step, Upscaler};
 
 use super::{
     shortcuts_view::KeyBindings,
@@ -58,11 +58,11 @@ fn running() -> PanelState {
         output: (3840, 2160),
         times: Some(StepTimes {
             source_ms: 0.1,
-            blocks: vec![
-                (Block::Neural, StepTime::Own(5.1)),
-                (Block::Upscale, StepTime::Own(0.8)),
-                (Block::Sharpness, StepTime::WithOutput),
-                (Block::Color, StepTime::WithOutput),
+            steps: vec![
+                (Step::Neural, StepTime::Own(5.1)),
+                (Step::Upscale, StepTime::Own(0.8)),
+                (Step::Sharpness, StepTime::WithOutput),
+                (Step::Color, StepTime::WithOutput),
             ],
             output_ms: 0.3,
         }),
@@ -85,7 +85,7 @@ fn tuned() -> PanelState {
 
 fn graded() -> PanelState {
     let mut state = tuned();
-    state.open_steps = [Step::Color].into();
+    state.open_sections = [Section::Color].into();
     let settings = &mut state.settings;
     settings.color.warmth = 0.1;
     settings.curves.luma = "0 0, 0.25 0.18, 0.75 0.84, 1 1".parse().expect("a curve");
@@ -101,7 +101,7 @@ fn shots() -> Vec<Shot> {
     no_window.show_windows(Vec::new());
     let mut unsupported = ready();
     unsupported.machine.neural_obstacle = Some("the graphics card is not an NVIDIA RTX".to_owned());
-    unsupported.open_steps = [Step::Neural].into();
+    unsupported.open_sections = [Section::Neural].into();
     let mut slow = running();
     slow.session = slow.session.map(|session| SessionStatus { fps: 41.0, neural_ms: 19.8, total_ms: 22.4, ..session });
     slow.settings.neural.network = Network::Full;
@@ -133,18 +133,19 @@ fn shots() -> Vec<Shot> {
     first.is_guided = true;
 
     let mut reordered = tuned();
-    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::EdgeSmoothing, Block::Deband];
+    let order = [Step::Sharpness, Step::Color, Step::Upscale, Step::Neural, Step::EdgeSmoothing, Step::Deband];
     reordered.settings.order = Order::repaired(order);
     reordered.settings.color.warmth = 0.2;
     reordered.settings.output_size = OutputSize::Lines1440;
     if let Some(times) = reordered.session.as_mut().and_then(|session| session.times.as_mut()) {
-        times.blocks = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural]
+        times.steps = [Step::Sharpness, Step::Color, Step::Upscale, Step::Neural]
             .into_iter()
             .zip([0.1, 0.1, 0.5, 5.1].map(StepTime::Own))
             .collect();
     }
 
-    let upscale = |install| PanelState { open_steps: [Step::Upscale].into(), rtx_video_install: install, ..tuned() };
+    let upscale =
+        |install| PanelState { open_sections: [Section::Upscale].into(), rtx_video_install: install, ..tuned() };
     let mut rtx_video = upscale(Installation::Idle);
     rtx_video.machine.rtx_video = RtxVideoPackage::Installed;
     rtx_video.settings.upscaler = Upscaler::RtxVideo;
@@ -159,12 +160,12 @@ fn shots() -> Vec<Shot> {
         Shot { name: "07-chain", state: tuned(), act: |panel| scroll_to(panel, "Output") },
         Shot {
             name: "08-dlss5",
-            state: PanelState { open_steps: [Step::Neural].into(), ..tuned() },
+            state: PanelState { open_sections: [Section::Neural].into(), ..tuned() },
             act: |panel| scroll_to(panel, "Reset DLSS 5"),
         },
         Shot {
             name: "24-source",
-            state: PanelState { open_steps: [Step::Source].into(), ..tuned() },
+            state: PanelState { open_sections: [Section::Source].into(), ..tuned() },
             act: |panel| {
                 panel.get_by_role_and_label(Role::ComboBox, "Video height").scroll_to_me();
                 panel.run_steps(20);
@@ -174,7 +175,7 @@ fn shots() -> Vec<Shot> {
         },
         Shot {
             name: "09-tooltip",
-            state: PanelState { open_steps: [Step::Neural].into(), ..tuned() },
+            state: PanelState { open_sections: [Section::Neural].into(), ..tuned() },
             act: |panel| {
                 scroll_to(panel, "How strong the work of DLSS 5 is. Above 100%, what it changed is multiplied.");
                 panel.get_by_role_and_label(Role::Slider, "Intensity").hover();
@@ -191,7 +192,7 @@ fn shots() -> Vec<Shot> {
         },
         Shot {
             name: "11-tooltip-keyboard",
-            state: PanelState { open_steps: [Step::Upscale].into(), ..tuned() },
+            state: PanelState { open_sections: [Section::Upscale].into(), ..tuned() },
             act: |panel| {
                 scroll_to(panel, "Bilinear");
                 panel.key_press(Key::ArrowDown);
@@ -292,7 +293,7 @@ fn update_shots() -> [Shot; 3] {
 fn long_messages() -> impl Iterator<Item = Shot> {
     with_long_messages().into_iter().map(|(name, state)| Shot {
         name,
-        state: PanelState { open_steps: [Step::Upscale, Step::Color].into(), ..state },
+        state: PanelState { open_sections: [Section::Upscale, Section::Color].into(), ..state },
         act: |_| (),
     })
 }

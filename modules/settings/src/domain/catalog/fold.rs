@@ -1,4 +1,4 @@
-/// Settings of a step that few people need, kept folded together under a title.
+/// Settings of a section that few people need, kept folded together under a title.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Fold {
     Machine,

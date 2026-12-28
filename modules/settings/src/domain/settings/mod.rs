@@ -151,7 +151,7 @@ pub struct Settings {
     pub enabled: bool,
     pub source_height: SourceHeight,
     pub source_range: SourceRange,
-    /// The order of the blocks between the source and the output.
+    /// The order of the steps between the source and the output.
     pub order: Order,
     pub upscaler: Upscaler,
     /// Only for [`Upscaler::RtxVideo`].

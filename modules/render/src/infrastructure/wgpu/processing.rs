@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use silmaril_settings::{Block, Settings, SourceRange};
+use silmaril_settings::{Settings, SourceRange, Step};
 
 use super::anime4k::Loader;
 use super::grade::Grading;
@@ -26,7 +26,7 @@ pub(crate) struct Processing<'a> {
 }
 
 impl Processing<'_> {
-    /// Brings `frame` back to `source`, the size of its video, then through the blocks of the plan.
+    /// Brings `frame` back to `source`, the size of its video, then through the steps of the plan.
     ///
     /// Returns what to present, and the GPU time of the network. When it fails, the picture is the one without it.
     pub fn run(
@@ -43,20 +43,20 @@ impl Processing<'_> {
         if picture.size != source || is_limited {
             picture = self.step(recorder, Draw::ToSource, Slot::Source, source, &picture);
         }
-        for (block, _) in &self.plan.steps {
-            recorder.enter(Stage::Block(*block));
-            picture = match block {
-                Block::EdgeSmoothing => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
-                Block::Restore => self.restore(recorder, picture),
-                Block::Neural => {
+        for (step, _) in &self.plan.steps {
+            recorder.enter(Stage::Step(*step));
+            picture = match step {
+                Step::EdgeSmoothing => self.filter(recorder, Draw::SmoothEdges, Slot::Smoothed, &picture),
+                Step::Restore => self.restore(recorder, picture),
+                Step::Neural => {
                     let (enhanced, time) = self.enhance(recorder, picture, engine.take());
                     neural = time;
                     enhanced
                 }
-                Block::Deband => self.filter(recorder, Draw::Deband, Slot::Debanded, &picture),
-                Block::Upscale => self.scale(recorder, picture),
-                Block::Sharpness => self.filter(recorder, Draw::Sharpness, Slot::Sharpened, &picture),
-                Block::Color => self.grade(recorder, picture),
+                Step::Deband => self.filter(recorder, Draw::Deband, Slot::Debanded, &picture),
+                Step::Upscale => self.scale(recorder, picture),
+                Step::Sharpness => self.filter(recorder, Draw::Sharpness, Slot::Sharpened, &picture),
+                Step::Color => self.grade(recorder, picture),
             };
         }
 

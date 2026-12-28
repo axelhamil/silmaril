@@ -17,7 +17,7 @@ pub fn search(query: &str) -> Vec<SettingKey> {
 
 fn words_of(key: SettingKey) -> String {
     let setting = key.definition();
-    let mut words = vec![setting.name, setting.label, setting.hint, setting.when, setting.step.words().title];
+    let mut words = vec![setting.name, setting.label, setting.hint, setting.when, setting.section.words().title];
     if let Slot::Choice(choice) = key.slot(&mut Settings::default()) {
         words.extend(choice.options().iter().flat_map(|option| [option.label, option.summary]));
     }

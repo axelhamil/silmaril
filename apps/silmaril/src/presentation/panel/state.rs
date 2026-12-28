@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use silmaril_platform::WindowInfo;
-use silmaril_settings::{History, PresetBook, SettingKey, Settings, Step};
+use silmaril_settings::{History, PresetBook, Section, SettingKey, Settings};
 use silmaril_vsr::PackageOffer;
 
 use crate::{
@@ -39,7 +39,7 @@ pub struct PanelState {
     /// A newer release, until it is dismissed.
     pub update: Option<Version>,
     pub search: String,
-    pub open_steps: HashSet<Step>,
+    pub open_sections: HashSet<Section>,
     pub preset_draft: String,
     pub preset_edit: Option<PresetEdit>,
 }

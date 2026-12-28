@@ -1,4 +1,4 @@
-//! The color block, in one pass whatever is asked for. The curves are worked out once for each change of the settings.
+//! The color step, in one pass whatever is asked for. The curves are worked out once for each change of the settings.
 
 use std::path::Path;
 
