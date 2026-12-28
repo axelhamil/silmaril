@@ -49,7 +49,7 @@ Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'â
 
 C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
 
-<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. <i>La Communauté de l'anneau</i> et <i>Les Deux Tours</i>, © New Line Productions, recadrés.</sub>
+<sub>Du 1080p de YouTube vers la 4K, avec des réglages poussés et non ceux par défaut : réseau **Full**, Intensity 100 %, Work size 67 %, Sharpness 100 %. Le préréglage **Old CGI** donne exactement ceux-là. <i>La Communauté de l'anneau</i> et <i>Les Deux Tours</i>, © New Line Productions, recadrés.</sub>
 
 ## Ce qu'il fait
 
@@ -121,7 +121,7 @@ Avec l'ancien `hyprland.conf` : `bind = SUPER, F10, exec, silmaril toggle`.
 | **Couleur** | luminosité, contraste, saturation, vibrance, chaleur, ombres |
 | **Vue** | comparer avec l'original, afficher les images par seconde et le temps GPU |
 
-5 préréglages sont prêts : Natural, Sharp, Cinema, Performance et Old video. Enregistrez les vôtres à côté. Le [guide d'utilisation](docs/usage.fr.md#réglages) liste chaque réglage avec ses bornes.
+7 préréglages sont prêts : Natural, Sharp, Cinema, Animation, Old CGI, Old video et Performance. Enregistrez les vôtres à côté. Le [guide d'utilisation](docs/usage.fr.md#réglages) liste chaque réglage avec ses bornes.
 
 > [!TIP]
 > Réglez la hauteur sur la qualité choisie dans le lecteur. Une vidéo 1080p affichée en plein écran 4K a déjà été agrandie par le navigateur : Silmaril la ramène d'abord en 1080p, puis fait lui-même l'agrandissement.

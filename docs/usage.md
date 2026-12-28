@@ -41,7 +41,7 @@ bind = SUPER, F11, exec, silmaril compare
 
 ## Settings
 
-Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value.
+Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`.
 
 ### Video
 
@@ -99,10 +99,12 @@ From -1 to 1, neutral at 0: `color.brightness`, `color.contrast`, `color.saturat
 | Natural | the defaults |
 | Sharp | more detail and a little more contrast |
 | Cinema | the full network, held back, with grain, less banding and a warmer picture |
-| Performance | the network at half size |
+| Animation | cartoons and anime: little network, clean lines, smooth flat areas |
+| Old CGI | early 2000s effects: the full network at full strength and full sharpness, as in the [before and after pictures](../README.md#before-and-after) |
 | Old video | low quality sources: noise, edges and banding cleaned first |
+| Performance | the network at half size |
 
-They keep your video height and your frame limit. Save your own under any other name.
+They keep your frame limit and your video height, except Old CGI, which sets the height to 1080. Save your own under any other name.
 
 ## Files
 

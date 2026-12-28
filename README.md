@@ -49,7 +49,7 @@ What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off earl
 
 It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
 
-<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %. <i>The Fellowship of the Ring</i> and <i>The Two Towers</i>, © New Line Productions, cropped.</sub>
+<sub>1080p from YouTube to 4K, with strong settings rather than the default ones: **Full** network, Intensity 100 %, Work size 67 %, Sharpness 100 %. The **Old CGI** preset gives you exactly these. <i>The Fellowship of the Ring</i> and <i>The Two Towers</i>, © New Line Productions, cropped.</sub>
 
 ## What it does
 
@@ -121,7 +121,7 @@ With the older `hyprland.conf`: `bind = SUPER, F10, exec, silmaril toggle`.
 | **Colour** | brightness, contrast, saturation, vibrance, warmth, shadows |
 | **View** | compare with the original, show the frame rate and GPU time |
 
-5 presets are ready: Natural, Sharp, Cinema, Performance and Old video. Save your own next to them. The [usage guide](docs/usage.md#settings) lists every setting with its range.
+7 presets are ready: Natural, Sharp, Cinema, Animation, Old CGI, Old video and Performance. Save your own next to them. The [usage guide](docs/usage.md#settings) lists every setting with its range.
 
 > [!TIP]
 > Set the height to the quality you picked in the player. A 1080p video shown full screen in 4K was already enlarged by the browser: Silmaril brings it back to 1080p first, then does the upscale itself.

@@ -63,6 +63,9 @@ pub enum Slot<'a> {
     Choice(&'a mut dyn Choice),
 }
 
+/// How a limit that is not set is written, on the command line and in the files.
+pub const NO_LIMIT: &str = "none";
+
 const UNIT: RangeInclusive<f32> = 0.0..=1.0;
 const SIGNED: RangeInclusive<f32> = -1.0..=1.0;
 
@@ -264,7 +267,7 @@ impl Slot<'_> {
             Self::Toggle(value) => **value = parse_toggle(text)?,
             Self::Amount(value, range) => **value = parse_amount(text)?.clamp(*range.start(), *range.end()),
             Self::Count(value, range) => **value = parse_count(text, range)?,
-            Self::Limit(value, _) if text == "none" => **value = None,
+            Self::Limit(value, _) if text == NO_LIMIT => **value = None,
             Self::Limit(value, range) => **value = Some(parse_count(text, range)?),
             Self::Choice(value) => value.select(text)?,
         }
@@ -278,7 +281,7 @@ impl Slot<'_> {
             Self::Toggle(false) => "off".to_owned(),
             Self::Amount(value, _) => value.to_string(),
             Self::Count(value, _) => value.to_string(),
-            Self::Limit(value, _) => value.map_or_else(|| "none".to_owned(), |value| value.to_string()),
+            Self::Limit(value, _) => value.map_or_else(|| NO_LIMIT.to_owned(), |value| value.to_string()),
             Self::Choice(value) => value.selected().name.to_owned(),
         }
     }
@@ -288,7 +291,7 @@ impl Slot<'_> {
             Self::Toggle(_) => "on or off".to_owned(),
             Self::Amount(_, range) => format!("a number from {} to {}", range.start(), range.end()),
             Self::Count(_, range) => format!("a whole number from {} to {}", range.start(), range.end()),
-            Self::Limit(_, range) => format!("none, or a whole number from {} to {}", range.start(), range.end()),
+            Self::Limit(_, range) => format!("{NO_LIMIT}, or a whole number from {} to {}", range.start(), range.end()),
             Self::Choice(value) => {
                 let names: Vec<&str> = value.options().iter().map(|option| option.name).collect();
                 format!("one of {}", names.join(", "))

@@ -22,24 +22,29 @@ pub struct RadioCard<'a> {
     pub is_enabled: bool,
 }
 
-/// Lays the cards out in two or three columns. Returns the index of the one clicked.
+/// Lays the cards out in two or three columns. When they do not fill the grid, the first row holds the few that are
+/// left over and shares the full width among them, so that no hole is left. Returns the index of the one clicked.
 pub fn radio_cards(ui: &mut Ui, cards: &[RadioCard<'_>]) -> Option<usize> {
     let gap = ui.spacing().item_spacing.x;
     let available = ui.available_width();
     let columns = (((available + gap) / (COMFORTABLE + gap)) as usize).clamp(2, 3).min(cards.len().max(1));
-    let width = ((available - gap * (columns - 1) as f32) / columns as f32).floor();
+    let (first_row, full_rows) = cards.split_at(cards.len() % columns);
+    let rows = std::iter::once(first_row).filter(|row| !row.is_empty()).chain(full_rows.chunks(columns));
+    let mut row_start = 0;
     let mut clicked = None;
 
-    for (row_index, row) in cards.chunks(columns).enumerate() {
+    for row in rows {
+        let width = ((available - gap * (row.len() - 1) as f32) / row.len() as f32).floor();
         let height = row.iter().map(|card| card.height(ui.painter(), width)).fold(0.0, f32::max);
 
         ui.horizontal(|ui| {
             for (index, card) in row.iter().enumerate() {
                 if card.show_sized(ui, width, height).clicked() {
-                    clicked = Some(row_index * columns + index);
+                    clicked = Some(row_start + index);
                 }
             }
         });
+        row_start += row.len();
     }
 
     clicked

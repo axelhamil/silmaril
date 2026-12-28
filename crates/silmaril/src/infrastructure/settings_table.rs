@@ -1,14 +1,18 @@
 use silmaril_settings::Settings;
 use toml::{Table, Value};
 
-/// TOML has no null and a missing field takes its default, so "keep the size of the capture" needs a word of its own.
-const CAPTURE: &str = "capture";
-const SOURCE_HEIGHT: &str = "source-height";
+use crate::domain::setting_key::NO_LIMIT;
 
+const SOURCE_HEIGHT: &str = "source-height";
+const FRAME_LIMIT: &str = "frame-limit";
+/// What the first files said for a video height that is not set.
+const CAPTURE: &str = "capture";
+
+/// TOML has no null, and a missing field takes its default: a limit that is not set is written as a word.
 pub fn from_settings(settings: &Settings) -> anyhow::Result<Table> {
     let mut table = Table::try_from(settings)?;
-    if settings.source_height.is_none() {
-        table.insert(SOURCE_HEIGHT.to_owned(), Value::String(CAPTURE.to_owned()));
+    for limit in [SOURCE_HEIGHT, FRAME_LIMIT] {
+        table.entry(limit).or_insert_with(|| Value::String(NO_LIMIT.to_owned()));
     }
     shorten_numbers(&mut table);
 
@@ -16,17 +20,27 @@ pub fn from_settings(settings: &Settings) -> anyhow::Result<Table> {
 }
 
 pub fn into_settings(mut table: Table) -> anyhow::Result<Settings> {
-    let keeps_capture = table.get(SOURCE_HEIGHT).and_then(Value::as_str) == Some(CAPTURE);
-    if keeps_capture {
-        table.remove(SOURCE_HEIGHT);
-    }
+    let has_no_height = take_no_limit(&mut table, SOURCE_HEIGHT);
+    let has_no_frame_limit = take_no_limit(&mut table, FRAME_LIMIT);
 
     let mut settings: Settings = table.try_into()?;
-    if keeps_capture {
+    if has_no_height {
         settings.source_height = None;
+    }
+    if has_no_frame_limit {
+        settings.frame_limit = None;
     }
 
     Ok(settings.sanitized())
+}
+
+fn take_no_limit(table: &mut Table, key: &str) -> bool {
+    let is_unset = matches!(table.get(key).and_then(Value::as_str), Some(NO_LIMIT | CAPTURE));
+    if is_unset {
+        table.remove(key);
+    }
+
+    is_unset
 }
 
 /// Writes 0.7 rather than 0.699999988079071, its value once widened from 32 to 64 bits.

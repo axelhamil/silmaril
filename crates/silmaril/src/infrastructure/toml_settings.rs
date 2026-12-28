@@ -65,6 +65,22 @@ mod tests {
     }
 
     #[test]
+    fn a_limit_that_is_not_set_is_none_and_the_former_word_is_still_read() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let path = folder.path().join("settings.toml");
+        let repository = TomlSettings::new(path.clone());
+        let unlimited = Settings { source_height: None, frame_limit: None, ..Settings::default() };
+
+        repository.save(&unlimited).expect("saved");
+        let text = fs::read_to_string(&path).expect("read");
+        assert!(text.contains("source-height = \"none\"") && text.contains("frame-limit = \"none\""), "{text}");
+        assert_eq!(repository.load().expect("loaded"), unlimited);
+
+        fs::write(&path, "source-height = \"capture\"\n").expect("written");
+        assert_eq!(repository.load().expect("loaded"), unlimited);
+    }
+
+    #[test]
     fn a_file_written_by_hand_is_completed_and_brought_back_in_range() {
         let folder = tempfile::tempdir().expect("a folder");
         let path = folder.path().join("settings.toml");

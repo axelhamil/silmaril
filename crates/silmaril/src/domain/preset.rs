@@ -80,21 +80,22 @@ impl Preset {
     }
 }
 
-/// A look shipped with the application. It keeps the video height and the frame limit, which depend on the video and
-/// on the machine, not on taste.
+/// A look shipped with the application. It keeps the frame limit, which depends on the machine, and the video height,
+/// which depends on the video. Only Old CGI sets the height, since its look was tuned at 1080.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuiltIn {
     Natural,
     Sharp,
     Cinema,
     Animation,
+    OldCgi,
     OldVideo,
     Performance,
 }
 
 impl BuiltIn {
-    pub const ALL: [Self; 6] =
-        [Self::Natural, Self::Sharp, Self::Cinema, Self::Animation, Self::OldVideo, Self::Performance];
+    pub const ALL: [Self; 7] =
+        [Self::Natural, Self::Sharp, Self::Cinema, Self::Animation, Self::OldCgi, Self::OldVideo, Self::Performance];
 
     pub fn words(self) -> ChoiceOption {
         match self {
@@ -126,6 +127,14 @@ impl BuiltIn {
                 detail: "Little network, clean lines and smooth flat areas. Costs the same as Natural.",
                 recommended: false,
             },
+            Self::OldCgi => ChoiceOption {
+                name: "old cgi",
+                label: "Old CGI",
+                summary: "Best for early 2000s effects",
+                detail: "The Full network at full strength and full sharpness, at 1080. The look of the pictures in the \
+                         README.",
+                recommended: false,
+            },
             Self::OldVideo => ChoiceOption {
                 name: "old video",
                 label: "Old video",
@@ -146,7 +155,12 @@ impl BuiltIn {
     pub fn applied_to(self, current: &Settings) -> Settings {
         let (neural, detail, color) = self.look();
 
-        Settings { upscaler: Upscaler::Fsr, neural, detail, color, ..current.clone() }
+        let source_height = match self {
+            Self::OldCgi => Some(1080),
+            _ => current.source_height,
+        };
+
+        Settings { source_height, upscaler: Upscaler::Fsr, neural, detail, color, ..current.clone() }
     }
 
     fn look(self) -> (Neural, Detail, Color) {
@@ -165,6 +179,11 @@ impl BuiltIn {
             Self::Animation => (
                 Neural { intensity: 0.3, ..Neural::default() },
                 Detail { sharpness: 0.6, edge_smoothing: 0.2, deband: 0.5, ..Detail::default() },
+                Color::default(),
+            ),
+            Self::OldCgi => (
+                Neural { network: Network::Full, intensity: 1.0, work_scale: 0.67, ..Neural::default() },
+                Detail { sharpness: 1.0, ..Detail::default() },
                 Color::default(),
             ),
             Self::Performance => (

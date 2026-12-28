@@ -41,7 +41,7 @@ bind = SUPER, F11, exec, silmaril compare
 
 ## Réglages
 
-Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche.
+Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche. Dans le fichier, les mots sont entre guillemets, `source-height = "none"`, et `on` et `off` s'écrivent `true` et `false`.
 
 ### Vidéo
 
@@ -99,10 +99,12 @@ De -1 à 1, neutres à 0 : `color.brightness` (luminosité), `color.contrast` (c
 | Natural | les valeurs par défaut |
 | Sharp | plus de détail et un peu plus de contraste |
 | Cinema | le réseau complet, retenu, avec du grain, moins de bandes et une image plus chaude |
-| Performance | le réseau à la moitié de la taille |
+| Animation | les dessins animés : peu de réseau, des traits nets, des aplats lisses |
+| Old CGI | les effets numériques du début des années 2000 : le réseau complet, intensité et netteté au maximum, comme sur les [images avant et après](../README.fr.md#avant-et-après) |
 | Old video | les sources de faible qualité : bruit, bords et bandes nettoyés d'abord |
+| Performance | le réseau à la moitié de la taille |
 
-Ils gardent la hauteur de votre vidéo et votre limite d'images. Enregistrez les vôtres sous n'importe quel autre nom.
+Ils gardent votre limite d'images et la hauteur de votre vidéo, sauf Old CGI, qui met la hauteur à 1080. Enregistrez les vôtres sous n'importe quel autre nom.
 
 ## Fichiers
 
