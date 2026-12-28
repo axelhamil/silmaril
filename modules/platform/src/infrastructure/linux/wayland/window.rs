@@ -38,7 +38,7 @@ use wayland_protocols::xdg::shell::client::{
 
 use super::canvas::Canvas;
 use super::{Link, State, Wayland, to_physical, words};
-use crate::linux::ports::{Placement, Screen};
+use crate::infrastructure::linux::ports::{Placement, Screen};
 
 const APP: &str = "silmaril";
 const TITLE: &str = "Silmaril, enhanced video";

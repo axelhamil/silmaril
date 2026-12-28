@@ -15,9 +15,9 @@ use x11rb::protocol::xproto::{
 };
 
 use super::Link;
-use crate::linux::copies::{Copies, Part, Picture};
-use crate::linux::dmabuf::{self, Plane};
-use crate::linux::ports::{Capture, Source};
+use crate::infrastructure::linux::copies::{Copies, Part, Picture};
+use crate::infrastructure::linux::dmabuf::{self, Plane};
+use crate::infrastructure::linux::ports::{Capture, Source};
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8Unorm;
 

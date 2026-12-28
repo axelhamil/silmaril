@@ -1,6 +1,5 @@
 mod capture;
 mod overlay;
-mod stack;
 mod window_list;
 
 use std::ops::ControlFlow;
@@ -14,10 +13,10 @@ use objc2_core_foundation::{CFRunLoop, kCFRunLoopDefaultMode};
 use objc2_core_graphics::{CGPreflightScreenCaptureAccess, CGRequestScreenCaptureAccess};
 use objc2_foundation::NSDefaultRunLoopMode;
 
+use crate::domain::stack::{self, Window};
 use crate::{Event, Mechanism, Platform, Target, WindowInfo, matches, title_or_app};
 use capture::{Capture, Stop};
 use overlay::Overlay;
-use stack::Window;
 
 const IDLE_AFTER: Duration = Duration::from_millis(50);
 

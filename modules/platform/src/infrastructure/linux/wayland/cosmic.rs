@@ -14,7 +14,7 @@ use wayland_protocols::ext::workspace::v1::client::{
 use self::protocol::zcosmic_toplevel_handle_v1::{self, ZcosmicToplevelHandleV1};
 use self::protocol::zcosmic_toplevel_info_v1::ZcosmicToplevelInfoV1;
 use super::{State, Wayland, words};
-use crate::linux::ports::Rect;
+use crate::infrastructure::linux::ports::Rect;
 
 /// Where the geometry comes with the workspaces of `ext-workspace-v1`.
 const VERSION: u32 = 3;

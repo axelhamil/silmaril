@@ -11,7 +11,7 @@ use wayland_protocols::wp::linux_dmabuf::zv1::client::{
 };
 
 use super::{State, Wayland};
-use crate::linux::dmabuf::{Plane, allocate, wait_for_writes};
+use crate::infrastructure::linux::dmabuf::{Plane, allocate, wait_for_writes};
 
 pub struct DmabufImage {
     pub buffer: WlBuffer,

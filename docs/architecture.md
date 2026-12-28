@@ -55,7 +55,7 @@ The two networks of [Anime4K](https://github.com/bloc97/Anime4K) are ordinary WG
 
 ## Capture and overlay on Linux
 
-`modules/platform/src/linux/ports.rs` separates finding the window, capturing it and showing the result. The desktop decides which adapters serve them; [Linux desktops](desktops.md) lists the outcome. Without a way to draw above another window, the ScreenCast portal and PipeWire give the images, and an ordinary window shows the result.
+`modules/platform/src/infrastructure/linux/ports.rs` separates finding the window, capturing it and showing the result. The desktop decides which adapters serve them; [Linux desktops](desktops.md) lists the outcome. Without a way to draw above another window, the ScreenCast portal and PipeWire give the images, and an ordinary window shows the result.
 
 On X11, the overlay is a window that the window manager ignores, kept right above the target. XComposite keeps the picture of the target apart, so the overlay is never in it.
 

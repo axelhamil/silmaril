@@ -11,10 +11,10 @@ use std::rc::Rc;
 use serde::Deserialize;
 
 use self::script::Script;
-use crate::linux::pipewire::{Live, Region};
-use crate::linux::portal;
-use crate::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
-use crate::linux::wayland::Link;
+use crate::infrastructure::linux::pipewire::{Live, Region};
+use crate::infrastructure::linux::portal;
+use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
+use crate::infrastructure::linux::wayland::Link;
 
 pub struct Kwin {
     /// Loaded once a window is followed.

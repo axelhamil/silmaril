@@ -13,7 +13,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use raw_window_handle::{AppKitDisplayHandle, AppKitWindowHandle, RawDisplayHandle, RawWindowHandle};
 
-use super::stack::Rect;
+use crate::domain::stack::Rect;
 
 pub struct Overlay {
     window: Retained<NSWindow>,

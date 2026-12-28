@@ -6,7 +6,7 @@ use objc2_core_graphics::{
     kCGWindowBounds, kCGWindowLayer, kCGWindowName, kCGWindowNumber, kCGWindowOwnerName, kCGWindowOwnerPID,
 };
 
-use super::stack::{Rect, Window};
+use crate::domain::stack::{Rect, Window};
 
 type Entry = CFDictionary<CFString, CFType>;
 

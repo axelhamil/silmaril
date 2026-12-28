@@ -4,8 +4,8 @@ use std::os::fd::BorrowedFd;
 
 use wayland_protocols_wlr::foreign_toplevel::v1::client::zwlr_foreign_toplevel_manager_v1::ZwlrForeignToplevelManagerV1;
 
-use crate::linux::ports::{Compositor, Found, Placement, Source, View};
-use crate::linux::wayland::{Link, ManagedToplevel, ToplevelSource};
+use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Source, View};
+use crate::infrastructure::linux::wayland::{Link, ManagedToplevel, ToplevelSource};
 
 pub struct FullscreenOnly {
     wayland: Link,

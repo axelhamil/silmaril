@@ -10,9 +10,9 @@ use anyhow::{Context, bail};
 use super::library::{Region, SpaBuffer, SpaData};
 use super::pod::{self, Agreed, Pod};
 use super::stream::Stream;
-use crate::linux::copies::{Copies, Part, Picture};
-use crate::linux::dmabuf::{self, Plane};
-use crate::linux::ports::{Capture, Source};
+use crate::infrastructure::linux::copies::{Copies, Part, Picture};
+use crate::infrastructure::linux::dmabuf::{self, Plane};
+use crate::infrastructure::linux::ports::{Capture, Source};
 
 /// Best first: without alpha, since what is under a window is not part of the picture.
 const FORMATS: [(u32, wgpu::TextureFormat); 4] = [

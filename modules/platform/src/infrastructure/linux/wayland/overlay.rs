@@ -17,7 +17,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 
 use super::canvas::Canvas;
 use super::{Link, State, Wayland, to_physical};
-use crate::linux::ports::{Placement, Screen};
+use crate::infrastructure::linux::ports::{Placement, Screen};
 
 const NAMESPACE: &str = "silmaril";
 

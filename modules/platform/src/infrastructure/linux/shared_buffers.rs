@@ -6,7 +6,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
 
-use crate::video_buffer::readings;
+use crate::domain::video_buffer::readings;
 
 /// What Chromium names its shared memory.
 const REGION: &str = "/memfd:shared-memory-region";

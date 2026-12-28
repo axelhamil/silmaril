@@ -17,9 +17,9 @@ use super::copy_events::{Constraints, FrameState, Serial, SessionState};
 use super::dmabuf::DmabufImage;
 use super::shm::ShmImage;
 use super::{Link, Wayland};
-use crate::linux::dmabuf::{Transfer, descriptor, is_same_card, settle, transfer};
-use crate::linux::duplicates::Comparison;
-use crate::linux::ports::{Capture, Found, Source};
+use crate::infrastructure::linux::dmabuf::{Transfer, descriptor, is_same_card, settle, transfer};
+use crate::infrastructure::linux::duplicates::Comparison;
+use crate::infrastructure::linux::ports::{Capture, Found, Source};
 
 /// One held for the comparison, one just captured, one waiting for the next image.
 const SLOTS: usize = 3;

@@ -9,8 +9,8 @@ use anyhow::Context;
 use serde::Deserialize;
 
 use super::read_all;
-use crate::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
-use crate::linux::wayland::{Link, ToplevelSource};
+use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Rect, Source, View};
+use crate::infrastructure::linux::wayland::{Link, ToplevelSource};
 
 pub struct Hyprland {
     wayland: Link,

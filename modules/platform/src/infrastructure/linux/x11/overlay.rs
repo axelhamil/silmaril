@@ -8,7 +8,7 @@ use x11rb::protocol::xproto::{ConfigureWindowAux, ConnectionExt as _, Rectangle,
 
 use super::Link;
 use super::canvas::Canvas;
-use crate::linux::ports::{Placement, Rect, Screen};
+use crate::infrastructure::linux::ports::{Placement, Rect, Screen};
 
 pub struct StackedOverlay {
     x11: Link,

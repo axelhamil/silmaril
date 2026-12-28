@@ -6,7 +6,7 @@ The overlay must be transparent while hidden, and let every input through.
 
 ## Linux
 
-`linux/ports.rs` holds what a session needs from a desktop: `Compositor` (which windows, and where), `Source` and `Capture` (their images), `Screen` (where the result shows), `Display` (the connection). One adapter per mechanism, chosen by what the desktop offers, never by its name.
+`infrastructure/linux/ports.rs` holds what a session needs from a desktop: `Compositor` (which windows, and where), `Source` and `Capture` (their images), `Screen` (where the result shows), `Display` (the connection). One adapter per mechanism, chosen by what the desktop offers, never by its name.
 
 - `ChosenByUser` is the last resort, for a desktop that tells nothing or has no layer: the portal asks for the window, PipeWire brings its images, `PictureWindow` shows them. No restore token is kept.
 - KWin has a protocol that records a window without a question, reserved to the parts of the desktop: do not use it. It draws the title bar and the menus of a window into its images, so `kwin.rs` cuts the content out.
@@ -33,4 +33,4 @@ The overlay must be transparent while hidden, and let every input through.
 - A still video sends no new frame: keep the last one to redraw after a resize or a return to the front.
 - Never run on a real Mac. CI only builds and tests it. From Linux: `cargo clippy -p silmaril-platform --all-targets --target aarch64-apple-darwin -- -D warnings`.
 - macOS 14 is the minimum: `capture.rs` calls `SCStreamConfiguration` setters that do not exist before.
-- `stack.rs` stays free of Apple types, so that the visibility rule is testable.
+- `domain/stack.rs` stays free of Apple types, so that the visibility rule is testable.

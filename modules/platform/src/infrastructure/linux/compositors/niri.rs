@@ -13,9 +13,9 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
 use super::read_all;
-use crate::linux::mutter;
-use crate::linux::ports::{Compositor, Found, Placement, Source, View};
-use crate::linux::wayland::Link;
+use crate::infrastructure::linux::mutter;
+use crate::infrastructure::linux::ports::{Compositor, Found, Placement, Source, View};
+use crate::infrastructure::linux::wayland::Link;
 
 pub struct Niri {
     requests: RefCell<BufReader<UnixStream>>,

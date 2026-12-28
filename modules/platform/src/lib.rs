@@ -2,19 +2,10 @@
 
 use std::ops::ControlFlow;
 
-#[cfg(target_os = "linux")]
-mod linux;
-#[cfg(target_os = "macos")]
-mod macos;
-#[cfg(any(target_os = "linux", test))]
-mod video_buffer;
+mod domain;
+mod infrastructure;
 
-#[cfg(target_os = "linux")]
-use linux as imp;
-#[cfg(target_os = "macos")]
-use macos as imp;
-
-pub use imp::{Browser, Session};
+pub use infrastructure::{Browser, Session};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WindowInfo {
@@ -54,17 +45,17 @@ pub struct Mechanism {
 }
 
 pub fn mechanism() -> anyhow::Result<Mechanism> {
-    imp::mechanism()
+    infrastructure::mechanism()
 }
 
 /// Lists the windows that can be enhanced.
 pub fn windows() -> anyhow::Result<Vec<WindowInfo>> {
-    imp::windows()
+    infrastructure::windows()
 }
 
 /// Fails, with the reason, when [`Session::open`] would not find the target.
 pub fn check(target: &Target) -> anyhow::Result<()> {
-    imp::check(target)
+    infrastructure::check(target)
 }
 
 /// The rule of [`Target::Matching`].
