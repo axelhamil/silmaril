@@ -18,5 +18,6 @@ Knows nothing of the GPU, the panel or the command line. `lib.rs` is the public 
 
 ## Changing them
 
-- `LiveSettings` is the one way to change the settings: it saves, then shows them on the running overlay through `RunningOverlay`, which the app implements with its socket. `preview` shows without saving.
+- `LiveSettings` is the one way to change the settings: it saves, then publishes `SettingsChanged`, which the app shows on the running overlay. `preview` publishes `SettingsPreviewed` and saves nothing.
+- A preset saved, renamed or deleted publishes nothing: nobody reacts to it.
 - One bad value never refuses a whole file where it can be repaired (order, curve, range). `settings.toml` refused all the same is kept aside before a save, and no change of the presets replaces a refused `presets.toml`.

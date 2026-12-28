@@ -28,20 +28,20 @@ fn sharpened(sharpness: f32) -> Settings {
 }
 
 #[test]
-fn a_changed_setting_is_saved_and_shown_at_once() {
-    let world = Arc::new(World::with_an_overlay());
+fn a_changed_setting_is_saved_and_told() {
+    let world = Arc::new(World::default());
 
     let updated = UpdateSetting::new(world.live_settings()).execute("color.warmth", "-0.5").expect("a valid setting");
 
     assert_eq!(updated.value, "-0.5");
     assert_eq!(world.saved().color.warmth, -0.5);
-    assert_eq!(world.shown(), Some(world.saved()));
+    assert_eq!(world.changed(), Some(world.saved()));
 
     let compare = ToggleCompare::new(world.live_settings());
     for is_compared in [true, false] {
         assert_eq!(compare.execute().expect("the other way"), is_compared);
         assert_eq!(world.saved().compare.enabled, is_compared);
-        assert_eq!(world.shown(), Some(world.saved()));
+        assert_eq!(world.changed(), Some(world.saved()));
     }
 }
 
@@ -64,18 +64,18 @@ fn a_value_out_of_range_is_brought_back_and_one_that_makes_no_sense_changes_noth
 }
 
 #[test]
-fn a_preview_reaches_the_overlay_but_is_not_saved() {
-    let world = Arc::new(World::with_an_overlay());
+fn a_preview_is_told_but_not_saved() {
+    let world = Arc::new(World::default());
 
-    world.live_settings().preview(sharpened(0.1)).expect("shown");
+    world.live_settings().preview(sharpened(0.1)).expect("told");
 
-    assert_eq!(world.shown(), Some(sharpened(0.1)));
-    assert_eq!(world.saved(), Settings::default());
+    assert_eq!(world.previewed(), Some(sharpened(0.1)));
+    assert_eq!((world.changed(), world.saved()), (None, Settings::default()));
 }
 
 #[test]
 fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
-    let world = Arc::new(World::with_an_overlay());
+    let world = Arc::new(World::default());
     let update = UpdateSetting::new(world.live_settings());
     for (key, value) in [
         ("source-height", "480"),
@@ -97,7 +97,7 @@ fn a_built_in_preset_keeps_what_depends_on_the_video_and_the_moment() {
     assert!(saved.compare.enabled);
     assert_eq!(saved.detail.grain, 0.0);
     assert_eq!((saved.order, saved.output_size), (Order::default(), OutputSize::Lines1440));
-    assert_eq!(world.shown(), Some(saved));
+    assert_eq!(world.changed(), Some(saved));
 }
 
 #[test]

@@ -23,6 +23,7 @@ use silmaril_settings::{
 
 use crate::{
     application::{
+        event_handlers::show_settings::ShowSettings,
         ports::{
             model_repository::ModelRepository, overlay_launcher::OverlayLauncher, session_control::SessionControl,
             video_package::VideoPackage,
@@ -83,6 +84,7 @@ struct Adapters {
     model_folder: ModelFolder,
     rtx_video: RtxVideoFolder,
     session: Arc<dyn SessionControl>,
+    show_settings: Arc<ShowSettings>,
     socket: SocketClient,
     desktop: Arc<Desktop>,
     album: Arc<PictureAlbum>,
@@ -92,6 +94,7 @@ impl Adapters {
     fn new(paths: &Paths) -> Self {
         let model_folder = ModelFolder::new(paths.models.clone());
         let socket = SocketClient::new(paths.socket());
+        let session: Arc<dyn SessionControl> = Arc::new(socket.clone());
 
         Self {
             settings: Arc::new(TomlSettings::new(paths.settings.clone())),
@@ -99,7 +102,8 @@ impl Adapters {
             models: Arc::new(model_folder.clone()),
             model_folder,
             rtx_video: RtxVideoFolder::new(paths.rtx_video.clone()),
-            session: Arc::new(socket.clone()),
+            show_settings: Arc::new(ShowSettings::new(session.clone())),
+            session,
             socket,
             desktop: Arc::new(Desktop),
             album: Arc::new(PictureAlbum::new(paths.pictures.clone())),
@@ -107,7 +111,7 @@ impl Adapters {
     }
 
     fn live_settings(&self) -> LiveSettings {
-        LiveSettings::new(self.settings.clone(), Arc::new(self.socket.clone()))
+        LiveSettings::new(self.settings.clone(), self.show_settings.clone(), self.show_settings.clone())
     }
 
     fn start(&self, launcher: Arc<dyn OverlayLauncher>) -> StartSession {

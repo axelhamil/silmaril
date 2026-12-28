@@ -176,7 +176,7 @@ fn write_reply(stream: &mut UnixStream, reply: &Reply) -> anyhow::Result<()> {
 mod tests {
     use std::sync::mpsc::Receiver;
 
-    use silmaril_settings::{RunningOverlay, Settings, SourceHeight};
+    use silmaril_settings::{Settings, SourceHeight};
     use tempfile::TempDir;
 
     use super::*;
@@ -210,7 +210,7 @@ mod tests {
         let mut settings = Settings { source_height: SourceHeight::Capture, ..Settings::default() };
         settings.color.warmth = -0.35;
 
-        running.client.apply(&settings).expect("delivered");
+        running.client.apply(settings.clone()).expect("delivered");
         let received = running.commands.recv_timeout(Duration::from_secs(1)).expect("received");
 
         assert!(matches!(received, Command::Apply(received) if *received == settings));
@@ -239,7 +239,7 @@ mod tests {
         let folder = tempfile::tempdir().expect("a folder");
         let client = SocketClient::new(folder.path().join("overlay.sock"));
 
-        client.apply(&Settings::default()).expect("nothing to tell");
+        client.apply(Settings::default()).expect("nothing to tell");
 
         assert_eq!(client.status().expect("no overlay"), None);
         assert!(!client.stop().expect("nothing to stop"));

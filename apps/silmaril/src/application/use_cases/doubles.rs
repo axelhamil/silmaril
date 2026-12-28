@@ -158,6 +158,13 @@ impl SessionControl for World {
         Ok(lock(&self.overlay).as_ref().map(|_| SessionStatus::default()))
     }
 
+    fn apply(&self, settings: Settings) -> AppResult<()> {
+        if let Some(overlay) = lock(&self.overlay).as_mut() {
+            overlay.settings = settings;
+        }
+        Ok(())
+    }
+
     fn reload_models(&self) -> AppResult<()> {
         if let Some(overlay) = lock(&self.overlay).as_mut() {
             overlay.models = self.imported();

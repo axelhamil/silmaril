@@ -6,9 +6,7 @@ mod infrastructure;
 
 pub use application::{
     error::{SettingsError, SettingsResult},
-    ports::{
-        preset_repository::PresetRepository, running_overlay::RunningOverlay, settings_repository::SettingsRepository,
-    },
+    ports::{preset_repository::PresetRepository, settings_repository::SettingsRepository},
     services::live_settings::LiveSettings,
     use_cases::{
         apply_preset::{ApplyPreset, PresetPick},
@@ -43,6 +41,7 @@ pub use domain::{
         Color, Compare, Detail, MotionSearch, Network, Neural, OutputSize, Repeat, Settings, SizeLimit, SourceRange,
         StabilityMethod, Style, Upscaler, VideoQuality,
         change::Change,
+        events::{SettingsChanged, SettingsPreviewed},
         history::{History, picture_changes},
         shortcuts::Shortcuts,
         source_height::SourceHeight,

@@ -1,5 +1,6 @@
 pub mod amounts;
 pub mod change;
+pub mod events;
 pub mod history;
 pub mod shortcuts;
 pub mod source_height;
