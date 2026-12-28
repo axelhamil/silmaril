@@ -3,10 +3,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use anyhow::{Context, ensure};
 
+use crate::infrastructure::interop;
+
 /// What wgpu sets aside at once. A working picture is larger, so each has its memory to itself, and gives it back.
 const BLOCK_BYTES: std::ops::Range<u64> = (4 << 20)..(8 << 20);
-
-use crate::infrastructure::interop;
 
 /// The GPU shared by capture, neural pass and rendering.
 pub struct Gpu {
