@@ -193,7 +193,7 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | **Where you watch** | |
 | YouTube | 1080p that was compressed, often with a face: more detail, natural skin, fewer stripes |
 | Twitch | live games: detail as steady as it gets, smooth edges, blocks and stripes held back |
-| Netflix | clean films: the full network, bright areas kept, open shadows, no stripes in the dark |
+| Netflix | clean films: the full network, bright areas kept, lighter shadows, no stripes in the dark |
 | Prime Video | the small picture browsers get on Linux: rebuilt gently, so that faces stay right |
 | Disney+ | bright films and animation: smooth skin and flat areas, firm lines, livelier colors |
 | **What you watch** | |

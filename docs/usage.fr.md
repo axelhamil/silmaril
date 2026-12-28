@@ -193,7 +193,7 @@ Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 | **Where you watch** (où vous regardez) | |
 | YouTube | du 1080p compressé, souvent avec un visage : plus de détail, une peau naturelle, moins de bandes |
 | Twitch | les jeux en direct : le détail le plus stable, des bords lisses, blocs et bandes retenus |
-| Netflix | les films propres : le réseau complet, les zones claires gardées, des ombres ouvertes, pas de bandes dans le noir |
+| Netflix | les films propres : le réseau complet, les zones claires gardées, des ombres éclaircies, pas de bandes dans le noir |
 | Prime Video | la petite image que les navigateurs reçoivent sur Linux : refaite en douceur, pour garder les visages justes |
 | Disney+ | les films lumineux et l'animation : peau et aplats lisses, traits fermes, couleurs plus vives |
 | **What you watch** (ce que vous regardez) | |

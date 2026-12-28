@@ -63,7 +63,7 @@ impl Fold {
             Self::LaterPasses => "When DLSS 5 runs several times, the next passes can have settings of their own.",
             Self::LightParts => "Exposure, whites and blacks.",
             Self::Hues => "For a video whose colors are all wrong.",
-            Self::Curves => "What comes out for each light that goes in.",
+            Self::Curves => "Lighter or darker, for each level of light.",
             Self::MixerHues => "Turns one color and leaves the others.",
             Self::MixerSaturations => "Strengthens or fades one color and leaves the others.",
             Self::MixerLights => "Lightens or darkens one color and leaves the others.",

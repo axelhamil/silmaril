@@ -221,7 +221,7 @@ impl BuiltIn {
                 "netflix",
                 "Netflix",
                 "Clean films, dark scenes",
-                "The Full network, which keeps the bright areas of the film, with open shadows and no stripes in the dark.",
+                "The Full network, which keeps the bright areas of the film, with lighter shadows and no stripes in the dark.",
             ),
             Self::PrimeVideo => words(
                 "prime video",
@@ -257,7 +257,7 @@ impl BuiltIn {
                 "old cgi",
                 "Old CGI",
                 "Best for early 2000s effects",
-                "The Full network past its full strength, very sharp. It raises a lower video height to 1080p.",
+                "The Full network at 130%, very sharp. It raises a lower video height to 1080p.",
             ),
             Self::OldVideo => words(
                 "old video",

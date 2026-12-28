@@ -230,8 +230,8 @@ choices!(StabilityMethod {
         name: "taa",
         label: "TAA",
         summary: "Best for most videos",
-        detail: "Temporal antialiasing, on what DLSS 5 changed only. It follows the motion of the video, which itself \
-                 is never mixed over time, so it cannot blur or leave a trail.",
+        detail: "Blends what DLSS 5 adds to a frame with what it added before, and follows the motion. The video itself \
+                 is never blended, so it cannot blur or leave a trail.",
         cost: Some("Light, 0.3 ms"),
         recommended: true,
     },
@@ -304,7 +304,7 @@ choices!(SourceRange {
         name: "full",
         label: "Full range",
         summary: "Best for browsers and most players",
-        detail: "Black is 0 and white is 255, as a window is drawn.",
+        detail: "Black and white are already right. Nothing is changed.",
         cost: Some("None"),
         recommended: true,
     },
@@ -312,7 +312,8 @@ choices!(SourceRange {
         name: "limited",
         label: "Limited range",
         summary: "When black looks grey",
-        detail: "Black is 16 and white is 235, as inside a video file. On a video that is already right, dark and light detail is lost.",
+        detail: "Brings dark grey back to black and light grey to white. On a video that is already right, dark and light \
+                 detail is lost.",
         cost: Some("None"),
         recommended: false,
     },
@@ -331,7 +332,7 @@ choices!(LutInput {
         name: "cineon",
         label: "Film scan",
         summary: "For looks of film stocks",
-        detail: "The logarithmic curve of film scans, Cineon. The names of these files often say log or film.",
+        detail: "For files made for film scans, in Cineon. Their names often say log or film.",
         cost: Some("None"),
         recommended: false,
     },
@@ -339,7 +340,7 @@ choices!(LutInput {
         name: "pq",
         label: "HDR",
         summary: "For looks made for HDR",
-        detail: "The PQ curve of HDR video, with white at 203 nits.",
+        detail: "For files made for HDR video, in PQ with white at 203 nits.",
         cost: Some("None"),
         recommended: false,
     },
@@ -371,6 +372,7 @@ mod tests {
         assert_names_match_the_file::<Upscaler>();
         assert_names_match_the_file::<VideoQuality>();
         assert_names_match_the_file::<Network>();
+        assert_names_match_the_file::<MotionSearch>();
         assert_names_match_the_file::<Style>();
         assert_names_match_the_file::<StabilityMethod>();
         assert_names_match_the_file::<SizeLimit>();
