@@ -21,6 +21,6 @@ pub enum AppError {
     Session(anyhow::Error),
     #[error("cannot list the windows: {0:#}")]
     Windows(anyhow::Error),
-    #[error("no usable GPU: {0:#}")]
+    #[error("{0:#}")]
     Gpu(anyhow::Error),
 }

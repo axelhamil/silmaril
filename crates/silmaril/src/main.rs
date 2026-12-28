@@ -107,7 +107,7 @@ impl Adapters {
     }
 
     fn start(&self, launcher: Arc<dyn OverlayLauncher>) -> StartSession {
-        StartSession::new(self.session.clone(), self.settings.clone(), launcher)
+        StartSession::new(self.session.clone(), self.settings.clone(), self.desktop.clone(), launcher)
     }
 
     fn stop(&self) -> StopSession {

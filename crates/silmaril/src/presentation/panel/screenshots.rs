@@ -10,7 +10,7 @@ use silmaril_settings::{Block, Network, Order, OutputSize, Settings, Upscaler};
 use super::{
     shortcuts_view::KeyBindings,
     state::{Installation, PanelState, PresetEdit},
-    tests::{OFFER, window},
+    tests::{OFFER, window, with_long_messages},
     theme, view,
 };
 use crate::domain::{
@@ -257,6 +257,15 @@ fn scroll_to(panel: &mut Panel, label: &str) {
     panel.run_steps(20);
 }
 
+/// The messages that come from elsewhere, as long as they get.
+fn long_messages() -> impl Iterator<Item = Shot> {
+    with_long_messages().into_iter().map(|(name, state)| Shot {
+        name,
+        state: PanelState { open_steps: [Step::Upscale, Step::Color].into(), ..state },
+        act: |_| (),
+    })
+}
+
 fn take(shot: Shot, size: Vec2, scale: f32, folder: &std::path::Path) {
     let mut panel = Harness::builder()
         .with_size(size)
@@ -289,5 +298,11 @@ fn screenshots() {
     }
     for shot in shots().into_iter().filter(|shot| ["03-running", "09-tooltip"].contains(&shot.name)) {
         take(shot, SIZES[0], 1.5, &folder);
+    }
+
+    let folder = folder.join("long-messages");
+    std::fs::create_dir_all(&folder).expect("a folder");
+    for width in [420.0, 700.0, 1100.0] {
+        long_messages().for_each(|shot| take(shot, vec2(width, 1000.0), 1.0, &folder));
     }
 }

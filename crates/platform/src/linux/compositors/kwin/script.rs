@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::os::fd::{AsFd, BorrowedFd, OwnedFd};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use anyhow::Context;
@@ -38,6 +39,10 @@ impl Reports {
 
 /// Where the windows are now.
 pub fn once() -> anyhow::Result<String> {
+    // Two scripts of the same name replace each other.
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+
     Ok(Script::run(&format!("silmaril-once-{}", std::process::id()), false)?.latest())
 }
 

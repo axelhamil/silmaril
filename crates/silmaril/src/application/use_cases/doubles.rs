@@ -35,6 +35,8 @@ pub struct World {
     pub overlay: Mutex<Option<Overlay>>,
     pub pictures: Mutex<Vec<PathBuf>>,
     pub windows: Vec<Window>,
+    /// What is wrong with the files of the networks and of RTX Video.
+    pub damage: Option<&'static str>,
     pub gpu_error: Option<&'static str>,
     pub desktop_limit: Option<&'static str>,
 }
@@ -80,7 +82,7 @@ impl World {
     }
 
     pub fn start(self: &Arc<Self>) -> StartSession {
-        StartSession::new(self.clone(), self.clone(), self.clone())
+        StartSession::new(self.clone(), self.clone(), self.clone(), self.clone())
     }
 
     pub fn stop(self: &Arc<Self>) -> StopSession {
@@ -123,6 +125,10 @@ impl ModelRepository for World {
     fn imported(&self) -> Vec<Network> {
         lock(&self.models).clone()
     }
+
+    fn check(&self, _network: Network) -> AppResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(AppError::Model(anyhow::anyhow!(damage))))
+    }
 }
 
 impl VideoPackage for World {
@@ -132,6 +138,10 @@ impl VideoPackage for World {
 
     fn is_installed(&self) -> bool {
         *lock(&self.has_rtx_video)
+    }
+
+    fn check(&self) -> AppResult<()> {
+        self.damage.map_or(Ok(()), |damage| Err(AppError::Package(anyhow::anyhow!(damage))))
     }
 
     fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
@@ -191,6 +201,15 @@ impl OverlayLauncher for World {
 impl WindowCatalog for World {
     fn windows(&self) -> AppResult<Vec<Window>> {
         Ok(self.windows.clone())
+    }
+
+    fn check(&self, window: &WindowChoice) -> AppResult<()> {
+        let is_there = match window {
+            WindowChoice::Focused => true,
+            WindowChoice::Matching(text) => self.windows.iter().any(|window| window.title.contains(text)),
+        };
+
+        if is_there { Ok(()) } else { Err(AppError::Session(anyhow::anyhow!("no such window"))) }
     }
 
     fn desktop(&self) -> AppResult<DesktopReport> {

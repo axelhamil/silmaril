@@ -15,8 +15,8 @@
 | `silmaril preset <nom>`, `next`, `previous` | applique un préréglage, ou passe au suivant ou au précédent |
 | `silmaril screenshot [<fichier>]` | enregistre ce que montre la surcouche dans un nouveau fichier PNG, dans `Silmaril` de votre dossier Images si vous n'en nommez pas un, et écrit où |
 | `silmaril windows` | liste les fenêtres possibles, `*` marque celle qui a le focus |
-| `silmaril model import <dll>`, `silmaril model status` | importe [le modèle DLSS 5](model.fr.md), ou dit ce qui est importé |
-| `silmaril rtx-video install`, `remove`, `status` | télécharge [RTX Video](rtx-video.fr.md) chez NVIDIA une fois sa licence acceptée, le supprime, ou dit s'il est là |
+| `silmaril model import <dll>`, `silmaril model status` | importe [le modèle DLSS 5](model.fr.md), ou dit ce qui est importé et si ses fichiers sont abîmés |
+| `silmaril rtx-video install`, `remove`, `status` | télécharge [RTX Video](rtx-video.fr.md) chez NVIDIA une fois sa licence acceptée, le supprime, ou dit s'il est là et entier |
 | `silmaril doctor` | dit ce qui marche sur cette machine et ce qui manque |
 
 `<texte>` est une partie du titre ou du nom de l'application, `<nom>` un préréglage (`silmaril preset "old cgi"`). Sans `<texte>`, la fenêtre qui a le focus est prise : depuis un terminal, c'est le terminal. Nommez donc la fenêtre dans ce cas, et gardez la forme courte pour les raccourcis.
@@ -80,14 +80,14 @@ Le fichier contient `format = 2`, comme les réglages de chaque préréglage. Ga
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Réseau de RTX Video. `auto` prend [`high`, ou `medium` pour nettoyer une vidéo 4K sur un écran 4K](rtx-video.fr.md#qualité) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
 | `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order edges,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après tous ceux qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
-| `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |
+| `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde. Sous la cadence de la vidéo, sa moitié ou son tiers donne le mouvement le plus régulier |
 | `graphics-card` | `none`, un nom | `none` | Carte graphique qui travaille, par son nom ou une partie. `none` prend la plus rapide. Elle est lue au démarrage de la surcouche ; le panneau la relance pour vous. Essayé seulement sur un ordinateur à une carte |
 
 #### La hauteur de la vidéo
 
 Avec `auto`, Silmaril suit la qualité du lecteur, dans les 2 secondes environ après un changement, et le panneau affiche la hauteur trouvée. La vidéo doit remplir la fenêtre. Tant qu'il n'est pas sûr, il garde la dernière hauteur trouvée, ou 1080.
 
-Il ne devine jamais une hauteur que l'image contredit. Il n'en trouve aucune, et travaille en 1080, pour une vidéo plus petite que la fenêtre, et souvent pour une vidéo molle ou sombre que la carte graphique décode, ou pendant qu'un autre onglet lit une vidéo. Dans ces deux derniers cas, il ne reconnaît pas non plus une vidéo 4K sur un écran 4K. Mettez alors le nombre vous-même.
+Il ne devine jamais une hauteur que l'image contredit. Il n'en trouve aucune, et travaille en 1080, pour une vidéo plus petite que la fenêtre, et souvent pour une vidéo molle ou sombre que la carte graphique décode, ou pendant qu'un autre onglet lit une vidéo. Dans une fenêtre pas plus haute que la vidéo, il n'en trouve souvent aucune plutôt que de prendre une vidéo molle pour une plus petite. Avec une vidéo molle ou un autre onglet, il ne reconnaît pas non plus une vidéo 4K sur un écran 4K. Mettez alors le nombre vous-même.
 
 Pour la trouver, Silmaril regarde quelques lignes de l'image capturée, environ une fois par seconde, et plus souvent le temps de confirmer un changement. Sous Linux avec Hyprland, pour un navigateur basé sur Chromium, il lit aussi la **taille** des blocs de mémoire que le navigateur partage pour afficher les vidéos, au plus une fois par seconde. Pour savoir où regarder, il parcourt la liste des processus pour voir lequel a lancé lequel. Il cherche ensuite, dans la ligne de commande de ceux qu'a lancés le programme de la fenêtre, le seul mot qui marque celui qui affiche. Il ne lit jamais le contenu des blocs ni la page ouverte. Il n'en garde aucune trace et n'envoie rien. Un nombre ou `none` coupe tout cela.
 
@@ -213,4 +213,4 @@ Ces 13 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent le
 
 Sous Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` et `XDG_STATE_HOME` sont respectés quand ils donnent un chemin absolu. `overlay.log` est écrit quand le panneau lance la surcouche, et remplacé à chaque fois ; `silmaril start` dans un terminal écrit dans le terminal.
 
-Un réglage absent du fichier prend sa valeur par défaut. Si `settings.toml` n'est pas valide, `silmaril doctor` dit où, et `set` et `start` s'arrêtent sur cette erreur. Le panneau part des valeurs par défaut, et son premier changement garde votre fichier sous `settings.toml.invalid` (puis `.invalid-2`, etc.) avant d'en écrire un nouveau.
+Un réglage absent du fichier prend sa valeur par défaut. Si `settings.toml` n'est pas valide, `silmaril doctor` dit où, et `set` et `start` s'arrêtent sur cette erreur. Le panneau part des valeurs par défaut, et son premier changement garde votre fichier sous `settings.toml.invalid` (puis `.invalid-2`, etc.) avant d'en écrire un nouveau. Si `presets.toml` n'est pas valide, les préréglages intégrés marchent toujours, et un avertissement dit ce qui ne va pas dans le fichier.

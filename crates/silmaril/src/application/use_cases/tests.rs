@@ -1,6 +1,9 @@
 //! One scenario per rule.
 
-use std::{path::Path, sync::Arc};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
 use silmaril_settings::{Network, Order, OutputSize, Settings, SourceHeight};
 
@@ -40,12 +43,23 @@ fn sharpened(sharpness: f32) -> Settings {
 
 #[test]
 fn starting_replaces_the_running_overlay() {
-    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let windows = vec![Window { title: "YouTube".to_owned(), ..Window::default() }];
+    let world = Arc::new(World { windows, ..World::default() }.with_overlay_on("Twitch"));
 
     world.start().execute(Some("YouTube")).expect("the first overlay makes way");
 
     let overlay = world.overlay().expect("an overlay runs");
     assert_eq!(overlay.window, WindowChoice::Matching("YouTube".to_owned()));
+}
+
+#[test]
+fn a_window_that_is_not_there_leaves_the_running_overlay_alone() {
+    let world = Arc::new(World::default().with_overlay_on("Twitch"));
+    let before = world.overlay();
+
+    assert!(world.start().execute(Some("nosuch")).is_err());
+
+    assert_eq!(world.overlay(), before);
 }
 
 #[test]
@@ -65,10 +79,10 @@ fn toggling_stops_a_running_overlay_then_starts_one() {
     let world = Arc::new(World::default().with_overlay_on("Twitch"));
     let toggle = ToggleSession::new(world.start(), world.stop());
 
-    toggle.execute(None).expect("stops");
+    assert!(toggle.execute(None).expect("stops"), "it says that it stopped one");
     assert!(world.overlay().is_none());
 
-    toggle.execute(None).expect("starts");
+    assert!(!toggle.execute(None).expect("starts"));
     assert!(world.overlay().is_some());
 }
 
@@ -328,7 +342,7 @@ fn an_imported_model_reaches_the_running_overlay() {
 
 #[test]
 fn the_window_list_starts_with_the_focused_one_and_skips_the_panel() {
-    let window = |app: &str, focused| Window { app: app.to_owned(), title: String::new(), focused };
+    let window = |app: &str, focused| Window { app: app.to_owned(), focused, ..Window::default() };
     let world = World {
         windows: vec![window("mpv", false), window("silmaril", false), window("brave-browser", true)],
         ..World::default()
@@ -366,6 +380,18 @@ fn the_diagnosis_blocks_on_the_gpu_but_not_on_the_model() {
     assert!(without_model.contains(&("Desktop", Finding::Works)));
     assert!(in_a_window.contains(&("Desktop", Finding::Optional)));
     assert!(without_gpu.contains(&("GPU", Finding::Blocks)));
+
+    let installed = |damage| World {
+        models: Mutex::new(vec![Network::Small]),
+        has_rtx_video: Mutex::new(true),
+        damage,
+        ..World::default()
+    };
+    let (sound, damaged) = (findings(installed(None)), findings(installed(Some("cut"))));
+    for subject in ["Model", "RTX Video"] {
+        assert!(sound.contains(&(subject, Finding::Works)));
+        assert!(damaged.contains(&(subject, Finding::Optional)), "the overlay runs without it");
+    }
 }
 
 #[test]

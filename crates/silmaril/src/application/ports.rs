@@ -24,6 +24,8 @@ pub trait ModelRepository: Send + Sync {
     /// Reads the networks out of an NVIDIA DLL and stores them. Takes seconds.
     fn import(&self, dll: &Path) -> AppResult<Vec<Network>>;
     fn imported(&self) -> Vec<Network>;
+    /// Fails, with what to do, when the overlay would refuse the files of an imported network. Quick.
+    fn check(&self, network: Network) -> AppResult<()>;
 }
 
 /// NVIDIA's package for RTX Video, which only the user can install.
@@ -31,6 +33,8 @@ pub trait VideoPackage: Send + Sync {
     /// Fails where RTX Video cannot run.
     fn offer(&self) -> AppResult<PackageOffer>;
     fn is_installed(&self) -> bool;
+    /// Fails, with what to do, when the overlay would refuse the files of the installed package. Quick.
+    fn check(&self) -> AppResult<()>;
     /// Downloads it from NVIDIA and checks it. A failure leaves nothing behind.
     fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()>;
     /// Returns whether there was one.
@@ -55,6 +59,8 @@ pub trait OverlayLauncher: Send + Sync {
 
 pub trait WindowCatalog: Send + Sync {
     fn windows(&self) -> AppResult<Vec<Window>>;
+    /// Fails, with the reason, when an overlay would not find the window.
+    fn check(&self, window: &WindowChoice) -> AppResult<()>;
     fn desktop(&self) -> AppResult<DesktopReport>;
 }
 

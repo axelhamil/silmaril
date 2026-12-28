@@ -1,4 +1,4 @@
-use egui::{CentralPanel, Frame, Margin, Panel, ScrollArea, Ui, UiBuilder};
+use egui::{CentralPanel, Frame, Id, Margin, Panel, ScrollArea, Ui, UiBuilder};
 
 use super::{
     chain_view, guide_view,
@@ -17,6 +17,8 @@ const SIDE_WIDTH: f32 = 430.0;
 const WIDEST_SETTINGS: f32 = 760.0;
 /// Under that height, the top would leave too little room for the rest: it scrolls with it.
 const FIXED_TOP: f32 = 720.0;
+/// What a fixed top leaves at least to the rest. A long message can make it take the whole window.
+const ROOM_UNDER_TOP: f32 = 240.0;
 
 pub fn show(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings) -> Vec<Intent> {
     let mut intents = Vec::new();
@@ -35,7 +37,8 @@ pub fn show(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings) -> Vec<Inten
 }
 
 fn one_column(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: &mut Vec<Intent>) {
-    let is_top_fixed = ui.available_height() >= FIXED_TOP;
+    let height = ui.available_height();
+    let is_top_fixed = height >= FIXED_TOP && height - last_top_height(ui) >= ROOM_UNDER_TOP;
     if is_top_fixed {
         Panel::top("stage").show_separator_line(true).frame(padded(14)).show(ui, |ui| stage(ui, state, intents));
     }
@@ -76,8 +79,24 @@ fn two_columns(ui: &mut Ui, state: &mut PanelState, keys: KeyBindings, intents: 
 }
 
 fn stage(ui: &mut Ui, state: &mut PanelState, intents: &mut Vec<Intent>) {
-    stage_view::show(ui, state, intents);
-    notice(ui, state);
+    let place = ui.scope(|ui| {
+        stage_view::show(ui, state, intents);
+        notice(ui, state);
+    });
+    let height = place.response.rect.height();
+
+    if height != last_top_height(ui) {
+        ui.data_mut(|data| data.insert_temp(top_height_id(), height));
+        ui.ctx().request_repaint();
+    }
+}
+
+fn last_top_height(ui: &Ui) -> f32 {
+    ui.data(|data| data.get_temp(top_height_id())).unwrap_or_default()
+}
+
+fn top_height_id() -> Id {
+    Id::unique("height of the top")
 }
 
 /// The scroll bar goes in the margin of the panel, beside the content instead of over it.

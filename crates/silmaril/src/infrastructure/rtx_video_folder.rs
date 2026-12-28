@@ -114,6 +114,10 @@ impl VideoPackage for RtxVideoFolder {
         self.package().is_some()
     }
 
+    fn check(&self) -> AppResult<()> {
+        self.package().map_or(Ok(()), |package| package.check()).map_err(AppError::Package)
+    }
+
     fn install(&self, on_progress: &mut dyn FnMut(u64)) -> AppResult<()> {
         let agent = client(PATIENCE).https_only(true).build().into();
 

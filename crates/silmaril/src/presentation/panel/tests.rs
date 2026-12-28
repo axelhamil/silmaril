@@ -6,7 +6,7 @@ use silmaril_settings::{Block, Network, Order, Settings, Upscaler, VideoQuality}
 
 use super::{
     shortcuts_view::KeyBindings,
-    state::{Installation, Intent, PanelState},
+    state::{Installation, Intent, Notice, PanelState},
     theme, view,
 };
 use crate::{
@@ -50,7 +50,7 @@ fn open(width: f32, state: PanelState) -> Harness<'static, Screen> {
 }
 
 pub fn window(title: &str) -> Window {
-    Window { app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
+    Window { id: title.to_owned(), app: "brave-browser".to_owned(), title: title.to_owned(), focused: true }
 }
 
 /// A computer that can do everything, with a video open and every step unfolded.
@@ -126,6 +126,93 @@ fn the_search_shows_only_what_matches_and_says_when_nothing_does() {
     harness.get_by_label("Show every step").click();
     harness.run();
     assert!(harness.query_by_role_and_label(Role::Slider, "Edge smoothing").is_some());
+}
+
+/// A reason as the overlay or a broken file gives it, with a path that has no space to break at.
+pub const LONG_REASON: &str = "/home/someone/.config/silmaril/a_folder_whose_name_leaves_no_place_to_break_the_line_at/\
+                               presets.toml is not valid: TOML parse error at line 1, column 10, invalid array, \
+                               expected `]`, then nothing was read, so check the file or move it away and start again";
+
+/// The panel for each place that shows a message written elsewhere.
+pub fn with_long_messages() -> Vec<(&'static str, PanelState)> {
+    let reason = || Some(LONG_REASON.to_owned());
+    let running = |session| PanelState { session: Some(session), ..offered() };
+    let status = || SessionStatus { phase: Phase::Running, ..SessionStatus::default() };
+
+    let notice = PanelState { notice: Some(Notice::Problem(LONG_REASON.to_owned())), ..ready() };
+    let limit = PanelState { desktop_limit: reason(), ..ready() };
+    let neural = running(SessionStatus { neural_off: reason(), ..status() });
+    let mut upscaler = running(SessionStatus { upscaler_off: reason(), ..status() });
+    upscaler.settings.upscaler = Upscaler::RtxVideo;
+    upscaler.machine.rtx_video = RtxVideoPackage::Installed;
+    let mut download = offered();
+    download.receive(Signal::RtxVideoFailed(LONG_REASON.to_owned()));
+    let mut look = running(SessionStatus { look_off: reason(), ..status() });
+    look.settings.lut.file = format!("{LONG_REASON}.cube");
+    look.open_steps = [Step::Color].into();
+    let mut unsupported = ready();
+    unsupported.machine.neural_obstacle = reason();
+    let mut title = ready();
+    title.show_windows(vec![window(LONG_REASON)]);
+
+    vec![
+        ("notice", notice),
+        ("limit", limit),
+        ("neural", neural),
+        ("upscaler", upscaler),
+        ("download", download),
+        ("look", look),
+        ("unsupported", unsupported),
+        ("title", title),
+    ]
+}
+
+#[test]
+fn a_long_message_never_pushes_a_control_out_of_reach() {
+    for width in [420.0, 700.0, 1100.0] {
+        for (name, state) in with_long_messages() {
+            let harness = open(width, state);
+            let settings = harness.get_by_label("Fine tuning").rect().left();
+            // The settings are beside the rest, or under it.
+            let side = if settings > 100.0 { settings } else { width };
+
+            for label in ["Undo", "Save preset", "Keyboard shortcuts"] {
+                let place = harness.get_by_label(label).rect();
+                assert!(place.right() < side, "{name} at {width}: {label} at {place}");
+            }
+            for close in harness.query_all_by_label("Close") {
+                assert!(close.rect().right() < side, "{name} at {width}: Close at {}", close.rect());
+            }
+            let texts = harness.query_all_by_role(Role::Label).filter(|text| text.rect().left() < side);
+            for text in texts.filter(|text| text.rect().left() < settings || side == width) {
+                assert!(text.rect().right() <= side, "{name} at {width}: {:?}", text.accesskit_node().value());
+            }
+            for text in harness.query_all_by_role(Role::Label) {
+                assert!(text.rect().right() <= width, "{name} at {width}: {:?}", text.accesskit_node().value());
+            }
+            for button in harness.query_all_by_role(Role::Button) {
+                assert!(button.rect().right() <= width, "{name} at {width}: {:?}", button.accesskit_node().label());
+            }
+        }
+    }
+}
+
+/// The top stays in place above the rest, unless a message makes it take the whole window.
+#[test]
+fn a_very_long_message_leaves_the_rest_within_reach() {
+    let notice = Some(Notice::Problem(LONG_REASON.repeat(5)));
+    let mut panel = Harness::builder().with_size([420.0, 800.0]).with_context_setup(theme::install).build_ui_state(
+        |ui, state: &mut PanelState| {
+            view::show(ui, state, KeyBindings::HyprlandLua);
+        },
+        PanelState { notice, ..ready() },
+    );
+    panel.run();
+
+    panel.get_by_label("Save preset").scroll_to_me();
+    panel.run();
+
+    assert!(panel.get_by_label("Save preset").rect().bottom() <= 800.0);
 }
 
 /// A disabled control that does not say why is a dead end.
@@ -467,7 +554,11 @@ fn the_chosen_window_stays_chosen_until_it_closes() {
     state.show_windows(vec![window("Twitch"), window("YouTube")]);
     assert_eq!(state.window, Some(window("YouTube")));
 
-    state.show_windows(vec![window("Twitch")]);
+    let next_video = Window { title: "The next video".to_owned(), ..window("YouTube") };
+    state.receive(Signal::Windows(vec![window("Twitch"), next_video.clone()]));
+    assert_eq!(state.window, Some(next_video));
+
+    state.receive(Signal::Windows(vec![window("Twitch")]));
     assert_eq!(state.window, Some(window("Twitch")));
 }
 

@@ -11,12 +11,13 @@ impl ToggleSession {
         Self { start, stop }
     }
 
-    pub fn execute(&self, window: Option<&str>) -> AppResult<()> {
+    /// Whether an overlay ran, and was stopped.
+    pub fn execute(&self, window: Option<&str>) -> AppResult<bool> {
         let was_running = self.stop.execute()?;
-        if was_running {
-            return Ok(());
+        if !was_running {
+            self.start.execute(window)?;
         }
 
-        self.start.execute(window)
+        Ok(was_running)
     }
 }

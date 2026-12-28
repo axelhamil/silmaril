@@ -39,10 +39,14 @@ pub struct Model {
 }
 
 impl Model {
-    /// Refuses files the engine would read past the end of.
-    pub(crate) fn check(&self) -> anyhow::Result<()> {
+    /// Refuses files that are cut, or that the engine would read past the end of. Reads the manifest and no weight: quick
+    /// enough for a status.
+    pub fn check(&self) -> anyhow::Result<()> {
         store::read_manifest(&self.directory)
-            .and_then(|manifest| shape::check(self.network, manifest.block_count(), manifest.lengths()))
+            .and_then(|manifest| {
+                store::check_length(&self.directory, &manifest)?;
+                shape::check(self.network, manifest.block_count(), manifest.lengths())
+            })
             .context("the imported model is damaged, import nvngx_dlssnr.dll again")
     }
 }

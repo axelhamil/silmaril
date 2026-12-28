@@ -15,8 +15,8 @@
 | `silmaril preset <name>`, `next`, `previous` | applies a preset, or goes to the one beside it |
 | `silmaril screenshot [<file>]` | saves what the overlay shows as a new PNG file, in `Silmaril` in your Pictures folder unless you name one, and prints where |
 | `silmaril windows` | lists the windows that can be enhanced, `*` marks the focused one |
-| `silmaril model import <dll>`, `silmaril model status` | imports [the DLSS 5 model](model.md), or says what is imported |
-| `silmaril rtx-video install`, `remove`, `status` | downloads [RTX Video](rtx-video.md) from NVIDIA once you agree to its licence, deletes it, or says whether it is there |
+| `silmaril model import <dll>`, `silmaril model status` | imports [the DLSS 5 model](model.md), or says what is imported and whether its files are damaged |
+| `silmaril rtx-video install`, `remove`, `status` | downloads [RTX Video](rtx-video.md) from NVIDIA once you agree to its licence, deletes it, or says whether it is there and whole |
 | `silmaril doctor` | says what works on this machine and what is missing |
 
 `<text>` is part of the title or of the application name, `<name>` a preset (`silmaril preset "old cgi"`). Without `<text>`, the focused window is taken: from a terminal, that is the terminal, so name the window there and keep the short form for key bindings.
@@ -80,14 +80,14 @@ The file holds `format = 2`, and so do the settings of each preset. Keep that li
 | `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Network of RTX Video. `auto` is [`high`, or `medium` to clean a 4K video on a 4K screen](rtx-video.md#quality) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lines of the picture once enlarged, on its short side, never above the screen. The steps after the upscale work at that size, and the last pass stretches it to the window |
 | `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after all those it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
-| `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most |
+| `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most. Below the frame rate of the video, half or a third of it gives the most even motion |
 | `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
 
 #### The height of the video
 
 With `auto`, Silmaril follows the quality of the player, within about 2 seconds of a change, and the panel shows the height found. The video must fill the window. While it is not sure, it keeps the last height found, or 1080.
 
-It never guesses a height the picture contradicts. It finds none, and works at 1080, for a video smaller than the window, and often for a soft or dark one that the graphics card decodes, or while another tab plays a video. It cannot tell a 4K video on a 4K screen either in these last two cases. Set the number yourself then.
+It never guesses a height the picture contradicts. It finds none, and works at 1080, for a video smaller than the window, and often for a soft or dark one that the graphics card decodes, or while another tab plays a video. In a window no taller than the video, it often finds none rather than take a soft video for a smaller one. It cannot tell a 4K video on a 4K screen either with a soft video or another tab. Set the number yourself then.
 
 To find it, Silmaril looks at a few rows of the captured picture, about once a second and more often while a change settles. On Linux with Hyprland, for a browser based on Chromium, it also reads the **sizes** of the memory blocks the browser shares to show videos, at most once a second. To know where to look, it goes through the list of processes to see which one started which. It then checks the command line of those the program of the window started, only for the word that marks the one that draws. It never reads what is in the blocks nor which page is open. It keeps no trace of this and sends nothing. A number or `none` turns all of it off.
 
@@ -213,4 +213,4 @@ These 13 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps 
 
 On Linux, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_STATE_HOME` are followed when they hold an absolute path. `overlay.log` is written when the panel starts the overlay, and replaced each time; `silmaril start` in a terminal logs to the terminal.
 
-A setting missing from the file takes its default. When `settings.toml` is not valid, `silmaril doctor` says where, and `set` and `start` stop with that error. The panel starts from the defaults, and its first change keeps your file as `settings.toml.invalid` (then `.invalid-2`, and so on) before writing a new one.
+A setting missing from the file takes its default. When `settings.toml` is not valid, `silmaril doctor` says where, and `set` and `start` stop with that error. The panel starts from the defaults, and its first change keeps your file as `settings.toml.invalid` (then `.invalid-2`, and so on) before writing a new one. When `presets.toml` is not valid, the built-in presets still work, and a warning says what is wrong with the file.

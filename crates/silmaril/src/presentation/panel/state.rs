@@ -159,6 +159,7 @@ impl PanelState {
                 self.is_importing = false;
                 self.notice = Some(Notice::Problem(problem));
             }
+            Signal::Windows(windows) => self.show_windows(windows),
             Signal::ImportCancelled => self.is_importing = false,
             Signal::Imported(networks) => {
                 self.is_importing = false;
@@ -183,11 +184,9 @@ impl PanelState {
 
     /// Keeps the chosen window while it is open. Otherwise takes the first of the list.
     pub fn show_windows(&mut self, windows: Vec<Window>) {
-        let is_open = |chosen: &Window| windows.iter().any(|window| window.is_same(chosen));
+        let still_open = self.window.as_ref().and_then(|chosen| windows.iter().find(|window| window.is_same(chosen)));
 
-        if !self.window.as_ref().is_some_and(is_open) {
-            self.window = windows.first().cloned();
-        }
+        self.window = still_open.or(windows.first()).cloned();
         self.windows = windows;
     }
 }

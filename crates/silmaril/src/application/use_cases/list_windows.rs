@@ -5,6 +5,7 @@ use crate::{
     domain::window::Window,
 };
 
+#[derive(Clone)]
 pub struct ListWindows {
     catalog: Arc<dyn WindowCatalog>,
     own_app: &'static str,

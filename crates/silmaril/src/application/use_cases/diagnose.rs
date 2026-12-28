@@ -88,13 +88,20 @@ impl Diagnose {
             return optional("Model", "not imported. Run: silmaril model import <nvngx_dlssnr.dll>");
         }
 
+        if let Some(error) = imported.iter().find_map(|network| self.models.check(*network).err()) {
+            return optional("Model", error);
+        }
+
         let names: Vec<&str> = imported.iter().map(|network| network.selected().label).collect();
         works("Model", format!("{} imported", names.join(" and ")))
     }
 
     fn rtx_video(&self) -> Check {
         match self.rtx_video.offer() {
-            Ok(_) if self.rtx_video.is_installed() => works("RTX Video", "installed"),
+            Ok(_) if self.rtx_video.is_installed() => match self.rtx_video.check() {
+                Ok(()) => works("RTX Video", "installed"),
+                Err(error) => optional("RTX Video", error),
+            },
             Ok(_) => optional("RTX Video", "not installed. Run: silmaril rtx-video install"),
             Err(error) => optional("RTX Video", error),
         }

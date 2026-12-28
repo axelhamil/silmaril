@@ -60,6 +60,8 @@ pub struct FrameLoop<'a> {
     installed: Installed<'a>,
 
     held: HeldFrame,
+    /// When the held frame came, until a picture is made of it.
+    came_at: Option<Instant>,
     /// What the screen shows is no longer what it should.
     is_stale: bool,
     rests_at: Instant,
@@ -92,6 +94,7 @@ impl<'a> FrameLoop<'a> {
             renderer,
             installed,
             held: HeldFrame::default(),
+            came_at: None,
             is_stale: false,
             rests_at: Instant::now(),
             is_visible: true,
@@ -122,7 +125,7 @@ impl<'a> FrameLoop<'a> {
                 self.status_due = Instant::now();
                 self.refresh()?;
             }
-            Event::Idle if self.is_stale && self.pacer.accepts(Instant::now()) => self.refresh()?,
+            Event::Idle if self.is_stale && self.pacer.accepts_idle(self.came_at, Instant::now()) => self.refresh()?,
             Event::Idle => {}
         }
         self.follow_height();
@@ -207,14 +210,14 @@ impl<'a> FrameLoop<'a> {
 
     fn on_frame(&mut self, frame: &wgpu::Texture) -> anyhow::Result<()> {
         self.held.keep(self.gpu, frame);
+        self.came_at = Some(Instant::now());
         if !self.is_visible {
             return Ok(());
         }
 
-        let now = Instant::now();
         self.is_stale = true;
-        if self.pacer.accepts(now) && self.draw(frame)? {
-            self.meter.count(now);
+        if self.pacer.accepts(Instant::now()) {
+            self.draw(frame)?;
         }
 
         Ok(())
@@ -243,14 +246,17 @@ impl<'a> FrameLoop<'a> {
         Ok(())
     }
 
-    fn draw(&mut self, frame: &wgpu::Texture) -> anyhow::Result<bool> {
+    fn draw(&mut self, frame: &wgpu::Texture) -> anyhow::Result<()> {
         let (gpu, renderer) = (self.gpu, &mut self.renderer);
         let can_configure = !renderer.is_building_network();
         let is_shown = self.screen.show(gpu, can_configure, |target| renderer.render(gpu, frame, target))?;
         let is_settled = Instant::now() >= self.rests_at && !self.renderer.is_loading();
         self.is_stale = !is_shown || !is_settled || self.screen.is_resizing();
 
-        Ok(is_shown)
+        if is_shown && self.came_at.take().is_some() {
+            self.meter.count(Instant::now());
+        }
+        Ok(())
     }
 
     /// From the held frame: a paused video sends no other, and one is not enough to be sure.
