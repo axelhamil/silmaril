@@ -232,13 +232,18 @@ fn a_block_does_the_same_in_its_own_pass_as_in_the_final_draw() -> anyhow::Resul
 #[test]
 fn blocks_run_in_the_order_of_the_settings() -> anyhow::Result<()> {
     let Some(gpu) = open_gpu() else { return Ok(()) };
+    if !gpu.device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+        eprintln!("skipped, this GPU does not time its passes");
+        return Ok(());
+    }
     let reversed: Vec<Block> = Block::ALL.into_iter().rev().collect();
     let settings = Settings { chain: order(&reversed), ..every_filter() };
     let mut renderer = Renderer::new(&gpu, Vec::new(), settings, FORMAT)?;
     let frame = upload(&gpu, &pattern(320, 180));
     let target = create_target(&gpu, 640, 360);
 
-    while renderer.timings().is_empty() {
+    // The timings of a frame come back with one of the next.
+    for _ in 0..10 {
         renderer.render(&gpu, &frame, &target)?;
         gpu.device.poll(wgpu::PollType::wait_indefinitely())?;
     }
