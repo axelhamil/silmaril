@@ -74,14 +74,15 @@ impl Stability {
         let recalling = [&motion.vectors_layout, &recalled_layout];
         let remembering = [passes.readable_field(), &history_layout];
         let resolving = [&past_layout, passes.readable_field(), &motion.vectors_layout];
-        let network = shader!("network_history");
+        let taa = concat!(include_str!("shaders/motion_vectors.wgsl"), shader!("taa"));
+        let network = concat!(include_str!("shaders/motion_vectors.wgsl"), shader!("network_history"));
 
         Self {
             cut: CutDetector::new(device, passes),
             recall: passes.create_compute(device, "recall", network, &recalling),
             remember: passes.create_draw(device, "remember", network, WORKING_FORMAT, &remembering),
             difference: passes.create_draw(device, "difference", network, WORKING_FORMAT, &[]),
-            taa: passes.create_draw(device, "taa", shader!("taa"), WORKING_FORMAT, &resolving),
+            taa: passes.create_draw(device, "taa", taa, WORKING_FORMAT, &resolving),
             keep: passes.create_draw(device, "to_work", shader!("scale"), KEPT_FORMAT, &[]),
             motion,
             recalled_layout,

@@ -14,27 +14,6 @@
 @group(1) @binding(1) var<storage, read> head: array<vec4f>;
 @group(2) @binding(0) var<storage, read> history: array<vec4f>;
 
-// Side of the square of pixels that share a vector, `OpticalFlow::GRID`.
-const GRID = 4;
-
-// Two signed halves of 16 bits, in 1/32 of a pixel.
-fn vector_at(square: vec2i) -> vec2f {
-  let squares = (vec2i(params.work_size) + GRID - 1) / GRID;
-  let inside = clamp(square, vec2i(0), squares - 1);
-  let vector = vectors[inside.y * squares.x + inside.x];
-  return vec2f(f32((vector << 16u) >> 16u), f32(vector >> 16u)) / 32.0;
-}
-
-// Where the pixel was in the previous picture.
-fn history_position(at: vec2f) -> vec2f {
-  let place = at / f32(GRID) - 0.5;
-  let square = vec2i(floor(place));
-  let part = fract(place);
-  let above = mix(vector_at(square), vector_at(square + vec2i(1, 0)), part.x);
-  let below = mix(vector_at(square + vec2i(0, 1)), vector_at(square + 1), part.x);
-  return at + mix(above, below, part.y);
-}
-
 fn past_at(position: vec2f) -> vec3f {
   return textureSampleLevel(picture, linear_sampler, position / params.work_size, 0.0).rgb;
 }
@@ -86,7 +65,8 @@ fn recall(@builtin(global_invocation_id) id: vec3u) {
     return;
   }
 
-  let position = history_position(vec2f(id.xy) + 0.5);
+  let here = vec2f(id.xy) + 0.5;
+  let position = here + velocity_at(here);
   let is_inside = all(position >= vec2f(0.0)) && all(position <= params.work_size);
   var before = vec4f(0.0);
   if (is_inside) {
