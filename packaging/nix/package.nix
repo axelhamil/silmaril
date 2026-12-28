@@ -44,7 +44,8 @@ rustPlatform.buildRustPackage {
       (root + "/Cargo.lock")
       (root + "/LICENSE")
       (root + "/THIRD_PARTY_NOTICES.md")
-      (root + "/crates")
+      (root + "/apps")
+      (root + "/modules")
       (root + "/packaging")
     ];
   };

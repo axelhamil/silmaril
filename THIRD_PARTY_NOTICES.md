@@ -8,20 +8,20 @@ Silmaril is not affiliated with, endorsed by, or supported by NVIDIA Corporation
 
 | Work | Where | Licence |
 | --- | --- | --- |
-| [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), Copyright (c) 2026 maan: the Vulkan implementation of the network, and its temporal loop | `crates/neural/vendor/opendlss-nr`, vendored, and `crates/render/src/shaders/network_history.wgsl`, ported to WGSL | MIT, `LICENSE` and `NOTICE` in the folder |
-| [volk](https://github.com/zeux/volk), Copyright (c) 2018-2026 Arseny Kapoulkine: Vulkan loader | `crates/neural/vendor/volk`, vendored | MIT, `LICENSE.md` in the folder |
-| [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), Copyright 2015-2026 The Khronos Group Inc. | `crates/neural/vendor/vulkan-headers`, vendored | Apache-2.0 or MIT, `LICENSE.md` in the folder |
-| [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR), Copyright (c) 2021 Advanced Micro Devices, Inc.: EASU and RCAS | `crates/render/src/shaders`, ported to WGSL | MIT, text below |
-| [Anime4K](https://github.com/bloc97/Anime4K), Copyright (c) 2019-2021 bloc97: the networks Upscale CNN x2 VL and Restore CNN S, with their weights | `crates/render/src/shaders/anime4k`, converted to WGSL | MIT, text below |
-| [PySceneDetect](https://github.com/Breakthrough/PySceneDetect), Copyright (C) 2014, Brandon Castellano: the score that tells a cut | `crates/render/src/shaders/cut.wgsl`, ported to WGSL | BSD 3-Clause, text below |
-| [TAA](https://github.com/GameTechDev/TAA), Copyright (c) 2019-2020, Intel Corporation, with parts of MiniEngine, Copyright (c) 2013-2015 Microsoft: temporal antialiasing | `crates/render/src/shaders/taa.wgsl`, ported to WGSL | MIT, text below |
-| [fast_blind_video_consistency](https://github.com/phoenix104104/fast_blind_video_consistency), Copyright (c) 2018 UC Merced Vision and Learning Lab: the visibility mask | `crates/render/src/shaders/taa.wgsl`, ported to WGSL | MIT, text below |
-| [FXAA of three.js](https://github.com/mrdoob/three.js), Copyright © 2010-2026 three.js authors, by Jasper Flick and Dave Hoskins: edge smoothing | `crates/render/src/shaders/edges.wgsl`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
-| [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), Copyright Contributors to the OpenColorIO Project: tone, wheels and hues | `crates/render/src/grade` and `src/shaders/grade.wgsl`, ported to Rust and WGSL | BSD-3-Clause, text in `crates/render/THIRD_PARTY_NOTICES.md` |
-| [SweetFX](https://github.com/CeeJayDK/SweetFX), Copyright (c) 2014 CeeJayDK: vibrance and vignette | `crates/render/src/shaders`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
-| [Deband of ReShade](https://github.com/crosire/reshade-shaders/tree/slim), Copyright (c) 2015 Niklas Haas, modified by JPulowski | `crates/render/src/shaders/deband.wgsl`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
-| [webgl-noise](https://github.com/stegu/webgl-noise), Copyright (C) 2011 Ashima Arts, 2011-2016 Stefan Gustavson: the field of the grain | `crates/render/src/shaders/noise.wgsl`, ported to WGSL | MIT, text in `crates/render/THIRD_PARTY_NOTICES.md` |
-| [Maxine VFX SDK](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK), Copyright (c) 2020-2021 NVIDIA Corporation: the C interface of its MIT headers | `crates/vsr/src/engine/linux/vfx.rs`, declared again in Rust | MIT, text below |
+| [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), Copyright (c) 2026 maan: the Vulkan implementation of the network, and its temporal loop | `modules/neural/vendor/opendlss-nr`, vendored, and `modules/render/src/shaders/network_history.wgsl`, ported to WGSL | MIT, `LICENSE` and `NOTICE` in the folder |
+| [volk](https://github.com/zeux/volk), Copyright (c) 2018-2026 Arseny Kapoulkine: Vulkan loader | `modules/neural/vendor/volk`, vendored | MIT, `LICENSE.md` in the folder |
+| [Vulkan-Headers](https://github.com/KhronosGroup/Vulkan-Headers), Copyright 2015-2026 The Khronos Group Inc. | `modules/neural/vendor/vulkan-headers`, vendored | Apache-2.0 or MIT, `LICENSE.md` in the folder |
+| [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR), Copyright (c) 2021 Advanced Micro Devices, Inc.: EASU and RCAS | `modules/render/src/shaders`, ported to WGSL | MIT, text below |
+| [Anime4K](https://github.com/bloc97/Anime4K), Copyright (c) 2019-2021 bloc97: the networks Upscale CNN x2 VL and Restore CNN S, with their weights | `modules/render/src/shaders/anime4k`, converted to WGSL | MIT, text below |
+| [PySceneDetect](https://github.com/Breakthrough/PySceneDetect), Copyright (C) 2014, Brandon Castellano: the score that tells a cut | `modules/render/src/shaders/cut.wgsl`, ported to WGSL | BSD 3-Clause, text below |
+| [TAA](https://github.com/GameTechDev/TAA), Copyright (c) 2019-2020, Intel Corporation, with parts of MiniEngine, Copyright (c) 2013-2015 Microsoft: temporal antialiasing | `modules/render/src/shaders/taa.wgsl`, ported to WGSL | MIT, text below |
+| [fast_blind_video_consistency](https://github.com/phoenix104104/fast_blind_video_consistency), Copyright (c) 2018 UC Merced Vision and Learning Lab: the visibility mask | `modules/render/src/shaders/taa.wgsl`, ported to WGSL | MIT, text below |
+| [FXAA of three.js](https://github.com/mrdoob/three.js), Copyright © 2010-2026 three.js authors, by Jasper Flick and Dave Hoskins: edge smoothing | `modules/render/src/shaders/edges.wgsl`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
+| [OpenColorIO](https://github.com/AcademySoftwareFoundation/OpenColorIO), Copyright Contributors to the OpenColorIO Project: tone, wheels and hues | `modules/render/src/grade` and `src/shaders/grade.wgsl`, ported to Rust and WGSL | BSD-3-Clause, text in `modules/render/THIRD_PARTY_NOTICES.md` |
+| [SweetFX](https://github.com/CeeJayDK/SweetFX), Copyright (c) 2014 CeeJayDK: vibrance and vignette | `modules/render/src/shaders`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
+| [Deband of ReShade](https://github.com/crosire/reshade-shaders/tree/slim), Copyright (c) 2015 Niklas Haas, modified by JPulowski | `modules/render/src/shaders/deband.wgsl`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
+| [webgl-noise](https://github.com/stegu/webgl-noise), Copyright (C) 2011 Ashima Arts, 2011-2016 Stefan Gustavson: the field of the grain | `modules/render/src/shaders/noise.wgsl`, ported to WGSL | MIT, text in `modules/render/THIRD_PARTY_NOTICES.md` |
+| [Maxine VFX SDK](https://github.com/NVIDIA-Maxine/Maxine-VFX-SDK), Copyright (c) 2020-2021 NVIDIA Corporation: the C interface of its MIT headers | `modules/vsr/src/engine/linux/vfx.rs`, declared again in Rust | MIT, text below |
 
 ### FidelityFX Super Resolution 1
 
@@ -83,13 +83,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Control panel
 
-The files are in `crates/silmaril/assets/fonts`, with their licences.
+The files are in `apps/silmaril/assets/fonts`, with their licences.
 
 | Work | Where | Licence |
 | --- | --- | --- |
 | [Geist and Geist Mono](https://github.com/vercel/geist-font), Copyright 2026 The Geist Project Authors | `Geist.ttf`, `GeistMono.ttf` | SIL Open Font License 1.1, `OFL.txt` |
 | [Lucide](https://github.com/lucide-icons/lucide), Copyright (c) 2026 Lucide Icons and Contributors: icons, some derived from Feather, Copyright (c) 2013-present Cole Bemis | `lucide-subset.ttf`, a subset of the Lucide font | ISC, and MIT for the Feather icons, `LUCIDE-LICENSE.txt` |
-| [shadcn/ui](https://github.com/shadcn-ui/ui), Copyright (c) 2023 shadcn: look of the components, rewritten for egui | `crates/silmaril/src/presentation/panel` | MIT, text below |
+| [shadcn/ui](https://github.com/shadcn-ui/ui), Copyright (c) 2023 shadcn: look of the components, rewritten for egui | `apps/silmaril/src/presentation/panel` | MIT, text below |
 
 ### shadcn/ui
 
@@ -103,7 +103,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Wayland protocol
 
-`crates/platform/protocols/cosmic-toplevel-info-unstable-v1.xml`, from [cosmic-protocols](https://github.com/pop-os/cosmic-protocols), without its descriptions:
+`modules/platform/protocols/cosmic-toplevel-info-unstable-v1.xml`, from [cosmic-protocols](https://github.com/pop-os/cosmic-protocols), without its descriptions:
 
 Copyright © 2018 Ilia Bozhinov  
 Copyright © 2020 Isaac Freund  

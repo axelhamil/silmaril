@@ -4,7 +4,7 @@ Enhances the video playing in a window and shows it in a click-through overlay a
 
 ## Licences
 
-- No NVIDIA DLL, no extracted weights, no link to copies of them: not in a commit, fixture, log, issue or PR. A link to NVIDIA's own servers is fine: the docs name the release that holds the DLSS 5 file, and `crates/vsr/src/package.rs` the RTX Video package, which the user installs after agreeing to the licence. Test models stay outside the repo. The history is checked, so a file added then deleted still fails; so do weight extensions such as `.bin` or `.npy`, `MZ` binaries and any file over 2 MB.
+- No NVIDIA DLL, no extracted weights, no link to copies of them: not in a commit, fixture, log, issue or PR. A link to NVIDIA's own servers is fine: the docs name the release that holds the DLSS 5 file, and `modules/vsr/src/package.rs` the RTX Video package, which the user installs after agreeing to the licence. Test models stay outside the repo. The history is checked, so a file added then deleted still fails; so do weight extensions such as `.bin` or `.npy`, `MZ` binaries and any file over 2 MB.
 - DLSS 5 Manager, NeuralScreen and NeuralScreen-Linux: ideas only, never their code.
 - Other code must be MIT compatible, with its notice in `THIRD_PARTY_NOTICES.md`.
 
@@ -17,7 +17,7 @@ cargo test --workspace --locked
 tooling/ci/check-forbidden-files.sh
 ```
 
-- Keep `--workspace`: `default-members` is `crates/silmaril` alone.
+- Keep `--workspace`: `default-members` is `apps/silmaril` alone.
 - CI also runs on macOS and on runners without a GPU, plus `cargo deny`, `nix flake check`, shellcheck, actionlint, zizmor and commitlint (commits and PR title).
 - Hooks are opt in: `git config core.hooksPath .githooks`.
 

@@ -9,23 +9,24 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 mkdir -p "$destination"
 cp "$root/LICENSE" "$root/THIRD_PARTY_NOTICES.md" "$destination/"
 
-for notice in "$root"/crates/*/THIRD_PARTY_NOTICES.md; do
+for notice in "$root"/{apps,modules}/*/THIRD_PARTY_NOTICES.md; do
+  [ -e "$notice" ] || continue
   crate=$(basename "$(dirname "$notice")")
   cp "$notice" "$destination/$crate-THIRD_PARTY_NOTICES.md"
 done
 
-find "$root/crates" -path '*/vendor/*' -type f \( -iname 'LICENSE*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) |
+find "$root/apps" "$root/modules" -path '*/vendor/*' -type f \( -iname 'LICENSE*' -o -iname 'NOTICE*' -o -iname 'COPYING*' \) |
   while IFS= read -r file; do
     name=${file#*/vendor/}
     cp "$file" "$destination/${name//\//-}"
   done
 
-fonts=$root/crates/silmaril/assets/fonts
+fonts=$root/apps/silmaril/assets/fonts
 cp "$fonts/OFL.txt" "$destination/geist-OFL.txt"
 cp "$fonts/LUCIDE-LICENSE.txt" "$destination/lucide-LICENSE.txt"
 
 cargo-about generate --frozen --fail \
-  --manifest-path "$root/crates/silmaril/Cargo.toml" \
+  --manifest-path "$root/apps/silmaril/Cargo.toml" \
   --config "$root/packaging/licenses/about.toml" \
   --output-file "$destination/RUST-CRATES.txt" \
   "$root/packaging/licenses/crates.hbs"

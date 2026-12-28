@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
-default-members = ["crates/silmaril"]
+members = ["apps/*", "modules/*"]
+default-members = ["apps/silmaril"]
 
 [workspace.package]
 version = "0.0.0"
@@ -13,11 +13,11 @@ homepage = "https://github.com/axelhamil/silmaril"
 description = "Real-time upscaling, sharpening and DLSS 5 neural rendering for the videos on your screen"
 
 [workspace.dependencies]
-silmaril-neural = { path = "crates/neural" }
-silmaril-platform = { path = "crates/platform" }
-silmaril-settings = { path = "crates/settings" }
-silmaril-render = { path = "crates/render" }
-silmaril-vsr = { path = "crates/vsr" }
+silmaril-neural = { path = "modules/neural" }
+silmaril-platform = { path = "modules/platform" }
+silmaril-settings = { path = "modules/settings" }
+silmaril-render = { path = "modules/render" }
+silmaril-vsr = { path = "modules/vsr" }
 anyhow = "1"
 ash = "0.38"
 bytemuck = { version = "1", features = ["derive"] }

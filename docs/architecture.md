@@ -30,7 +30,7 @@ A pass whose setting is neutral is not recorded at all.
 
 ## The neural engine
 
-`crates/neural/vendor/opendlss-nr` is the C++ of [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), under MIT. It adopts the Vulkan device that wgpu renders with, so the picture goes through shared buffers and never back to the CPU. It exists on Linux only: elsewhere the crate compiles, and says that the pass is unavailable.
+`modules/neural/vendor/opendlss-nr` is the C++ of [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR), under MIT. It adopts the Vulkan device that wgpu renders with, so the picture goes through shared buffers and never back to the CPU. It exists on Linux only: elsewhere the crate compiles, and says that the pass is unavailable.
 
 - The device is created with the extensions and features of the engine, all or nothing. If the GPU lacks one, an ordinary device is opened and the rest of the pipeline runs without the network.
 - Loading a network takes seconds. It never happens inside a frame.
@@ -54,7 +54,7 @@ The two networks of [Anime4K](https://github.com/bloc97/Anime4K) are ordinary WG
 
 ## Capture and overlay on Linux
 
-`crates/platform/src/linux/ports.rs` separates finding the window, capturing it and showing the result. The desktop decides which adapters serve them; [Linux desktops](desktops.md) lists the outcome. Without a way to draw above another window, the ScreenCast portal and PipeWire give the images, and an ordinary window shows the result.
+`modules/platform/src/linux/ports.rs` separates finding the window, capturing it and showing the result. The desktop decides which adapters serve them; [Linux desktops](desktops.md) lists the outcome. Without a way to draw above another window, the ScreenCast portal and PipeWire give the images, and an ordinary window shows the result.
 
 On X11, the overlay is a window that the window manager ignores, kept right above the target. XComposite keeps the picture of the target apart, so the overlay is never in it.
 
