@@ -8,7 +8,7 @@ One Cargo workspace, 6 crates. The public API of each crate, in its `lib.rs`, is
 | `silmaril-platform` | finding a window, capturing it, showing an overlay that lets input through; one implementation per system | `wgpu` |
 | `silmaril-render` | the GPU and the image pipeline, in WGSL | `silmaril-neural`, `silmaril-vsr`, `silmaril-settings` |
 | `silmaril-neural` | the DLSS 5 network, and reading it out of the user's file | `silmaril-settings`, vendored C++ |
-| `silmaril-vsr` | NVIDIA RTX Video, loaded at run time from the package the user installed | `silmaril-settings` |
+| `silmaril-vsr` | NVIDIA RTX Video, loaded at run time from the package the user installed | nothing |
 | `silmaril-settings` | every setting, its default and its range | nothing |
 
 ## The path of a frame

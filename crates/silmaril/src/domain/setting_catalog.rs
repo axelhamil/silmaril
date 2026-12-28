@@ -326,7 +326,7 @@ catalog! {
         less: "",
         when: "Go down when frames take too long.",
         cost: "Each level takes more time than the one before. Watch the time per frame at the top.",
-        recommended: "High",
+        recommended: "Automatic",
     },
     OutputSize => Setting {
         name: "output-size",

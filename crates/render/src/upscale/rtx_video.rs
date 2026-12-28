@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use anyhow::Context;
 use silmaril_settings::VideoQuality;
-use silmaril_vsr::{Package, SuperResolution, VulkanDevice};
+use silmaril_vsr::{Level, Package, SuperResolution, VulkanDevice};
 
 use super::fsr::Fsr;
 use super::{Picture, Upscale};
@@ -15,6 +15,9 @@ use crate::targets::Targets;
 
 /// What the network takes and gives.
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+
+/// Of the short side, for a picture that is not enlarged.
+const MOST_LINES_CLEANED_AT_HIGH: u32 = 1440;
 
 /// NVIDIA RTX Video Super Resolution, with FSR 1 in its place while it loads and whenever it cannot run.
 pub(super) struct RtxVideo {
@@ -30,7 +33,7 @@ pub(super) struct RtxVideo {
 struct Job {
     from: Size,
     to: Size,
-    quality: VideoQuality,
+    level: Level,
 }
 
 enum Stage {
@@ -85,7 +88,7 @@ impl RtxVideo {
         let load = move || {
             let started = Instant::now();
             // SAFETY: the handles come from `device`, kept alive by this clone, then by the engine.
-            let effect = unsafe { SuperResolution::new(vulkan, &package, job.from, job.to, job.quality) };
+            let effect = unsafe { SuperResolution::new(vulkan, &package, job.from, job.to, job.level) };
             drop(device);
             if effect.is_ok() {
                 log::info!("{job:?} loaded in {} ms", started.elapsed().as_millis());
@@ -114,7 +117,8 @@ impl Upscale for RtxVideo {
         picture: &Picture,
         wanted: Size,
     ) -> Picture {
-        let job = Job { from: picture.size, to: wanted, quality: self.quality };
+        let level = level(self.quality, picture.size, wanted);
+        let job = Job { from: picture.size, to: wanted, level };
         let quantize = self.quantize.clone();
 
         if let Some(engine) = self.advance(job) {
@@ -143,6 +147,17 @@ impl Upscale for RtxVideo {
             (_, Stage::Loading(..)) => EngineState::Loading,
             _ => EngineState::Running,
         }
+    }
+}
+
+/// Only [`VideoQuality::Auto`] depends on the sizes: a large picture that is only cleaned gets a lighter level.
+fn level(quality: VideoQuality, from: Size, to: Size) -> Level {
+    match quality {
+        VideoQuality::Auto if from == to && from.0.min(from.1) > MOST_LINES_CLEANED_AT_HIGH => Level::Medium,
+        VideoQuality::Auto | VideoQuality::High => Level::High,
+        VideoQuality::Low => Level::Low,
+        VideoQuality::Medium => Level::Medium,
+        VideoQuality::Ultra => Level::Ultra,
     }
 }
 
@@ -258,6 +273,41 @@ impl SharedPicture {
                 bytes_per_row: Some(self.row_bytes),
                 rows_per_image: None,
             },
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FULL_HD: Size = (1920, 1080);
+    const QUAD_HD: Size = (2560, 1440);
+    const ULTRA_HD: Size = (3840, 2160);
+
+    #[test]
+    fn the_automatic_level_goes_down_only_to_clean_a_picture_above_1440_lines() {
+        let automatic = |from, to| level(VideoQuality::Auto, from, to);
+
+        assert_eq!(automatic(ULTRA_HD, ULTRA_HD), Level::Medium);
+        assert_eq!(automatic((2160, 3840), (2160, 3840)), Level::Medium);
+
+        assert_eq!(automatic(FULL_HD, ULTRA_HD), Level::High);
+        assert_eq!(automatic(QUAD_HD, ULTRA_HD), Level::High);
+        assert_eq!(automatic(QUAD_HD, QUAD_HD), Level::High);
+        assert_eq!(automatic((3440, 1440), (3440, 1440)), Level::High);
+    }
+
+    #[test]
+    fn a_level_that_is_asked_for_is_obeyed() {
+        for (asked, expected) in [
+            (VideoQuality::Low, Level::Low),
+            (VideoQuality::Medium, Level::Medium),
+            (VideoQuality::High, Level::High),
+            (VideoQuality::Ultra, Level::Ultra),
+        ] {
+            assert_eq!(level(asked, ULTRA_HD, ULTRA_HD), expected);
+            assert_eq!(level(asked, FULL_HD, ULTRA_HD), expected);
         }
     }
 }

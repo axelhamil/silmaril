@@ -10,7 +10,6 @@ mod engine;
 mod package;
 
 use ash::vk;
-use silmaril_settings::VideoQuality;
 
 pub use package::{Package, RELEASE, Release};
 
@@ -34,7 +33,16 @@ pub struct PictureBuffer {
     pub row_bytes: u32,
 }
 
-/// The effect for one input size, one output size and one quality.
+/// Which network of the effect runs, from the lightest to the heaviest.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Level {
+    Low,
+    Medium,
+    High,
+    Ultra,
+}
+
+/// The effect for one input size, one output size and one level.
 pub struct SuperResolution {
     effect: engine::Effect,
 }
@@ -50,10 +58,10 @@ impl SuperResolution {
         package: &Package,
         input: (u32, u32),
         output: (u32, u32),
-        quality: VideoQuality,
+        level: Level,
     ) -> anyhow::Result<Self> {
         // SAFETY: the same contract.
-        let effect = unsafe { engine::Effect::new(device, package, input, output, quality) }?;
+        let effect = unsafe { engine::Effect::new(device, package, input, output, level) }?;
         Ok(Self { effect })
     }
 

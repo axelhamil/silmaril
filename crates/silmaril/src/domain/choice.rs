@@ -90,6 +90,15 @@ choices!(Upscaler {
 });
 
 choices!(VideoQuality {
+    Auto => ChoiceOption {
+        name: "auto",
+        label: "Automatic",
+        summary: "Best for any video, up to 4K",
+        detail: "High, or the lighter Medium when a video above 1440p already has the size of the output and only \
+                 needs cleaning.",
+        cost: None,
+        recommended: true,
+    },
     Low => ChoiceOption {
         name: "low",
         label: "Low",
@@ -112,7 +121,7 @@ choices!(VideoQuality {
         summary: "The best balance on compressed video",
         detail: "Removes blocks and halos and keeps the edges, for much less work than Ultra.",
         cost: Some("Moderate"),
-        recommended: true,
+        recommended: false,
     },
     Ultra => ChoiceOption {
         name: "ultra",

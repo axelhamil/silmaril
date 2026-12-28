@@ -32,14 +32,15 @@ Le panneau fait la même chose : ouvrez **Upscale** dans les réglages fins, cli
 
 | Valeur | Pour |
 | --- | --- |
+| `auto` (par défaut) | `high`, ou `medium` quand une vidéo de plus de 1440 lignes a déjà la taille de la sortie |
 | `low` | le plus léger, pour beaucoup d'images par seconde ou à côté de DLSS 5 sur une carte plus lente |
 | `medium` | un peu plus propre que `low` |
-| `high` (par défaut) | le meilleur équilibre sur une vidéo compressée |
+| `high` | le meilleur équilibre sur une vidéo compressée |
 | `ultra` | le plus grand réseau : un peu plus de détail fin, pour beaucoup plus de travail |
 
 Activez `show-stats` pour voir ce qu'il coûte sur votre carte.
 
-- Quand la vidéo a déjà la taille de l'écran, tous les niveaux tournent quand même, pour retirer les défauts. FSR 1 n'a rien à y faire.
+- Quand la vidéo a déjà la taille de l'écran, RTX Video tourne quand même, pour retirer les défauts. En 4K, c'est là que `auto` prend `medium`, plus léger. Un niveau que vous choisissez est toujours gardé. FSR 1 n'a rien à y faire.
 - `detail.denoise` fait un travail proche avant l'agrandissement. Laissez-le à 0 avec RTX Video, sauf pour une source très bruitée.
 - Avec DLSS 5, le réseau travaille d'abord, à la taille de la vidéo, et RTX Video agrandit son résultat.
 

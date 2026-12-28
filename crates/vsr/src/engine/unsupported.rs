@@ -3,22 +3,15 @@
 use std::convert::Infallible;
 
 use anyhow::bail;
-use silmaril_settings::VideoQuality;
 
-use crate::{Package, PictureBuffer, VulkanDevice};
+use crate::{Level, Package, PictureBuffer, VulkanDevice};
 
 pub struct Effect(Infallible);
 
 impl Effect {
     /// # Safety
     /// None is needed: nothing is dereferenced.
-    pub unsafe fn new(
-        _: VulkanDevice,
-        _: &Package,
-        _: (u32, u32),
-        _: (u32, u32),
-        _: VideoQuality,
-    ) -> anyhow::Result<Self> {
+    pub unsafe fn new(_: VulkanDevice, _: &Package, _: (u32, u32), _: (u32, u32), _: Level) -> anyhow::Result<Self> {
         bail!("RTX Video needs Linux on a 64-bit PC and an NVIDIA RTX card")
     }
 

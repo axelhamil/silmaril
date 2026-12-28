@@ -13,7 +13,6 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 ash.workspace = true
-silmaril-settings.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 libloading = "0.8"

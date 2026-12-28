@@ -67,7 +67,7 @@ Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichie
 | `enabled` | `on`, `off` | `on` | `off` montre la capture telle quelle |
 | `source-height` | `auto`, `none`, 144 à 4320 | `auto` | Hauteur à laquelle l'image est d'abord ramenée, la vraie hauteur de la vidéo. `auto` [la trouve](#la-hauteur-de-la-vidéo). `none` garde la capture telle quelle |
 | `upscaler` | `fsr`, `anime4k`, `bilinear`, `rtx-video` | `rtx-video` | [`rtx-video`](rtx-video.fr.md) demande le paquet de NVIDIA : sans lui, `fsr` le remplace. `anime4k` est fait pour l'animation et le texte, sur toute carte graphique ; `fsr` le remplace quand la vidéo grandit de 1,2 fois ou moins. `bilinear` sert à comparer |
-| `rtx-video-quality` | `low`, `medium`, `high`, `ultra` | `high` | Réseau de RTX Video |
+| `rtx-video-quality` | `auto`, `low`, `medium`, `high`, `ultra` | `auto` | Réseau de RTX Video. `auto` prend [`high`, ou `medium` pour nettoyer une vidéo 4K sur un écran 4K](rtx-video.fr.md#qualité) |
 | `output-size` | `screen`, `2160`, `1440`, `1080` | `screen` | Lignes de l'image une fois agrandie, sur son petit côté, jamais au-delà de l'écran. Les étapes après l'agrandissement travaillent à cette taille, et la dernière passe l'étire à la fenêtre |
 | `order` | `denoise`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order denoise,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après celui qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde |

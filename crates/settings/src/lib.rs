@@ -52,9 +52,11 @@ pub enum Upscaler {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum VideoQuality {
+    /// The renderer picks a level for the sizes of the picture.
+    #[default]
+    Auto,
     Low,
     Medium,
-    #[default]
     High,
     Ultra,
 }

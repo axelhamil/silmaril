@@ -3845,7 +3845,6 @@ dependencies = [
  "anyhow",
  "ash",
  "libloading",
- "silmaril-settings",
  "tempfile",
 ]
 

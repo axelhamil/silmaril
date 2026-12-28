@@ -8,14 +8,13 @@ use std::sync::{Mutex, PoisonError};
 
 use anyhow::Context as _;
 use ash::vk;
-use silmaril_settings::VideoQuality;
 
 use self::{
     cuda::{Context, Driver},
     memory::SharedBuffer,
     vfx::{SuperResolution, Vfx},
 };
-use crate::{Package, PictureBuffer, VulkanDevice};
+use crate::{Level, Package, PictureBuffer, VulkanDevice};
 
 /// Fields drop in this order: the effect, then its buffers.
 pub struct Effect {
@@ -32,7 +31,7 @@ impl Effect {
         package: &Package,
         input: (u32, u32),
         output: (u32, u32),
-        quality: VideoQuality,
+        level: Level,
     ) -> anyhow::Result<Self> {
         let libraries = libraries(package)?;
         // SAFETY: the caller vouches for the handles.
@@ -42,7 +41,7 @@ impl Effect {
         let input = unsafe { SharedBuffer::new(vulkan.clone(), context.clone(), input) }?;
         // SAFETY: the same contract.
         let output = unsafe { SharedBuffer::new(vulkan, context.clone(), output) }?;
-        let effect = SuperResolution::new(&libraries.vfx, context, &input, &output, level(quality))?;
+        let effect = SuperResolution::new(&libraries.vfx, context, &input, &output, quality_level(level))?;
 
         Ok(Self { effect, input, output })
     }
@@ -83,12 +82,12 @@ fn libraries(package: &Package) -> anyhow::Result<&'static Libraries> {
 }
 
 /// The values of `QualityLevel`.
-fn level(quality: VideoQuality) -> u32 {
-    match quality {
-        VideoQuality::Low => 1,
-        VideoQuality::Medium => 2,
-        VideoQuality::High => 3,
-        VideoQuality::Ultra => 4,
+fn quality_level(level: Level) -> u32 {
+    match level {
+        Level::Low => 1,
+        Level::Medium => 2,
+        Level::High => 3,
+        Level::Ultra => 4,
     }
 }
 
