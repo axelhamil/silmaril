@@ -15,9 +15,16 @@ anyhow.workspace = true
 log.workspace = true
 silmaril-settings.workspace = true
 bytemuck.workspace = true
+pollster = "0.4"
 silmaril-neural.workspace = true
 wgpu.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 ash.workspace = true
 wgpu-hal = { workspace = true, features = ["vulkan"] }
+
+[dev-dependencies]
+clap = { version = "4", features = ["derive"] }
+env_logger = "0.11"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde_json = "1"

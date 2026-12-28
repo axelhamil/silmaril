@@ -1,0 +1,315 @@
+use std::num::NonZeroU64;
+
+use crate::params::Params;
+use crate::targets::WORKING_FORMAT;
+
+macro_rules! shader {
+    ($name:literal) => {
+        concat!(
+            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/common.wgsl")),
+            include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/src/shaders/", $name, ".wgsl"))
+        )
+    };
+}
+
+pub(crate) use shader;
+
+/// A pass drawing one picture.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Draw {
+    ToSource,
+    Denoise,
+    ToWork,
+    Blend,
+    SmoothEdges,
+    Deband,
+    ToScreen,
+    Present,
+}
+
+impl Draw {
+    /// In the order of the declaration, which indexes the pipelines.
+    const ALL: [Self; 8] = [
+        Self::ToSource,
+        Self::Denoise,
+        Self::ToWork,
+        Self::Blend,
+        Self::SmoothEdges,
+        Self::Deband,
+        Self::ToScreen,
+        Self::Present,
+    ];
+
+    /// Also the name of its entry point.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::ToSource => "to_source",
+            Self::Denoise => "denoise",
+            Self::ToWork => "to_work",
+            Self::Blend => "blend",
+            Self::SmoothEdges => "smooth_edges",
+            Self::Deband => "deband",
+            Self::ToScreen => "to_screen",
+            Self::Present => "present",
+        }
+    }
+
+    fn source(self) -> &'static str {
+        match self {
+            Self::ToSource | Self::ToWork | Self::ToScreen => shader!("scale"),
+            Self::Denoise => shader!("denoise"),
+            Self::Blend => shader!("blend"),
+            Self::SmoothEdges => shader!("smooth"),
+            Self::Deband => shader!("deband"),
+            Self::Present => shader!("present"),
+        }
+    }
+}
+
+/// A pass moving a picture in or out of the buffers of the network.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Exchange {
+    Fill,
+    FeedBack,
+}
+
+impl Exchange {
+    const ALL: [Self; 2] = [Self::Fill, Self::FeedBack];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Fill => "fill",
+            Self::FeedBack => "feed_back",
+        }
+    }
+}
+
+pub(crate) struct DrawPass {
+    pub label: &'static str,
+    pub pipeline: wgpu::RenderPipeline,
+}
+
+pub(crate) struct ComputePass {
+    pub label: &'static str,
+    pub pipeline: wgpu::ComputePipeline,
+}
+
+/// The passes every configuration shares, and what it takes to make others.
+pub(crate) struct Passes {
+    draws: Vec<DrawPass>,
+    exchanges: Vec<ComputePass>,
+    plain: wgpu::PipelineLayout,
+    pictures: wgpu::BindGroupLayout,
+    writable_field: wgpu::BindGroupLayout,
+    readable_field: wgpu::BindGroupLayout,
+    params: wgpu::Buffer,
+    sampler: wgpu::Sampler,
+}
+
+impl Passes {
+    pub fn new(device: &wgpu::Device, target_format: wgpu::TextureFormat) -> Self {
+        let pictures = pictures_layout(device);
+        let writable_field = field_layout(device, wgpu::ShaderStages::COMPUTE, false);
+        let readable_field = field_layout(device, wgpu::ShaderStages::FRAGMENT, true);
+
+        let plain = pipeline_layout(device, &[Some(&pictures)]);
+        let reading = pipeline_layout(device, &[Some(&pictures), Some(&readable_field)]);
+        let writing = pipeline_layout(device, &[Some(&pictures), Some(&writable_field)]);
+
+        let draw = |draw: Draw| {
+            let layout = if matches!(draw, Draw::Blend) { &reading } else { &plain };
+            let format = if matches!(draw, Draw::Present) { target_format } else { WORKING_FORMAT };
+            draw_pass(device, layout, draw.label(), draw.source(), format)
+        };
+        let exchange_module = module(device, "neural_io", shader!("neural_io"));
+
+        Self {
+            draws: Draw::ALL.into_iter().map(draw).collect(),
+            exchanges: Exchange::ALL
+                .into_iter()
+                .map(|exchange| compute_pass(device, &writing, &exchange_module, exchange.label()))
+                .collect(),
+            plain,
+            pictures,
+            writable_field,
+            readable_field,
+            params: device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("params"),
+                size: size_of::<Params>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+            sampler: device.create_sampler(&wgpu::SamplerDescriptor {
+                mag_filter: wgpu::FilterMode::Linear,
+                min_filter: wgpu::FilterMode::Linear,
+                ..Default::default()
+            }),
+        }
+    }
+
+    /// A pass on the working pictures, bound as those of [`Draw`]. `label` is also its entry point.
+    pub fn create_draw(&self, device: &wgpu::Device, label: &'static str, source: &'static str) -> DrawPass {
+        draw_pass(device, &self.plain, label, source, WORKING_FORMAT)
+    }
+
+    pub fn draw(&self, draw: Draw) -> &DrawPass {
+        &self.draws[draw as usize]
+    }
+
+    pub fn exchange(&self, exchange: Exchange) -> &ComputePass {
+        &self.exchanges[exchange as usize]
+    }
+
+    pub fn write_params(&self, queue: &wgpu::Queue, params: &Params) {
+        queue.write_buffer(&self.params, 0, bytemuck::bytes_of(params));
+    }
+
+    pub fn bind_pictures(
+        &self,
+        device: &wgpu::Device,
+        picture: &wgpu::TextureView,
+        reference: &wgpu::TextureView,
+    ) -> wgpu::BindGroup {
+        let entry = |binding, resource| wgpu::BindGroupEntry { binding, resource };
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("pictures"),
+            layout: &self.pictures,
+            entries: &[
+                entry(0, self.params.as_entire_binding()),
+                entry(1, wgpu::BindingResource::TextureView(picture)),
+                entry(2, wgpu::BindingResource::TextureView(reference)),
+                entry(3, wgpu::BindingResource::Sampler(&self.sampler)),
+            ],
+        })
+    }
+
+    /// The buffers of the network, to write the input then to read both.
+    pub fn bind_field(
+        &self,
+        device: &wgpu::Device,
+        input: &wgpu::Buffer,
+        output: &wgpu::Buffer,
+    ) -> (wgpu::BindGroup, wgpu::BindGroup) {
+        let bind = |layout| {
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("neural field"),
+                layout,
+                entries: &[
+                    wgpu::BindGroupEntry { binding: 0, resource: input.as_entire_binding() },
+                    wgpu::BindGroupEntry { binding: 1, resource: output.as_entire_binding() },
+                ],
+            })
+        };
+        (bind(&self.writable_field), bind(&self.readable_field))
+    }
+}
+
+fn pictures_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    let visibility = wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE;
+    let entry = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility, ty, count: None };
+    let picture = wgpu::BindingType::Texture {
+        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+        view_dimension: wgpu::TextureViewDimension::D2,
+        multisampled: false,
+    };
+    let params = wgpu::BindingType::Buffer {
+        ty: wgpu::BufferBindingType::Uniform,
+        has_dynamic_offset: false,
+        min_binding_size: NonZeroU64::new(size_of::<Params>() as u64),
+    };
+
+    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("pictures"),
+        entries: &[
+            entry(0, params),
+            entry(1, picture),
+            entry(2, picture),
+            entry(3, wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering)),
+        ],
+    })
+}
+
+fn field_layout(
+    device: &wgpu::Device,
+    visibility: wgpu::ShaderStages,
+    is_input_read_only: bool,
+) -> wgpu::BindGroupLayout {
+    let entry = |binding, read_only| wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility,
+        ty: wgpu::BindingType::Buffer {
+            ty: wgpu::BufferBindingType::Storage { read_only },
+            has_dynamic_offset: false,
+            min_binding_size: None,
+        },
+        count: None,
+    };
+    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("neural field"),
+        entries: &[entry(0, is_input_read_only), entry(1, true)],
+    })
+}
+
+fn pipeline_layout(device: &wgpu::Device, groups: &[Option<&wgpu::BindGroupLayout>]) -> wgpu::PipelineLayout {
+    device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: None,
+        bind_group_layouts: groups,
+        immediate_size: 0,
+    })
+}
+
+fn module(device: &wgpu::Device, label: &str, source: &'static str) -> wgpu::ShaderModule {
+    device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some(label),
+        source: wgpu::ShaderSource::Wgsl(source.into()),
+    })
+}
+
+fn draw_pass(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    label: &'static str,
+    source: &'static str,
+    format: wgpu::TextureFormat,
+) -> DrawPass {
+    let module = module(device, label, source);
+    let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some(label),
+        layout: Some(layout),
+        vertex: wgpu::VertexState {
+            module: &module,
+            entry_point: Some("fullscreen"),
+            compilation_options: Default::default(),
+            buffers: &[],
+        },
+        primitive: Default::default(),
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(wgpu::FragmentState {
+            module: &module,
+            entry_point: Some(label),
+            compilation_options: Default::default(),
+            targets: &[Some(format.into())],
+        }),
+        multiview_mask: None,
+        cache: None,
+    });
+    DrawPass { label, pipeline }
+}
+
+fn compute_pass(
+    device: &wgpu::Device,
+    layout: &wgpu::PipelineLayout,
+    module: &wgpu::ShaderModule,
+    label: &'static str,
+) -> ComputePass {
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some(label),
+        layout: Some(layout),
+        module,
+        entry_point: Some(label),
+        compilation_options: Default::default(),
+        cache: None,
+    });
+    ComputePass { label, pipeline }
+}
