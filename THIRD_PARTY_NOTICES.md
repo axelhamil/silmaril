@@ -31,6 +31,6 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Images
 
-The before and after pictures in `assets/` are frames of *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, shown to compare the picture before and after processing. They are not covered by the MIT license of this project. Changes made: frames cropped, enlarged and placed side by side, the right half processed by Silmaril.
+The before and after pictures in `assets/` are frames of *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions, shown to compare the picture before and after processing. They are not covered by the MIT license of this project. Changes made: frames cropped, enlarged and placed side by side, the right half processed by Silmaril.
 
 The icon, `packaging/silmaril.svg`, is the tengwa silmë, [Tengwa silme.svg](https://commons.wikimedia.org/wiki/File:Tengwa_silme.svg) by Tasnu Arakun on Wikimedia Commons, in the public domain, drawn from the Tengwar Eldamar font by Måns Björkman. Changes made: recoloured, slightly thickened, placed on a rounded square.

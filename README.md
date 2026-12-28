@@ -27,6 +27,26 @@
 > [!WARNING]
 > **Work in progress.** There is no release yet: for now, Silmaril is built from source. Options and commands may still change.
 
+## Before and after
+
+What struck us on *The Lord of the Rings*: DLSS 5 seems to wipe the age off early 2000s CGI. Gollum gets real skin, wrinkles and shadows, and sits in the shot as if he had been filmed there. To our eyes, it stays true to the look the director chose.
+
+<p align="center">
+  <img src="assets/before-after-gollum.webp" alt="Gollum in daylight, original on the left, after Silmaril on the right: deeper wrinkles, textured skin, stronger shadows under the eyes" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/before-after-gollum-night.webp" alt="Gollum at night, original on the left, after Silmaril on the right: finer skin and more modelled light on the face" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/before-after-gandalf.webp" alt="Gandalf, original on the left, after Silmaril on the right: finer hair and beard, deeper shadows on the face" width="100%">
+</p>
+
+It is a matter of taste, and everything can be set in the app. DLSS 5 also reworks the light: lower **Light** to stay close to the original grading, or **Intensity** for a lighter touch. The gain is smaller on dark or blurred shots.
+
+<sub>Default settings, 1080p from YouTube to 4K. <i>The Fellowship of the Ring</i> and <i>The Two Towers</i>, © New Line Productions, cropped.</sub>
+
 ## What it does
 
 - **Any window.** YouTube or Twitch in your browser, a video player: Silmaril captures the window and shows the result right above it.
@@ -171,7 +191,7 @@ Start with the [development guide](docs/development.md); [docs/README.md](docs/R
 
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) by maan, the open implementation of the network, under MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by AMD, under MIT.
-- *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, for the before and after pictures. They are not covered by the MIT license, and the film is not affiliated with this project.
+- *The Lord of the Rings: The Fellowship of the Ring* and *The Two Towers*, © New Line Productions, for the before and after pictures. They are not covered by the MIT license, and the films are not affiliated with this project.
 
 The full list is in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

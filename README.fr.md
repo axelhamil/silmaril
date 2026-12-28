@@ -27,6 +27,26 @@
 > [!WARNING]
 > **Travail en cours.** Il n'y a pas encore de release : pour l'instant, Silmaril se compile depuis les sources. Les options et les commandes peuvent encore changer.
 
+## Avant et après
+
+Ce qui nous a frappés sur *Le Seigneur des anneaux* : DLSS 5 semble gommer l'âge des effets numériques du début des années 2000. Gollum gagne une vraie peau, des rides et des ombres, et s'intègre au plan comme s'il y avait été filmé. À nos yeux, la direction artistique du réalisateur est respectée.
+
+<p align="center">
+  <img src="assets/before-after-gollum.webp" alt="Gollum de jour, l'original à gauche, après Silmaril à droite : rides plus creusées, peau texturée, ombres plus fortes sous les yeux" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/before-after-gollum-night.webp" alt="Gollum de nuit, l'original à gauche, après Silmaril à droite : peau plus fine et lumière plus modelée sur le visage" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/before-after-gandalf.webp" alt="Gandalf, l'original à gauche, après Silmaril à droite : cheveux et barbe plus fins, ombres du visage plus profondes" width="100%">
+</p>
+
+C'est une affaire de goût, et tout se règle dans l'appli. DLSS 5 retravaille aussi la lumière : baissez **Light** pour rester proche de l'étalonnage d'origine, ou **Intensity** pour un effet plus léger. Le gain est plus faible sur les plans sombres ou flous.
+
+<sub>Réglages par défaut, du 1080p de YouTube vers la 4K. <i>La Communauté de l'anneau</i> et <i>Les Deux Tours</i>, © New Line Productions, recadrés.</sub>
+
 ## Ce qu'il fait
 
 - **N'importe quelle fenêtre.** YouTube ou Twitch dans votre navigateur, un lecteur vidéo : Silmaril capture la fenêtre et montre le résultat juste au-dessus.
@@ -171,7 +191,7 @@ Commencez par le [guide de développement](docs/development.md) (en anglais) ; [
 
 - [OpenDLSS-NR](https://github.com/maanHimself/OpenDLSS-NR) de maan, l'implémentation ouverte du réseau, sous licence MIT.
 - [FidelityFX Super Resolution 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) d'AMD, sous licence MIT.
-- *Le Seigneur des anneaux : La Communauté de l'anneau*, © New Line Productions, pour les images avant et après. Elles ne sont pas couvertes par la licence MIT, et le film n'est pas affilié à ce projet.
+- *Le Seigneur des anneaux : La Communauté de l'anneau* et *Les Deux Tours*, © New Line Productions, pour les images avant et après. Elles ne sont pas couvertes par la licence MIT, et les films ne sont pas affiliés à ce projet.
 
 La liste complète est dans [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
