@@ -23,6 +23,10 @@ pub struct Check {
     pub detail: String,
 }
 
+/// To put after what is missing.
+pub const NOT_IMPORTED: &str = "not imported. Run: silmaril model import <nvngx_dlssnr.dll>";
+pub const NOT_INSTALLED: &str = "not installed. Run: silmaril rtx-video install";
+
 /// Says what works on this machine and what is missing.
 pub struct Diagnose {
     pub windows: Arc<dyn WindowCatalog>,
@@ -85,7 +89,7 @@ impl Diagnose {
     fn model(&self) -> Check {
         let imported = self.models.imported();
         if imported.is_empty() {
-            return optional("Model", "not imported. Run: silmaril model import <nvngx_dlssnr.dll>");
+            return optional("Model", NOT_IMPORTED);
         }
 
         if let Some(error) = imported.iter().find_map(|network| self.models.check(*network).err()) {
@@ -102,7 +106,7 @@ impl Diagnose {
                 Ok(()) => works("RTX Video", "installed"),
                 Err(error) => optional("RTX Video", error),
             },
-            Ok(_) => optional("RTX Video", "not installed. Run: silmaril rtx-video install"),
+            Ok(_) => optional("RTX Video", NOT_INSTALLED),
             Err(error) => optional("RTX Video", error),
         }
     }

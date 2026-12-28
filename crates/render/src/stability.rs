@@ -105,7 +105,7 @@ impl Stability {
             key,
             passes: neural.passes,
             method: neural.stability_method,
-            search: neural.motion,
+            search: neural.motion_search,
             conditionings: conditionings(settings),
         };
         match &mut self.history {

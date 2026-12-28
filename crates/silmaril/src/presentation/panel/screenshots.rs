@@ -129,7 +129,7 @@ fn shots() -> Vec<Shot> {
     first.is_guided = true;
 
     let mut reordered = tuned();
-    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::Edges, Block::Deband];
+    let order = [Block::Sharpness, Block::Color, Block::Upscale, Block::Neural, Block::EdgeSmoothing, Block::Deband];
     reordered.settings.order = Order::repaired(order);
     reordered.settings.color.warmth = 0.2;
     reordered.settings.output_size = OutputSize::Lines1440;
