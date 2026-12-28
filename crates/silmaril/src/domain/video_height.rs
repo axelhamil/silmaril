@@ -22,6 +22,10 @@ const FITS_NOTHING: f32 = 2.0 * FITS;
 const AS_GOOD: f32 = 1.2;
 /// And clearly better than any smaller one. A soft picture fits them all: it tells nothing.
 const CLEARLY_BETTER: f32 = 1.5;
+/// A finer size than the right one never fits as well, down to 1.13 times worse on the softest pictures. On a picture of
+/// more lines than that, the finer one always fits at least as well.
+const FINER: f32 = 1.1;
+const WORSE_WHEN_FINER: f32 = 1.07;
 
 /// Verdicts in a row that change the height.
 const AGREEING: u32 = 3;
@@ -50,8 +54,11 @@ pub enum Verdict {
 /// the picture has the last word: when several fit, none is taken unless it stands out. `misfit` tells how far the
 /// picture is from a video of that size enlarged to fill it, `None` when that cannot be measured.
 pub fn judge(capture: Size, playing: &[Vec<Size>], misfit: impl Fn(Size) -> Option<f32>) -> Verdict {
-    let candidate = |size: Size| Candidate { height: VideoHeight::shown(size, capture), misfit: misfit(size) };
-    let alone = judge_alone(capture, candidate);
+    let candidate = |size: Size| Candidate { size, height: VideoHeight::shown(size, capture), misfit: misfit(size) };
+    let smallest = |candidates: &[Candidate]| {
+        smallest_that_fits(candidates).filter(|found| found.beats_a_finer_size(&misfit)).map(|found| found.height)
+    };
+    let alone = judge_alone(capture, candidate, smallest);
 
     let sizes = playing.iter().flatten();
     let mut known: Vec<Candidate> = sizes.map(|size| candidate(*size)).filter(Candidate::fits).collect();
@@ -67,11 +74,12 @@ pub fn judge(capture: Size, playing: &[Vec<Size>], misfit: impl Fn(Size) -> Opti
         // Nothing in the picture speaks for it, and any of the videos could be the one on the screen.
         ([only], alone) if only.misfit.is_none() && playing.len() > 1 => alone,
         ([only], _) => Verdict::Found(only.height),
-        (several, alone) => smallest_that_fits(several).map_or(alone, Verdict::Found),
+        (several, alone) => smallest(several).map_or(alone, Verdict::Found),
     }
 }
 
 struct Candidate {
+    size: Size,
     height: VideoHeight,
     misfit: Option<f32>,
 }
@@ -80,10 +88,23 @@ impl Candidate {
     fn fits(&self) -> bool {
         self.misfit.is_none_or(|misfit| misfit <= FITS)
     }
+
+    /// Tells a video of this size from a soft one of more lines, which the window may be too small to enlarge. Not told
+    /// is a no: a height that is too low loses details, one that is too high loses none.
+    fn beats_a_finer_size(&self, misfit: impl Fn(Size) -> Option<f32>) -> bool {
+        // Never narrower on the screen: a bar would hold a piece of the picture.
+        let finer = ((self.size.0 as f32 * FINER).ceil() as u32, (self.size.1 as f32 * FINER) as u32);
+
+        self.misfit.zip(misfit(finer)).is_some_and(|(misfit, finer)| finer >= WORSE_WHEN_FINER * misfit)
+    }
 }
 
 /// With the picture only, against every usual size.
-fn judge_alone(capture: Size, candidate: impl Fn(Size) -> Candidate) -> Verdict {
+fn judge_alone(
+    capture: Size,
+    candidate: impl Fn(Size) -> Candidate,
+    smallest: impl Fn(&[Candidate]) -> Option<VideoHeight>,
+) -> Verdict {
     let boxed = QUALITIES.map(&candidate);
     // On a screen wider than 16:9, a film can take the whole width.
     let is_wide = capture.0 * 9 > capture.1 * 17;
@@ -91,7 +112,7 @@ fn judge_alone(capture: Size, candidate: impl Fn(Size) -> Candidate) -> Verdict 
     let filling: Vec<Candidate> =
         filling.map(|(width, _)| candidate((width, width * capture.1 / capture.0.max(1)))).collect();
 
-    if let Some(height) = smallest_that_fits(&boxed).or_else(|| smallest_that_fits(&filling)) {
+    if let Some(height) = smallest(&boxed).or_else(|| smallest(&filling)) {
         return Verdict::Found(height);
     }
 
@@ -102,18 +123,18 @@ fn judge_alone(capture: Size, candidate: impl Fn(Size) -> Candidate) -> Verdict 
 
 /// The smallest height as good as all the larger ones, when it is clearly better than the smaller ones. The very first
 /// has none to beat, so it is never the answer.
-fn smallest_that_fits(candidates: &[Candidate]) -> Option<VideoHeight> {
-    let measured: Vec<(VideoHeight, f32)> =
-        candidates.iter().filter_map(|candidate| Some((candidate.height, candidate.misfit?))).collect();
+fn smallest_that_fits(candidates: &[Candidate]) -> Option<&Candidate> {
+    let measured: Vec<(&Candidate, f32)> =
+        candidates.iter().filter_map(|candidate| Some((candidate, candidate.misfit?))).collect();
     let index = (0..measured.len()).find(|index| {
         let (_, misfit) = measured[*index];
         misfit <= FITS && measured[*index..].iter().all(|(_, larger)| misfit <= AS_GOOD * larger)
     })?;
 
     let (smaller, rest) = measured.split_at(index);
-    let (height, misfit) = *rest.first()?;
+    let (found, misfit) = *rest.first()?;
     let is_clear = !smaller.is_empty() && smaller.iter().all(|(_, smaller)| *smaller >= CLEARLY_BETTER * misfit);
-    is_clear.then_some(height)
+    is_clear.then_some(found)
 }
 
 impl VideoHeight {
@@ -218,6 +239,28 @@ mod tests {
             assert_eq!(judge(SCREEN, &[vec![(1280, 720)], vec![(1920, 1080)]], soft), Verdict::Unsure, "2 videos");
             assert_eq!(judge(SCREEN, &[vec![(1920, 812), (1664, 936)]], soft), Verdict::Unsure, "2 sizes for one");
         }
+    }
+
+    /// Misfits measured on a soft film of 1080 lines, and on a video of 720 lines, both in a window of 1600 by 900.
+    #[test]
+    fn a_soft_video_in_a_window_smaller_than_itself_is_not_taken_for_a_smaller_one() {
+        let window = (1600, 900);
+        let measured = |misfits: [f32; 5]| {
+            move |(_, height): Size| match height {
+                ..=360 => Some(misfits[0]),
+                361..=480 => Some(misfits[1]),
+                481..=528 => Some(misfits[2]),
+                529..=720 => Some(misfits[3]),
+                721..=792 => Some(misfits[4]),
+                _ => None,
+            }
+        };
+        let soft = measured([0.62, 0.42, 0.38, 0.27, 0.25]);
+
+        assert_eq!(judge(window, &[], soft), Verdict::Unsure);
+        let found_1080 = Verdict::Found(VideoHeight { quality: 1080, lines: 900 });
+        assert_eq!(judge(window, &[vec![(1920, 1080)]], soft), found_1080);
+        assert_eq!(judge(window, &[], measured([0.76, 0.45, 0.38, 0.21, 0.30])), found(720));
     }
 
     #[test]
