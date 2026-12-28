@@ -217,7 +217,7 @@ flowchart LR
   finish --> overlay["Surcouche au-dessus<br>de la fenêtre"]
 ```
 
-C'est l'ordre par défaut, et vous pouvez le changer. Votre vidéo ne quitte jamais votre ordinateur. La page d'[architecture](docs/architecture.md) (en anglais) donne les détails.
+C'est l'ordre par défaut, et vous pouvez le changer. Votre vidéo ne quitte jamais votre ordinateur. De lui-même, le panneau demande seulement à GitHub le numéro de la dernière version, une fois par jour au plus, et `silmaril set check-updates off` [le coupe](docs/usage.fr.md#nouvelles-versions). La page d'[architecture](docs/architecture.md) (en anglais) donne les détails.
 
 ## Limites
 

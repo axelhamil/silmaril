@@ -6,7 +6,7 @@ use std::{
         mpsc::{Receiver, channel},
     },
     thread::{self, JoinHandle},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 use super::{
@@ -20,11 +20,11 @@ use crate::{
         ports::{GpuProbe, GuideRepository, ModelRepository, PresetRepository, SettingsRepository, VideoPackage},
         signals::{Emit, Signal},
         use_cases::{
-            apply_preset::ApplyPreset, delete_preset::DeletePreset, finish_guide::FinishGuide,
-            import_model::ImportModel, install_rtx_video::InstallRtxVideo, list_windows::ListWindows,
-            preview_settings::PreviewSettings, rename_preset::RenamePreset, save_preset::SavePreset,
-            save_settings::SaveSettings, start_session::StartSession, stop_session::StopSession,
-            take_screenshot::TakeScreenshot,
+            apply_preset::ApplyPreset, delete_preset::DeletePreset, dismiss_update::DismissUpdate,
+            finish_guide::FinishGuide, import_model::ImportModel, install_rtx_video::InstallRtxVideo,
+            list_windows::ListWindows, look_for_update::LookForUpdate, preview_settings::PreviewSettings,
+            rename_preset::RenamePreset, save_preset::SavePreset, save_settings::SaveSettings,
+            start_session::StartSession, stop_session::StopSession, take_screenshot::TakeScreenshot,
         },
     },
     domain::{
@@ -33,6 +33,7 @@ use crate::{
         preset::BuiltIn,
         preset_book::PresetBook,
         session::Phase,
+        update::Version,
     },
 };
 
@@ -61,6 +62,8 @@ pub struct PanelUseCases {
     pub install_rtx_video: InstallRtxVideo,
     pub finish_guide: FinishGuide,
     pub guide: Arc<dyn GuideRepository>,
+    pub look_for_update: LookForUpdate,
+    pub dismiss_update: DismissUpdate,
     pub gpu: Arc<dyn GpuProbe>,
     /// Whatever must live as long as the panel.
     pub _keep_alive: Box<dyn Any>,
@@ -111,6 +114,7 @@ impl PanelController {
         controller.read_settings();
         controller.state.history = History::starting_at(&controller.state.settings);
         controller.probe_gpu();
+        controller.look_for_update();
 
         Ok(controller)
     }
@@ -220,6 +224,22 @@ impl PanelController {
         self.attempt(|use_cases| use_cases.finish_guide.execute());
     }
 
+    /// GitHub may be slow or out of reach: not on the thread that draws, and never a message about it.
+    fn look_for_update(&self) {
+        let (look, emit) = (self.use_cases.look_for_update.clone(), self.emit.clone());
+
+        thread::spawn(move || match look.execute(SystemTime::now()) {
+            Ok(Some(version)) => emit(Signal::UpdateFound(version)),
+            Ok(None) => {}
+            Err(error) => log::debug!("{error}"),
+        });
+    }
+
+    fn dismiss_update(&mut self, version: Version) {
+        self.state.update = None;
+        self.attempt(|use_cases| use_cases.dismiss_update.execute(version));
+    }
+
     /// Opening the GPU takes a while: not on the thread that draws.
     fn probe_gpu(&self) {
         let (gpu, emit) = (self.use_cases.gpu.clone(), self.emit.clone());
@@ -263,6 +283,7 @@ impl PanelController {
             Intent::InstallRtxVideo => self.install_rtx_video(),
             Intent::FinishGuide => self.finish_guide(),
             Intent::TakeScreenshot => self.take_screenshot(),
+            Intent::DismissUpdate(version) => self.dismiss_update(version),
         }
     }
 

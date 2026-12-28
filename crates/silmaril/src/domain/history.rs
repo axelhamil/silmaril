@@ -54,9 +54,8 @@ impl History {
 /// The settings of the picture that differ, in the order of the chain.
 pub fn picture_changes(before: &Settings, after: &Settings) -> Vec<SettingKey> {
     let differs = |key: &SettingKey| key.value_text(before) != key.value_text(after);
-    let is_of_the_moment = |key: &SettingKey| {
-        !key.definition().step.is_of_the_chain() || [SettingKey::ShowStats, SettingKey::GraphicsCard].contains(key)
-    };
+    let kept = [SettingKey::ShowStats, SettingKey::GraphicsCard, SettingKey::CheckUpdates];
+    let is_of_the_moment = |key: &SettingKey| !key.definition().step.is_of_the_chain() || kept.contains(key);
 
     SettingKey::ALL.iter().copied().filter(|key| !is_of_the_moment(key) && differs(key)).collect()
 }

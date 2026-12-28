@@ -63,6 +63,14 @@ La carte d'état dit ce qui se passe : **Off** (arrêté), **Starting** (démarr
 - Quand vous modifiez un préréglage, le panneau nomme ce qui a changé. **Go back** abandonne les changements. **Update** les enregistre dans un préréglage à vous.
 - **Save preset** garde les réglages actuels sous un nom. Vos préréglages se renomment et se suppriment.
 
+### Nouvelles versions
+
+Quand une version plus récente est sortie, une ligne en haut du panneau la nomme. **Release page** l'ouvre dans votre navigateur, et la croix cache la ligne jusqu'à une version suivante. Rien n'est téléchargé ni installé.
+
+Pour le savoir, le panneau envoie une requête à `api.github.com` quand il s'ouvre, une fois par 24 heures au plus, même quand la requête échoue. Elle porte la version que vous utilisez, sous la forme `silmaril/<version>`, et rien d'autre : aucun identifiant, aucun réglage, rien sur votre ordinateur ni sur vos vidéos. Comme tout site, GitHub voit votre adresse IP. La ligne de commande et la surcouche ne l'envoient jamais.
+
+Pour la couper, utilisez **Check for new versions**, dans l'étape **Source** sous **This computer**, ou `silmaril set check-updates off`, qui marche aussi avant la première ouverture du panneau.
+
 ## Réglages
 
 Changez-les dans le panneau de contrôle, en ligne de commande ou dans le fichier de réglages. La ligne de commande et le fichier utilisent les noms ci-dessous. Un nombre hors bornes est ramené à la valeur acceptée la plus proche. Dans le fichier, les mots sont entre guillemets, `source-height = "none"`, et `on` et `off` s'écrivent `true` et `false`. Un nom qui n'est pas un réglage est laissé de côté, avec un avertissement qui le nomme.
@@ -82,6 +90,7 @@ Le fichier contient `format = 2`, comme les réglages de chaque préréglage. Ga
 | `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | dans cet ordre | Ordre des étapes. `silmaril set order edges,deband,upscale,neural` lance DLSS 5 après l'agrandissement. Un nom oublié revient après tous ceux qu'il suit par défaut. Dans le fichier, c'est une liste : `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 à 480 | `none` | Nombre maximal d'images traitées par seconde. Sous la cadence de la vidéo, sa moitié ou son tiers donne le mouvement le plus régulier |
 | `graphics-card` | `none`, un nom | `none` | Carte graphique qui travaille, par son nom ou une partie. `none` prend la plus rapide. Elle est lue au démarrage de la surcouche ; le panneau la relance pour vous. Essayé seulement sur un ordinateur à une carte |
+| `check-updates` | `on`, `off` | `on` | Le panneau [demande à GitHub la dernière version](#nouvelles-versions), une fois par jour au plus. `off` ne demande rien |
 
 #### La hauteur de la vidéo
 
@@ -201,7 +210,7 @@ Une courbe s'écrit `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 Les préréglages de services sont des réglages choisis pour le genre d'image que chacun envoie. Silmaril n'est affilié à aucun de ces services. Une vidéo protégée est capturée en noir sur macOS ; sur Linux, aucun abonnement n'a servi à le vérifier.
 
-Ces 13 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare`, `show-stats`, `graphics-card` et les touches. Leur nom fait au plus 40 caractères, casse ignorée ; `next` et `previous` sont pris par la commande.
+Ces 13 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent les étapes dans l'ordre par défaut. Ils gardent votre limite d'images, votre taille de sortie, votre qualité RTX Video et la hauteur de votre vidéo, sauf Old CGI, qui remonte à 1080 une hauteur plus basse, même trouvée par `auto`. Vos préréglages remettent tout ce qu'ils contiennent, sauf `enabled`, `compare`, `show-stats`, `graphics-card`, `check-updates` et les touches. Leur nom fait au plus 40 caractères, casse ignorée ; `next` et `previous` sont pris par la commande.
 
 ## Fichiers
 
@@ -210,6 +219,7 @@ Ces 13 agrandissent tous avec `rtx-video`, ou FSR 1 à sa place, et remettent le
 | Réglages et préréglages | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
 | Réseaux importés | `~/.local/share/silmaril/models/` | même dossier, `models/` |
 | Premiers pas déjà vus | `~/.local/state/silmaril/guide-done` | même dossier, `guide-done` |
+| Dernière recherche de version, version écartée | `~/.local/state/silmaril/update.toml` | même dossier, `update.toml` |
 | RTX Video | `~/.local/share/silmaril/rtx-video/` | non disponible |
 | Journal de la surcouche | `~/.local/state/silmaril/overlay.log` | même dossier, `overlay.log` |
 

@@ -63,6 +63,14 @@ The status card says what happens now: **Off**, **Starting**, **On** or **Waitin
 - When you change a preset, the panel names what changed. **Go back** drops the changes. **Update** saves them in a preset of yours.
 - **Save preset** keeps the current settings under a name. Your own presets can be renamed and deleted.
 
+### New versions
+
+When a newer version is out, a line at the top of the panel names it. **Release page** opens it in your browser, and the cross hides the line until a later version. Nothing is downloaded or installed.
+
+To know it, the panel sends one request to `api.github.com` when it opens, once in 24 hours at most, even when the request fails. It carries the version you run, as `silmaril/<version>`, and nothing else: no identifier, no setting, nothing about your computer or your videos. Like any site, GitHub sees your IP address. The command line and the overlay never send it.
+
+To turn it off, use **Check for new versions**, in the **Source** step under **This computer**, or `silmaril set check-updates off`, which also works before the panel is opened for the first time.
+
 ## Settings
 
 Change them in the control panel, on the command line or in the settings file. The command line and the file use the names below. A number out of range is brought back to the nearest accepted value. In the file, words go between quotes, `source-height = "none"`, and `on` and `off` are written `true` and `false`. A name that is no setting is left out, with a warning that names it.
@@ -82,6 +90,7 @@ The file holds `format = 2`, and so do the settings of each preset. Keep that li
 | `order` | `edges`, `restore`, `neural`, `deband`, `upscale`, `sharpness`, `color` | in that order | Order of the steps. `silmaril set order edges,deband,upscale,neural` runs DLSS 5 after the upscale. A name left out goes back after all those it follows by default. In the file, it is a list: `order = ["upscale", "neural"]` |
 | `frame-limit` | `none`, 10 to 480 | `none` | Frames processed per second at most. Below the frame rate of the video, half or a third of it gives the most even motion |
 | `graphics-card` | `none`, a name | `none` | Graphics card that does the work, by its name or a part of it. `none` takes the fastest. It is read when the overlay starts; the panel starts it again for you. Only tried on a computer with one card |
+| `check-updates` | `on`, `off` | `on` | The panel [asks GitHub for the latest version](#new-versions), once a day at most. `off` asks nothing |
 
 #### The height of the video
 
@@ -201,7 +210,7 @@ A curve is written `silmaril set curves.luma "0 0, 0.25 0.18, 0.75 0.84, 1 1"`.
 
 The service presets are settings chosen for the kind of picture each one sends. Silmaril is not affiliated with these services. A protected video is captured black on macOS; on Linux, no subscription was used to check it.
 
-These 13 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.
+These 13 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps back in the default order. They keep your frame limit, your output size, your RTX Video quality and your video height, except Old CGI, which raises a lower height to 1080, also one found by `auto`. Your own presets restore everything they were saved with, except `enabled`, `compare`, `show-stats`, `graphics-card`, `check-updates` and the keys. Their names have at most 40 characters, case ignored; `next` and `previous` are taken by the command.
 
 ## Files
 
@@ -210,6 +219,7 @@ These 13 all enlarge with `rtx-video`, or FSR 1 in its place, and put the steps 
 | Settings and presets | `~/.config/silmaril/settings.toml`, `presets.toml` | `~/Library/Application Support/silmaril/` |
 | Imported networks | `~/.local/share/silmaril/models/` | same folder, `models/` |
 | First steps already seen | `~/.local/state/silmaril/guide-done` | same folder, `guide-done` |
+| Last check for a new version, version dismissed | `~/.local/state/silmaril/update.toml` | same folder, `update.toml` |
 | RTX Video | `~/.local/share/silmaril/rtx-video/` | not available |
 | Log of the overlay | `~/.local/state/silmaril/overlay.log` | same folder, `overlay.log` |
 

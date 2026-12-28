@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use silmaril_settings::Network;
 
-use crate::domain::{session::SessionStatus, window::Window};
+use crate::domain::{session::SessionStatus, update::Version, window::Window};
 
 /// What happens on its own while the panel is open.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,6 +29,8 @@ pub enum Signal {
     PictureSaved(String),
     /// The names of those that can be chosen.
     GraphicsCards(Vec<String>),
+    /// A newer release than this one, that the user has not dismissed.
+    UpdateFound(Version),
     /// DLSS 5 can never run on this computer, and why.
     NeuralUnsupported(String),
     /// DLSS 5 runs, but nothing can steady it.

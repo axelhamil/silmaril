@@ -57,7 +57,7 @@ impl Fold {
     /// What it holds, in one line.
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Machine => "Which graphics card does the work, for a computer that has several.",
+            Self::Machine => "Which graphics card does the work, and whether new versions are looked for.",
             Self::Motion => "How the stability method follows what moves and what changes.",
             Self::ChangeParts => "How strong it is where it lightens, where it darkens, and on the colors.",
             Self::LaterPasses => "When DLSS 5 runs several times, the next passes can have settings of their own.",

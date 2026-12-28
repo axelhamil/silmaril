@@ -2,7 +2,6 @@ use std::{
     fs::{self, File},
     io::{self, Read, Seek, Write},
     path::{Path, PathBuf},
-    sync::Arc,
     time::Duration,
 };
 
@@ -10,13 +9,9 @@ use anyhow::{Context, bail, ensure};
 use sha2::{Digest, Sha256};
 use silmaril_vsr::{Package, RELEASE, Release};
 use tempfile::TempDir;
-use ureq::{
-    Agent,
-    config::ConfigBuilder,
-    tls::{RootCerts, TlsConfig},
-    typestate::AgentScope,
-};
+use ureq::Agent;
 
+use super::http::client;
 use crate::application::{
     error::{AppError, AppResult},
     package_offer::PackageOffer,
@@ -187,22 +182,6 @@ impl Staging {
     fn prefix(destination: &Path) -> String {
         format!("{}.", destination.file_name().unwrap_or_default().to_string_lossy())
     }
-}
-
-#[expect(deprecated, reason = "aws-lc would add a C build and a licence; the pinned checksum guards the content")]
-fn client(patience: Duration) -> ConfigBuilder<AgentScope> {
-    let tls = TlsConfig::builder()
-        .root_certs(RootCerts::PlatformVerifier)
-        .unversioned_rustls_crypto_provider(Arc::new(rustls::crypto::ring::default_provider()))
-        .build();
-
-    Agent::config_builder()
-        .tls_config(tls)
-        .timeout_resolve(Some(patience))
-        .timeout_connect(Some(patience))
-        .timeout_recv_response(Some(patience))
-        .timeout_per_read(Some(patience))
-        .timeout_per_write(Some(patience))
 }
 
 fn download(agent: &Agent, url: &str) -> anyhow::Result<impl Read + use<>> {

@@ -13,14 +13,15 @@ use crate::{
         error::{AppError, AppResult},
         package_offer::PackageOffer,
         ports::{
-            Album, DesktopReport, GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository,
-            SessionControl, SettingsRepository, VideoPackage, WindowCatalog,
+            Album, DesktopReport, GpuProbe, GpuReport, ModelRepository, OverlayLauncher, PresetRepository, ReleaseFeed,
+            SessionControl, SettingsRepository, UpdateRecordRepository, VideoPackage, WindowCatalog,
         },
         services::live_settings::LiveSettings,
     },
     domain::{
         preset_book::PresetBook,
         session::{SessionStatus, WindowChoice},
+        update::{UpdateRecord, Version},
         window::Window,
     },
 };
@@ -35,6 +36,11 @@ pub struct World {
     pub overlay: Mutex<Option<Overlay>>,
     pub pictures: Mutex<Vec<PathBuf>>,
     pub windows: Vec<Window>,
+    /// The latest release, `None` when the network fails.
+    pub release: Mutex<Option<&'static str>>,
+    /// How many times it was asked for.
+    pub release_requests: Mutex<u32>,
+    pub update_record: Mutex<UpdateRecord>,
     /// What is wrong with the files of the networks and of RTX Video.
     pub damage: Option<&'static str>,
     pub gpu_error: Option<&'static str>,
@@ -75,6 +81,14 @@ impl World {
 
     pub fn pictures(&self) -> Vec<PathBuf> {
         lock(&self.pictures).clone()
+    }
+
+    pub fn publish(&self, release: Option<&'static str>) {
+        *lock(&self.release) = release;
+    }
+
+    pub fn release_requests(&self) -> u32 {
+        *lock(&self.release_requests)
     }
 
     pub fn live_settings(self: &Arc<Self>) -> LiveSettings {
@@ -214,6 +228,25 @@ impl WindowCatalog for World {
 
     fn desktop(&self) -> AppResult<DesktopReport> {
         Ok(DesktopReport { name: "Test desktop".to_owned(), limit: self.desktop_limit.map(str::to_owned) })
+    }
+}
+
+impl ReleaseFeed for World {
+    fn latest(&self) -> AppResult<Version> {
+        *lock(&self.release_requests) += 1;
+        let release = lock(&self.release).and_then(|release| release.parse().ok());
+        release.ok_or_else(|| AppError::Releases(anyhow::anyhow!("no network")))
+    }
+}
+
+impl UpdateRecordRepository for World {
+    fn load(&self) -> AppResult<UpdateRecord> {
+        Ok(lock(&self.update_record).clone())
+    }
+
+    fn save(&self, record: &UpdateRecord) -> AppResult<()> {
+        *lock(&self.update_record) = record.clone();
+        Ok(())
     }
 }
 

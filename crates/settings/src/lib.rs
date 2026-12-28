@@ -180,6 +180,8 @@ pub struct Settings {
     pub show_stats: bool,
     /// Part of the name of the graphics card to work on. Empty for the fastest one.
     pub graphics_card: String,
+    /// Whether the panel asks GitHub, once a day at most, for a newer release.
+    pub check_updates: bool,
     pub shortcuts: Shortcuts,
 }
 
@@ -298,6 +300,7 @@ impl Default for Settings {
             compare: Compare::default(),
             show_stats: false,
             graphics_card: String::new(),
+            check_updates: true,
             shortcuts: Shortcuts::default(),
         }
     }

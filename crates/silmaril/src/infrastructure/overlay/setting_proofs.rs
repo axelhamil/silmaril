@@ -32,7 +32,7 @@ enum Shows {
     FirstFrame,
     /// In the rate of the frames.
     Rate,
-    /// In what the overlay is started with, or in what the panel gives to copy. Each has a test of its own there.
+    /// In what the overlay is started with, in what the panel gives to copy or in what it asks GitHub. Each has a test of its own there.
     Elsewhere,
 }
 
@@ -156,6 +156,7 @@ fn proof(key: SettingKey) -> Proof {
         Key::Vignette => ("0.3", &[], Picture),
         Key::ShowStats => ("on", &[], Picture),
         Key::GraphicsCard => ("RTX 5070", &[], Elsewhere),
+        Key::CheckUpdates => ("off", &[], Elsewhere),
         Key::KeysStart | Key::KeysCompare | Key::KeysNextPreset | Key::KeysNeural | Key::KeysScreenshot => {
             ("SUPER + F1", &[], Elsewhere)
         }
