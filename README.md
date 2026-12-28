@@ -1,10 +1,13 @@
 <p align="center">
-  <img src="packaging/silmaril.svg" alt="Silmaril: a cut jewel in white and pale blue on a midnight blue rounded square" width="96">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+    <img src="assets/hero-light.svg" alt="Silmaril: a radiant golden jewel, drawn in fine lines, between the Two Trees, one in blossom, one hung with flames" width="100%">
+  </picture>
 </p>
 
-<h1 align="center">Silmaril</h1>
+<h3 align="center">Sharper video in any window, live.</h3>
 
-<p align="center">A free, open source app that sharpens and upscales, live, the video playing in any window, with FSR 1 and, if you have the model, DLSS 5.</p>
+<p align="center">A free, open source app for Linux and macOS that sharpens and upscales what is playing, with FSR 1 and, if you have the model, DLSS 5.</p>
 
 <p align="center"><a href="README.fr.md">Français</a></p>
 

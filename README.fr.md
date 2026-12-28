@@ -1,10 +1,13 @@
 <p align="center">
-  <img src="packaging/silmaril.svg" alt="Silmaril : un joyau taillé blanc et bleu pâle sur un carré arrondi bleu nuit" width="96">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+    <img src="assets/hero-light.svg" alt="Silmaril : un joyau d'or rayonnant, dessiné en traits fins, entre les Deux Arbres, l'un en fleurs, l'autre chargé de flammes" width="100%">
+  </picture>
 </p>
 
-<h1 align="center">Silmaril</h1>
+<h3 align="center">Une vidéo plus nette dans n'importe quelle fenêtre, en direct.</h3>
 
-<p align="center">Une application libre et gratuite qui rend plus nette et agrandit, en direct, la vidéo lue dans n'importe quelle fenêtre, avec FSR 1 et, si vous avez le modèle, DLSS 5.</p>
+<p align="center">Une application libre et gratuite pour Linux et macOS qui affine et agrandit la vidéo en cours de lecture, avec FSR 1 et, si vous avez le modèle, DLSS 5.</p>
 
 <p align="center"><a href="README.md">English</a></p>
 

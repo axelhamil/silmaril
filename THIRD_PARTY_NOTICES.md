@@ -23,10 +23,14 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Font
+## Fonts
 
 [Ysabeau Office](https://github.com/CatharsisFonts/Ysabeau), Copyright 2023 The Ysabeau Project Authors, in the control panel: SIL Open Font License 1.1, `OFL.txt` next to the font in `crates/silmaril/assets/fonts`.
+
+[Crimson Pro](https://github.com/Fonthausen/CrimsonPro), Copyright 2018 The Crimson Pro Project Authors: SIL Open Font License 1.1. The wordmark of `assets/hero-dark.svg` and `assets/hero-light.svg` is set in it and saved as outlines; the font itself is not distributed.
 
 ## Images
 
 The before and after pictures in `assets/` are frames of *The Lord of the Rings: The Fellowship of the Ring*, © New Line Productions, shown to compare the picture before and after processing. They are not covered by the MIT license of this project. Changes made: frames cropped, enlarged and placed side by side, the right half processed by Silmaril.
+
+The icon, `packaging/silmaril.svg`, is the tengwa silmë, [Tengwa silme.svg](https://commons.wikimedia.org/wiki/File:Tengwa_silme.svg) by Tasnu Arakun on Wikimedia Commons, in the public domain, drawn from the Tengwar Eldamar font by Måns Björkman. Changes made: recoloured, slightly thickened, placed on a rounded square.
